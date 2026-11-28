@@ -76,6 +76,22 @@ const contentRoutes: Routes = [
     data: { description: 'seo.texts.description', hideBreadcrumb: true },
   },
   {
+    // One text he wrote, in full. The component refines the generic title to the
+    // text's own once it has loaded, the way the artwork pages do.
+    path: 'texts/:slug',
+    loadComponent: () => import('@features/texts/text.component').then((m) => m.TextComponent),
+    title: 'seo.texts.title',
+    data: { description: 'seo.texts.description', hideBreadcrumb: true },
+  },
+  {
+    // Writing about the work, published elsewhere. It was at /texts until the
+    // texts he writes himself took that address; the references moved here.
+    path: 'press',
+    loadComponent: () => import('@features/press/press.component').then((m) => m.PressComponent),
+    title: 'seo.press.title',
+    data: { description: 'seo.press.description', hideBreadcrumb: true },
+  },
+  {
     path: 'about',
     loadComponent: () =>
       import('@features/statement/about.component').then((m) => m.AboutComponent),

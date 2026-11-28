@@ -1,4 +1,4 @@
-export interface PublishedText {
+export interface PressReference {
   title: string;
   /** Absent where the piece carries no byline, such as a listing. */
   author?: string;

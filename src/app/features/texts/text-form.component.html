@@ -1,0 +1,87 @@
+<div class="text-form">
+  <mat-form-field appearance="outline" class="text-lang">
+    <mat-label>{{ 'textsPage.form.lang' | translate }}</mat-label>
+    <mat-select [value]="draft().lang" (valueChange)="set('lang', $event)" [disabled]="saving()">
+      <mat-option value="es">{{ 'textsPage.form.spanish' | translate }}</mat-option>
+      <mat-option value="en">{{ 'textsPage.form.english' | translate }}</mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="text-title-field">
+    <mat-label>{{ 'textsPage.form.title' | translate }}</mat-label>
+    <input
+      matInput
+      [value]="draft().title"
+      (input)="set('title', $any($event.target).value)"
+      [disabled]="saving()"
+    />
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="text-body-field">
+    <mat-label>{{ 'textsPage.form.body' | translate }}</mat-label>
+    <textarea
+      matInput
+      rows="14"
+      [value]="draft().body"
+      (input)="set('body', $any($event.target).value)"
+      [disabled]="saving()"
+    ></textarea>
+    <mat-hint>{{ 'textsPage.form.bodyHint' | translate }}</mat-hint>
+  </mat-form-field>
+
+  <div class="text-footnotes-fields">
+    <p class="text-footnotes-label">{{ 'textsPage.form.footnotes' | translate }}</p>
+    @for (note of draft().footnotes; track $index) {
+      <div class="text-footnote-row">
+        <span class="text-footnote-num">[{{ $index + 1 }}]</span>
+        <mat-form-field appearance="outline" class="text-footnote-field">
+          <textarea
+            matInput
+            rows="2"
+            [value]="note"
+            (input)="setFootnote($index, $any($event.target).value)"
+            [disabled]="saving()"
+          ></textarea>
+        </mat-form-field>
+        <button
+          mat-icon-button
+          type="button"
+          class="text-footnote-remove"
+          [attr.aria-label]="'textsPage.form.removeFootnote' | translate"
+          [disabled]="saving()"
+          (click)="removeFootnote($index)"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+    }
+    <button mat-stroked-button type="button" [disabled]="saving()" (click)="addFootnote()">
+      <mat-icon>add</mat-icon>
+      {{ 'textsPage.form.addFootnote' | translate }}
+    </button>
+  </div>
+
+  <div class="text-actions">
+    <button mat-flat-button type="button" [disabled]="!ready() || saving()" (click)="save()">
+      {{ 'cv.save' | translate }}
+    </button>
+    <button mat-button type="button" [disabled]="saving()" (click)="done.emit()">
+      {{ 'cancel' | translate }}
+    </button>
+    @if (correcting()) {
+      <button mat-button type="button" class="text-delete" [disabled]="saving()" (click)="remove()">
+        {{ 'cv.delete' | translate }}
+      </button>
+    }
+  </div>
+
+  @if (saving()) {
+    <p class="text-saving">{{ 'textsPage.form.saving' | translate }}</p>
+  }
+
+  <!-- A key of ours, or the sentence the api refused with; a sentence put
+       through the pipe comes back unchanged, so both go through one place. -->
+  @if (failed()) {
+    <p class="text-failed" role="alert">{{ failed() | translate }}</p>
+  }
+</div>

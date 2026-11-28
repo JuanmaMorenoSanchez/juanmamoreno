@@ -1035,11 +1035,27 @@ Generated from the prerendered output, with `lastmod`.
 
 ## Texts
 
-### R15 — Published writing is referenced, not copied · met
-`/texts` links to each piece with publication, author and date. Nothing is
-reproduced: the texts belong to the outlets that ran them.
-*Proven by:* `texts.component.spec.ts` "renders one entry per published text",
-"links out to every source in a new tab"
+### R15 — Writing about the work is referenced, not copied · met
+`/press` links to each piece of outside writing with publication, author and
+date. Nothing is reproduced: those texts belong to the outlets that ran them.
+It lived at `/texts` until the texts he writes himself took that address, and
+the references moved to `/press`.
+*Proven by:* `press.component.spec.ts` "renders one entry per published
+reference", "links out to every source in a new tab"
+
+### R263 — The texts he writes are published in full, in both languages · met
+`/texts` lists the texts the artist has written, each a link to its own page at
+`/texts/:slug` where the essay is kept in full, signed with the one fixed
+byline, its footnotes rendered from the `[n]` markers in the body. He writes one
+language and the backend translates the other on save; the build prerenders
+every text so each page is whole in the html without javascript, and a text
+minted since appears a moment later. Writing, editing and deleting are behind
+his wallet.
+*Proven by:* `footnotes.spec.ts` for the `[n]` parser; `text.component.spec.ts`
+"turns a [n] marker into a link down to the matching footnote" and "shows the
+title and the fixed byline"; `texts.component.spec.ts` "lists one entry per
+text, each linking to its own page"; and `texts.service.spec.ts` "loads the list
+once and finds a text by its slug"
 
 ---
 

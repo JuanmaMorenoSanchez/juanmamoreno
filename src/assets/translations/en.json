@@ -50,6 +50,7 @@
     "contact": "Contact",
     "byYear": "By Year",
     "texts": "Texts",
+    "press": "Press",
     "language": "Language",
     "signIn": "Sign in"
   },
@@ -310,6 +311,10 @@
     },
     "texts": {
       "title": "Texts",
+      "description": "Essays and writing by the painter Juanma Moreno Sánchez, on painting, images and his own work."
+    },
+    "press": {
+      "title": "Press",
       "description": "Criticism, interviews and press about the painter Juanma Moreno Sánchez."
     },
     "project": {
@@ -339,10 +344,11 @@
     "message": "Oops! The page you are looking for does not exist. Try one of these instead:"
   },
   "texts": "Texts",
+  "press": "Press",
   "latestPage": {
     "onInstagram": "See the post"
   },
-  "textsPage": {
+  "pressPage": {
     "intro": "Writing about the artist and/or the work, published in media.",
     "kind": {
       "essay": "Curatorial text",
@@ -361,6 +367,29 @@
     },
     "achtung": {
       "note": "A review of the Zunino show of fifteen paintings from a decade of work, on how the artist treats the gestures and viral images of social media as modern rituals — somewhere between the mystical and the absurd."
+    }
+  },
+  "textsPage": {
+    "intro": "Texts I have written: on painting, on the images we live among, and on the work itself. Each is kept here in full, in both languages, and signed.",
+    "empty": "No texts yet. This is where the writing will go — essays and notes kept in full on the site, each at its own address, in English and in Spanish.",
+    "write": "Write a text",
+    "edit": "Edit",
+    "missing": "There is no text at this address. It may have been renamed or taken down.",
+    "back": "Back to the texts",
+    "saveFailed": "The text could not be saved. Please try again.",
+    "form": {
+      "new": "Write a text",
+      "edit": "Edit the text",
+      "lang": "Written in",
+      "spanish": "Spanish",
+      "english": "English",
+      "title": "Title",
+      "body": "Body",
+      "bodyHint": "Separate paragraphs with a blank line. Refer to a footnote inline by number, like [1].",
+      "footnotes": "Footnotes",
+      "addFootnote": "Add a footnote",
+      "removeFootnote": "Remove this footnote",
+      "saving": "Saving and translating…"
     }
   },
   "certificate": {
@@ -465,7 +494,8 @@
       "catalogue": "Catalogue",
       "artwork": "One work and its essay",
       "generative": "Generative pieces",
-      "texts": "The essays",
+      "texts": "The texts he writes",
+      "press": "Writing about the work",
       "cv": "CV",
       "statement": "Statement",
       "contact": "Contact",

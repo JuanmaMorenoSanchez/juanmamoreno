@@ -5,6 +5,15 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.101.0
+
+- feat: the texts he writes are published in full at `/texts` and
+  `/texts/:slug` — an index of his essays, each on its own prerendered page in
+  both languages, signed with a fixed byline, with footnotes rendered from the
+  `[n]` markers in the body and an admin authoring form behind his wallet. The
+  former `/texts` list of writing _about_ the work (press, interviews, reviews)
+  moved to `/press`.
+
 ## 2.100.0
 
 - feat: a painting minted or corrected shows in the lists at once — the browser

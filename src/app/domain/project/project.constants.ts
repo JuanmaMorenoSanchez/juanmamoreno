@@ -42,6 +42,7 @@ export const PROJECT_ROUTES: MapEntry[] = [
   { at: '/artwork/:id', label: 'project.map.artwork' },
   { at: '/generative/:id', label: 'project.map.generative' },
   { at: '/texts', label: 'project.map.texts' },
+  { at: '/press', label: 'project.map.press' },
   { at: '/cv', label: 'project.map.cv' },
   { at: '/about', label: 'project.map.statement' },
   { at: '/contact', label: 'project.map.contact' },

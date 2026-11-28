@@ -1,0 +1,71 @@
+@use '../../../styles/tokens';
+
+.text-form {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-sm;
+  padding-top: tokens.$spacing-sm;
+}
+
+.text-lang {
+  max-width: 16rem;
+}
+
+.text-title-field,
+.text-body-field,
+.text-footnote-field {
+  width: 100%;
+}
+
+.text-footnotes-fields {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-sm;
+  margin-bottom: tokens.$spacing-md;
+}
+
+.text-footnotes-label {
+  margin: 0;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--catalog-soft);
+}
+
+.text-footnote-row {
+  display: flex;
+  gap: tokens.$spacing-sm;
+  align-items: flex-start;
+}
+
+.text-footnote-num {
+  padding-top: tokens.$spacing-md;
+  font-variant-numeric: tabular-nums;
+  color: var(--catalog-accent);
+}
+
+.text-footnote-field {
+  flex: 1;
+}
+
+.text-actions {
+  display: flex;
+  gap: tokens.$spacing-sm;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.text-delete {
+  margin-left: auto;
+  color: var(--catalog-accent);
+}
+
+.text-saving {
+  margin: 0;
+  color: var(--catalog-soft);
+}
+
+.text-failed {
+  margin: 0;
+  color: var(--catalog-accent);
+}

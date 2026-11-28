@@ -1,6 +1,14 @@
 @use '../../../styles/tokens';
 @use '../../../styles/breakpoints' as bp;
 
+.texts-head {
+  display: flex;
+  gap: tokens.$spacing-md;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
 .texts-intro {
   max-width: 34em;
   color: var(--catalog-soft);
@@ -12,9 +20,13 @@
   padding: 0;
 }
 
-// A reference, not a card: a rule above each entry, the way a bibliography
-// separates items, rather than a box around it.
+// A reading list, not cards: a rule above each line, the way a contents page
+// separates its entries.
 .text-entry {
+  display: flex;
+  gap: tokens.$spacing-md;
+  align-items: baseline;
+  justify-content: space-between;
   padding: tokens.$spacing-lg 0;
   border-top: 1px solid var(--catalog-frame-bg);
 
@@ -23,24 +35,8 @@
   }
 }
 
-.text-meta {
-  display: flex;
-  gap: tokens.$spacing-md;
-  align-items: baseline;
-  margin: 0 0 tokens.$spacing-xs;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--catalog-soft);
-}
-
-.text-year {
-  font-variant-numeric: tabular-nums;
-  color: var(--catalog-accent);
-}
-
 .text-title {
-  margin: 0 0 tokens.$spacing-xs;
+  margin: 0;
   font-size: bp.fluid-size(1.05rem, 1.3rem);
   font-weight: 400;
   line-height: 1.35;
@@ -60,21 +56,8 @@
   }
 }
 
-.text-source {
-  margin: 0 0 tokens.$spacing-sm;
-  font-size: 0.9rem;
-  color: var(--catalog-soft);
-
-  .text-author::after {
-    content: ' · ';
-    color: var(--catalog-soft);
-  }
-}
-
-.text-note {
-  max-width: 40em;
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.7;
+.texts-empty {
+  max-width: 34em;
+  margin-top: tokens.$spacing-xl;
   color: var(--catalog-soft);
 }

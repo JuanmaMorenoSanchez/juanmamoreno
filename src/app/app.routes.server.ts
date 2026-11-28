@@ -17,11 +17,28 @@ export async function artworkTokenIds(): Promise<string[]> {
 
 const artworkParams = async () => (await artworkTokenIds()).map((id) => ({ id }));
 
+/**
+ * Every text he has written, so each gets its own prerendered page — the essay
+ * is in the html, read without javascript, like everything else here. Empty
+ * until the first text is written, which prerenders no slug pages at all.
+ */
+async function textSlugs(): Promise<string[]> {
+  const response = await fetch(`${environment.backendUrl}texts`);
+  const body = (await response.json()) as { data?: { slug?: string }[] };
+  return (body.data ?? []).map((text) => text.slug).filter((slug): slug is string => !!slug);
+}
+
+const textParams = async () => (await textSlugs()).map((slug) => ({ slug }));
+
 export const serverRoutes: ServerRoute[] = [
   // Both languages: /artwork/5 carries the English essay, /es/artwork/5 the
   // Spanish one, and each is a page in its own right.
   { path: 'artwork/:id', renderMode: RenderMode.Prerender, getPrerenderParams: artworkParams },
   { path: 'es/artwork/:id', renderMode: RenderMode.Prerender, getPrerenderParams: artworkParams },
+  // Both languages: /texts/:slug carries the English version, /es/texts/:slug
+  // the Spanish one, each a page in its own right.
+  { path: 'texts/:slug', renderMode: RenderMode.Prerender, getPrerenderParams: textParams },
+  { path: 'es/texts/:slug', renderMode: RenderMode.Prerender, getPrerenderParams: textParams },
   // Never prerendered. The mint page's guard would run at build time, where
   // there is no signed-in anyone, and a prerendered file would put the admin
   // pages in the sitemap and in front of crawlers. Reached through the 404 fallback, so

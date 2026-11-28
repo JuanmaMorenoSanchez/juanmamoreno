@@ -1,0 +1,66 @@
+@use '../../../styles/tokens';
+@use '../../../styles/breakpoints' as bp;
+
+.text-page {
+  max-width: 40rem;
+}
+
+.text-header {
+  margin-bottom: tokens.$spacing-2xl;
+}
+
+.text-heading {
+  margin: 0 0 tokens.$spacing-sm;
+  font-size: bp.fluid-size(1.6rem, 2.2rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.text-byline {
+  margin: 0;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--catalog-soft);
+}
+
+.text-edit {
+  margin-top: tokens.$spacing-md;
+}
+
+.text-body {
+  font-size: 1.05rem;
+  line-height: 1.75;
+
+  p {
+    margin: 0 0 tokens.$spacing-lg;
+    // The artist writes single newlines inside a paragraph as deliberate breaks.
+    white-space: pre-line;
+  }
+}
+
+.text-ref {
+  a {
+    color: var(--catalog-accent);
+    text-decoration: none;
+    padding: 0 0.1em;
+  }
+}
+
+.text-footnotes {
+  margin: tokens.$spacing-3xl 0 tokens.$spacing-5xl;
+  padding-left: tokens.$spacing-lg;
+  border-top: 1px solid var(--catalog-frame-bg);
+  padding-top: tokens.$spacing-xl;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--catalog-soft);
+
+  li {
+    margin-bottom: tokens.$spacing-sm;
+  }
+}
+
+.text-missing {
+  color: var(--catalog-soft);
+}

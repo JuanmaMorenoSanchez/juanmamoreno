@@ -1,0 +1,48 @@
+<article class="container margin-top prose text-page">
+  @if (version(); as version) {
+    <header class="text-header">
+      <h1 class="text-heading">{{ version.title }}</h1>
+      <p class="text-byline">{{ text()?.author }}</p>
+      @if (mine()) {
+        <button
+          mat-stroked-button
+          class="text-edit"
+          [attr.aria-label]="'textsPage.edit' | translate"
+          (click)="edit()"
+        >
+          <mat-icon>edit</mat-icon>
+          {{ 'textsPage.edit' | translate }}
+        </button>
+      }
+    </header>
+
+    <div class="text-body">
+      @for (para of paragraphs(); track $index) {
+        <p>
+          @for (seg of para; track $index) {
+            @if (refOf(seg); as ref) {
+              <sup class="text-ref"
+                ><a [id]="'ref-' + ref" [href]="'#fn-' + ref">{{ ref }}</a></sup
+              >
+            } @else {
+              {{ textOf(seg) }}
+            }
+          }
+        </p>
+      }
+    </div>
+
+    @if (footnotes().length) {
+      <ol class="text-footnotes">
+        @for (note of footnotes(); track $index) {
+          <li [id]="'fn-' + ($index + 1)">{{ note }}</li>
+        }
+      </ol>
+    }
+  } @else {
+    <p class="text-missing">{{ 'textsPage.missing' | translate }}</p>
+    <p>
+      <a [routerLink]="back()">{{ 'textsPage.back' | translate }}</a>
+    </p>
+  }
+</article>

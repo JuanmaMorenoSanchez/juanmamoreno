@@ -1,0 +1,39 @@
+export type TextLang = 'es' | 'en';
+
+/** One language of a text: the artist's words, or their machine translation. */
+export interface TextVersion {
+  lang: TextLang;
+  title: string;
+  body: string;
+  /**
+   * Footnotes, in order. The body refers to them by number — [1], [2] — and
+   * the page renders those as links down to this list. Translated alongside the
+   * body, so the numbering lines up in both languages.
+   */
+  footnotes: string[];
+}
+
+/**
+ * A text the artist wrote, signed by him and served at /texts/:slug.
+ *
+ * Mirrors the backend entity of the same name: he writes one language, the
+ * other is translated whenever he saves, and the slug is fixed at creation so
+ * editing the title never moves a text that is already published and linked.
+ * Unlike the press references (writing *about* the work), this is writing *by*
+ * him, kept here in full.
+ */
+export interface PublishedText {
+  slug: string;
+  author: string;
+  sourceLang: TextLang;
+  versions: TextVersion[];
+}
+
+/** The version in the page's language, or the one the artist wrote if absent. */
+export function versionIn(text: PublishedText, lang: TextLang): TextVersion | undefined {
+  return (
+    text.versions.find((v) => v.lang === lang) ??
+    text.versions.find((v) => v.lang === text.sourceLang) ??
+    text.versions[0]
+  );
+}

@@ -1,26 +1,37 @@
 <div class="container margin-top prose">
-  <h1 class="catalog-heading">{{ 'texts' | translate }}</h1>
+  <div class="texts-head">
+    <h1 class="catalog-heading">{{ 'texts' | translate }}</h1>
+    @if (mine()) {
+      <button mat-stroked-button class="texts-write" (click)="write()">
+        <mat-icon>edit</mat-icon>
+        {{ 'textsPage.write' | translate }}
+      </button>
+    }
+  </div>
+
   <p class="texts-intro">{{ 'textsPage.intro' | translate }}</p>
 
-  <ol class="texts-list">
-    @for (text of texts; track text.url) {
-      <li class="text-entry">
-        <p class="text-meta">
-          <span class="text-year">{{ text.year }}</span>
-          <span class="text-kind">{{ text.kind | translate }}</span>
-        </p>
-        <h2 class="text-title">
-          <!-- Off-site by definition, so it opens away from here. -->
-          <a [href]="text.url" target="_blank" rel="noopener noreferrer">{{ text.title }}</a>
-        </h2>
-        <p class="text-source">
-          @if (text.author) {
-            <span class="text-author">{{ text.author }}</span>
+  @if (items().length) {
+    <ol class="texts-list">
+      @for (item of items(); track item.slug) {
+        <li class="text-entry">
+          <h2 class="text-title">
+            <a [routerLink]="item.link">{{ item.title }}</a>
+          </h2>
+          @if (mine()) {
+            <button
+              mat-icon-button
+              class="text-edit"
+              [attr.aria-label]="'textsPage.edit' | translate"
+              (click)="edit(item.slug)"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
           }
-          <span class="text-publication">{{ text.publication }}</span>
-        </p>
-        <p class="text-note">{{ text.note | translate }}</p>
-      </li>
-    }
-  </ol>
+        </li>
+      }
+    </ol>
+  } @else {
+    <p class="texts-empty">{{ 'textsPage.empty' | translate }}</p>
+  }
 </div>

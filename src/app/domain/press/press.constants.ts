@@ -1,4 +1,4 @@
-import { PublishedText } from './texts.entity';
+import { PressReference } from './press.entity';
 
 /**
  * Writing about the work, published elsewhere.
@@ -20,14 +20,14 @@ import { PublishedText } from './texts.entity';
  * Every url here was checked. A dead link on a page whose whole purpose is
  * linking is worse than the page not existing.
  */
-export const PUBLISHED_TEXTS: PublishedText[] = [
+export const PRESS: PressReference[] = [
   {
     title: 'El Valle Inquietante, de Juanma Moreno Sánchez, en la Galería Zunino',
     author: 'Marisol Salanova',
     publication: 'Plataforma de Arte Contemporáneo',
     year: 2024,
-    kind: 'textsPage.kind.essay',
-    note: 'textsPage.salanova.note',
+    kind: 'pressPage.kind.essay',
+    note: 'pressPage.salanova.note',
     url: 'https://www.plataformadeartecontemporaneo.com/pac/el-valle-inquietante-de-juanma-moreno-sanchez-en-la-galeria-zunino/',
   },
   {
@@ -35,18 +35,17 @@ export const PUBLISHED_TEXTS: PublishedText[] = [
     author: 'Javier Villuendas',
     publication: 'ABC Cultural',
     year: 2023,
-    kind: 'textsPage.kind.press',
-    note: 'textsPage.abc.note',
+    kind: 'pressPage.kind.press',
+    note: 'pressPage.abc.note',
     url: 'https://www.abc.es/cultura/cultural/javier-villuendas-trienio-aberrante-arte-pocos-vieron-venir-20230915102255-nt.html',
   },
   {
-    title:
-      'De lo místico y lo absurdo: exposición de Juan Manuel Moreno Sánchez en Galería Zunino',
+    title: 'De lo místico y lo absurdo: exposición de Juan Manuel Moreno Sánchez en Galería Zunino',
     author: 'Guillermo Amaya Brenes',
     publication: 'Achtung! Magazine',
     year: 2020,
-    kind: 'textsPage.kind.review',
-    note: 'textsPage.achtung.note',
+    kind: 'pressPage.kind.review',
+    note: 'pressPage.achtung.note',
     url: 'https://achtungmag.com/de-lo-mistico-y-lo-absurdo-exposicion-virtual-de-juan-manuel-moreno-sanchez-en-galeria-zunino/',
   },
   {
@@ -54,8 +53,8 @@ export const PUBLISHED_TEXTS: PublishedText[] = [
     author: 'María Regina Pérez Castillo',
     publication: 'Plataforma de Arte Contemporáneo',
     year: 2018,
-    kind: 'textsPage.kind.interview',
-    note: 'textsPage.selfie.note',
+    kind: 'pressPage.kind.interview',
+    note: 'pressPage.selfie.note',
     url: 'https://www.plataformadeartecontemporaneo.com/pac/juanma-moreno-lo-peor-y-lo-mejor-de-la-selfie-generation/',
   },
 ];

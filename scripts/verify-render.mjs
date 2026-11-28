@@ -22,6 +22,7 @@ const KEY_PREFIXES = [
   'seo.',
   'menu.',
   'textsPage.',
+  'pressPage.',
   'cv.',
   'statement.',
   'quote.',
