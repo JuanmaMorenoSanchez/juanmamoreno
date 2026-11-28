@@ -1,0 +1,1 @@
+function c(e){if(!e||typeof e!=`object`||!(`success`in e))return e;let t=e;if(!t.success)throw new Error(t.message||`the backend refused it`);return t.data}export{c as t};

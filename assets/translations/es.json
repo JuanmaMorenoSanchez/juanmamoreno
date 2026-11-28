@@ -50,6 +50,7 @@
     "contact": "Contacto",
     "byYear": "Por año",
     "texts": "Textos",
+    "press": "Prensa",
     "language": "Idioma",
     "signIn": "Entrar"
   },
@@ -310,6 +311,10 @@
     },
     "texts": {
       "title": "Textos",
+      "description": "Ensayos y escritos del pintor Juanma Moreno Sánchez, sobre la pintura, las imágenes y su propia obra."
+    },
+    "press": {
+      "title": "Prensa",
       "description": "Crítica, entrevistas y prensa sobre el pintor Juanma Moreno Sánchez."
     },
     "project": {
@@ -339,10 +344,11 @@
     "message": "¡Vaya! La página que buscas no existe. Prueba con una de estas:"
   },
   "texts": "Textos",
+  "press": "Prensa",
   "latestPage": {
     "onInstagram": "Ver la publicación"
   },
-  "textsPage": {
+  "pressPage": {
     "intro": "Textos sobre el autor y/o la obra, publicados en medios.",
     "kind": {
       "essay": "Texto curatorial",
@@ -361,6 +367,29 @@
     },
     "achtung": {
       "note": "Una reseña de la exposición en Zunino, quince cuadros de una década de trabajo, sobre cómo el artista trata los gestos y las imágenes virales de las redes como rituales contemporáneos, entre lo místico y lo absurdo."
+    }
+  },
+  "textsPage": {
+    "intro": "Textos que he escrito: sobre la pintura, sobre las imágenes entre las que vivimos y sobre la propia obra. Cada uno se conserva aquí completo, en los dos idiomas, y firmado.",
+    "empty": "Todavía no hay textos. Aquí irán los escritos —ensayos y notas conservados completos en el sitio, cada uno en su propia dirección, en español y en inglés.",
+    "write": "Escribir un texto",
+    "edit": "Editar",
+    "missing": "No hay ningún texto en esta dirección. Puede que se haya renombrado o retirado.",
+    "back": "Volver a los textos",
+    "saveFailed": "No se pudo guardar el texto. Inténtalo de nuevo.",
+    "form": {
+      "new": "Escribir un texto",
+      "edit": "Editar el texto",
+      "lang": "Escrito en",
+      "spanish": "Español",
+      "english": "Inglés",
+      "title": "Título",
+      "body": "Cuerpo",
+      "bodyHint": "Separa los párrafos con una línea en blanco. Cita una nota al pie en línea por su número, como [1].",
+      "footnotes": "Notas al pie",
+      "addFootnote": "Añadir una nota",
+      "removeFootnote": "Quitar esta nota",
+      "saving": "Guardando y traduciendo…"
     }
   },
   "certificate": {
@@ -465,7 +494,8 @@
       "catalogue": "Catálogo",
       "artwork": "Una obra y su ensayo",
       "generative": "Piezas generativas",
-      "texts": "Los ensayos",
+      "texts": "Los textos que escribe",
+      "press": "Textos sobre la obra",
       "cv": "CV",
       "statement": "Statement",
       "contact": "Contacto",
