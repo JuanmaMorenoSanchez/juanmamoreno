@@ -31,9 +31,11 @@
     -->
     <div class="chat-down">
       <p class="chat-down-lead">Ollama isn’t answering on this machine.</p>
+      <p class="chat-down-note">It isn’t running — start it:</p>
+      <app-command-hint [command]="startCommand" />
       <p class="chat-down-note">
-        It runs locally — start Ollama, then look again. On the live site the browser
-        asks once for permission to reach this machine; allow it.
+        On the live site the browser also asks once for permission to reach this machine; allow it.
+        Then look again.
       </p>
       <button class="chat-plain" type="button" (click)="retry()">Look again</button>
     </div>

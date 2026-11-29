@@ -5,6 +5,13 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.103.0
+
+- feat: when Ollama is not answering, `/code` now prints the exact command to
+  start it (`ollama serve`), the way the atelier prints the line that starts its
+  engine. The code block is a shared `app-command-hint` the atelier now uses
+  too, so both pages say it the same way and in one place.
+
 ## 2.102.2
 
 - chore: the `/code` page is labelled Code, in the menu and its heading — the

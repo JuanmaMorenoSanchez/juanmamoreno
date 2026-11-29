@@ -70,18 +70,6 @@
   }
 }
 
-.atelier-command {
-  display: block;
-  margin-top: tokens.$spacing-xs;
-  padding: tokens.$spacing-sm tokens.$spacing-sm;
-  border: 1px solid currentColor;
-  border-radius: 3px;
-  font-size: 0.78rem;
-  overflow-x: auto;
-  white-space: pre;
-  opacity: 0.85;
-}
-
 .atelier-up {
   display: flex;
   align-items: center;

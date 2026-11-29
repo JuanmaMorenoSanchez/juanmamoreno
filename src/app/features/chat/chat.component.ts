@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CommandHintComponent } from '@shared/components/command-hint/command-hint.component';
 import { ChatMessage, OllamaService } from './ollama.service';
 
 /** The one to start on where it has been pulled; the coder, since that is why it is here. */
@@ -20,7 +21,7 @@ const PREFERRED = 'qwen2.5-coder:7b';
 @Component({
   selector: 'app-chat',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule],
+  imports: [FormsModule, CommandHintComponent],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',
 })
@@ -32,6 +33,9 @@ export class ChatComponent {
   protected readonly model = signal('');
   protected readonly busy = signal(false);
   protected readonly failure = signal<string | null>(null);
+
+  /** The exact command that starts Ollama, for when it is not answering. */
+  protected readonly startCommand = 'ollama serve';
 
   /** The reply in flight, so Stop can cancel the stream. */
   private aborter: AbortController | null = null;

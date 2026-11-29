@@ -1,0 +1,14 @@
+@use '../../../../styles/tokens';
+
+/* Moved here from the atelier, which drew the same block inline. */
+.command-hint {
+  display: block;
+  margin-top: tokens.$spacing-xs;
+  padding: tokens.$spacing-sm;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-size: 0.78rem;
+  overflow-x: auto;
+  white-space: pre;
+  opacity: 0.85;
+}

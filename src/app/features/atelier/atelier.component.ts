@@ -6,6 +6,7 @@ import {
   type OnDestroy,
   signal,
 } from '@angular/core';
+import { CommandHintComponent } from '@shared/components/command-hint/command-hint.component';
 import { LazyLoadDirective } from '@shared/directives/lazy-load.directive';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -118,6 +119,7 @@ export const START_BY_HAND = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     BrushOverlayComponent,
+    CommandHintComponent,
     ComposeOverlayComponent,
     FlowRowComponent,
     LazyLoadDirective,

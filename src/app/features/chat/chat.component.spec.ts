@@ -66,11 +66,13 @@ describe('ChatComponent', () => {
     expect(turns[1].content).toBe('Hi there');
   });
 
-  it('shows the not-running panel when Ollama is unreachable', () => {
+  it('shows the not-running panel, with the command to start Ollama, when unreachable', () => {
     const fake = new FakeOllama();
     fake.unreachable.set(true);
     const fixture = make(fake);
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Ollama isn’t answering on this machine.');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Ollama isn’t answering on this machine.');
+    // The exact command to paste, like the atelier prints for its engine.
+    expect(el.querySelector('.command-hint')?.textContent).toBe('ollama serve');
   });
 });
