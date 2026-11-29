@@ -71,7 +71,7 @@ describe('ChatComponent', () => {
     fake.unreachable.set(true);
     const fixture = make(fake);
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Ollama isn’t answering on this machine.');
+    expect(el.textContent).toContain('Ollama is not answering');
     // The exact command to paste, like the atelier prints for its engine.
     expect(el.querySelector('.command-hint')?.textContent).toBe('ollama serve');
   });

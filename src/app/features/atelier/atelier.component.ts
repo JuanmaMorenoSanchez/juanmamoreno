@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommandHintComponent } from '@shared/components/command-hint/command-hint.component';
+import { LocalEngineDownComponent } from '@shared/components/local-engine-down/local-engine-down.component';
 import { LazyLoadDirective } from '@shared/directives/lazy-load.directive';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -123,6 +124,7 @@ export const START_BY_HAND = [
     ComposeOverlayComponent,
     FlowRowComponent,
     LazyLoadDirective,
+    LocalEngineDownComponent,
     MatIconModule,
     MatTooltipModule,
     NodeCanvasComponent,

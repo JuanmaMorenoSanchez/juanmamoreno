@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CommandHintComponent } from '@shared/components/command-hint/command-hint.component';
+import { LocalEngineDownComponent } from '@shared/components/local-engine-down/local-engine-down.component';
 import { ChatMessage, OllamaService } from './ollama.service';
 
 /** The one to start on where it has been pulled; the coder, since that is why it is here. */
@@ -21,7 +21,7 @@ const PREFERRED = 'qwen2.5-coder:7b';
 @Component({
   selector: 'app-chat',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, CommandHintComponent],
+  imports: [FormsModule, LocalEngineDownComponent],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',
 })

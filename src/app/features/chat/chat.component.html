@@ -29,16 +29,13 @@
       Said plainly rather than left as an empty box, because the usual cause is
       Ollama not started yet, and the fix is one thing.
     -->
-    <div class="chat-down">
-      <p class="chat-down-lead">Ollama isn’t answering on this machine.</p>
-      <p class="chat-down-note">It isn’t running — start it:</p>
-      <app-command-hint [command]="startCommand" />
-      <p class="chat-down-note">
-        On the live site the browser also asks once for permission to reach this machine; allow it.
-        Then look again.
-      </p>
+    <app-local-engine-down
+      heading="Ollama is not answering"
+      address="127.0.0.1:11434"
+      [command]="startCommand"
+    >
       <button class="chat-plain" type="button" (click)="retry()">Look again</button>
-    </div>
+    </app-local-engine-down>
   } @else {
     <ol class="chat-log">
       @for (turn of messages(); track $index) {

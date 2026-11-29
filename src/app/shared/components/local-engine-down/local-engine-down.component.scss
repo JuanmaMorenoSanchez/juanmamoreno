@@ -1,0 +1,31 @@
+@use '../../../../styles/tokens';
+
+/* The red left rule the atelier gave its alarm: this block is only ever the
+   thing being wrong, so it always wears it. Moved here from the atelier, which
+   drew the same panel inline. */
+.engine-down {
+  margin: tokens.$spacing-lg 0;
+  padding: tokens.$spacing-sm-md 0 tokens.$spacing-sm-md tokens.$spacing-md;
+  border-left: 2px solid var(--jm-error);
+
+  h2 {
+    margin: 0 0 tokens.$spacing-sm;
+    font-size: 0.8rem;
+  }
+
+  p {
+    max-width: 70ch;
+    font-size: 0.82rem;
+    color: var(--catalog-soft);
+  }
+
+  ul {
+    max-width: 70ch;
+    padding-left: tokens.$spacing-md;
+    color: var(--catalog-soft);
+  }
+
+  li {
+    margin-bottom: tokens.$spacing-sm;
+  }
+}

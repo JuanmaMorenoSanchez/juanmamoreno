@@ -8,28 +8,11 @@
 
   <!-- First, whether there is anything to talk to. Everything below depends on it. -->
   @if (engine.unreachable()) {
-    <section class="atelier-down atelier-alarm" data-testid="engine-down">
-      <h2 class="catalog-subheading">The engine is not answering</h2>
-      <p>
-        This page is a front end for a program running on this computer, and that program is not
-        reachable at <code>127.0.0.1:7860</code>. There is nothing wrong with the site.
-      </p>
-      <p>Three things do this, and from here they look the same:</p>
-      <ul>
-        <li>
-          <strong>It is not running.</strong> Start it:
-          <app-command-hint [command]="startByHand" data-testid="start-by-hand" />
-        </li>
-        <li>
-          <strong>You are on a different machine.</strong> The models and the card are on the one
-          the engine runs on. This page cannot reach across to them, and is not meant to.
-        </li>
-        <li>
-          <strong>Chrome refused the local connection.</strong> A page served from the internet
-          needs permission to reach an address on your own machine. Look for the prompt, or the icon
-          at the left of the address bar.
-        </li>
-      </ul>
+    <app-local-engine-down
+      heading="The engine is not answering"
+      address="127.0.0.1:7860"
+      [command]="startByHand"
+    >
       <div class="engine-row">
         <button
           type="button"
@@ -71,7 +54,7 @@
         <code>atelier-engine/tools/atelier-protocol.reg</code>. Without that the switch has nothing
         to ask, and the engine has to be started from a terminal.
       </p>
-    </section>
+    </app-local-engine-down>
   } @else if (engine.health(); as health) {
     <section class="atelier-up" data-testid="engine-up">
       <span class="atelier-dot" aria-hidden="true"></span>

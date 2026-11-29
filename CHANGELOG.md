@@ -5,6 +5,16 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.104.0
+
+- feat: `/code` and the atelier now share the whole "local engine is down"
+  panel — the heading, the address it looked for, the start command, and the
+  three causes (not running / wrong machine / Chrome refused) — as one
+  `app-local-engine-down` component. Each page projects its own control into it:
+  the atelier its on/off switch, `/code` its "look again" button (nothing can
+  start Ollama from a page, so there is no switch there). `/code` gains the fuller
+  explanation it did not have before.
+
 ## 2.103.0
 
 - feat: when Ollama is not answering, `/code` now prints the exact command to

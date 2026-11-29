@@ -43,25 +43,6 @@
   color: inherit;
 }
 
-/* Ollama not running: the page's one state when the program behind it is off. */
-.chat-down {
-  border: 1px solid var(--catalog-rule);
-  border-radius: 4px;
-  padding: tokens.$spacing-md;
-  max-width: var(--measure);
-}
-
-.chat-down-lead {
-  margin: 0 0 tokens.$spacing-sm;
-}
-
-.chat-down-note {
-  margin: 0 0 tokens.$spacing-md;
-  font-size: 0.8rem;
-  color: var(--catalog-soft);
-  line-height: 1.5;
-}
-
 .chat-log {
   list-style: none;
   margin: 0;
