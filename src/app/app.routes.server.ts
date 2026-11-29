@@ -81,8 +81,8 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'es/atelier', renderMode: RenderMode.Client },
   // The chat page talks to Ollama on this machine; like the atelier there is
   // nothing to write out at build time, and the Spanish address is a redirect.
-  { path: 'chat', renderMode: RenderMode.Client },
-  { path: 'es/chat', renderMode: RenderMode.Client },
+  { path: 'code', renderMode: RenderMode.Client },
+  { path: 'es/code', renderMode: RenderMode.Client },
   // `/mint` was `/studio`, and the old address still redirects. A redirect has
   // nothing to render, so left to the prerenderer it is written out as a file
   // with no canonical, no hreflang and no text — which is what the build's own

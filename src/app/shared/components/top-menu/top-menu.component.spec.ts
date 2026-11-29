@@ -237,7 +237,7 @@ describe('TopMenuComponent workshop menu', () => {
       '/pieces',
       '/parts',
       '/atelier',
-      '/chat',
+      '/code',
       '/enquiries',
       '/backups',
     ]);

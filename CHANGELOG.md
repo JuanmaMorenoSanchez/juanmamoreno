@@ -5,6 +5,11 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.102.1
+
+- chore: the local-models chat moved from `/chat` to `/code`. Same page, new
+  address; the former one had not been shared.
+
 ## 2.102.0
 
 - feat: a chat with the models running on his own machine, at `/chat` — a

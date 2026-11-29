@@ -7256,7 +7256,7 @@ alone). `certificate-panel.component.spec.ts` asserts a correction asks for the
 refresh, and `pending-certificates.component.spec.ts` asserts a landed mint does.
 
 ### R264 — A chat with the local models, private to this machine · met
-At `/chat`, behind the admin guard and noindex like his other private pages, a
+At `/code`, behind the admin guard and noindex like his other private pages, a
 chat with the models Ollama runs on his own machine. The browser talks straight
 to `127.0.0.1`, so nothing typed into it reaches the backend or any log and
 nothing leaves the machine; the reply streams in token by token. Like the
