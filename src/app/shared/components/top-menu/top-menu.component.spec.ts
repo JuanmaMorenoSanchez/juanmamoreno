@@ -214,7 +214,7 @@ describe('TopMenuComponent workshop menu', () => {
       'Sketches',
       'Assets',
       'Atelier',
-      'Chat',
+      'Code',
       'Enquiries',
       'Backups',
       'Sign out',

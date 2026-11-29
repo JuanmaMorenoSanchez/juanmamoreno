@@ -271,7 +271,7 @@ export const routes: Routes = [
     path: 'code',
     canActivate: [readerLanguage, adminOnly],
     loadComponent: () => import('@features/chat/chat.component').then((m) => m.ChatComponent),
-    data: { title: 'Chat', hideBreadcrumb: true, noindex: true },
+    data: { title: 'Code', hideBreadcrumb: true, noindex: true },
   },
   { path: 'es/code', redirectTo: '/code' },
   { path: 'es', canActivate: [spanishRoute], children: contentRoutes },

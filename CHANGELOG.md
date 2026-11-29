@@ -5,6 +5,11 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.102.2
+
+- chore: the `/code` page is labelled Code, in the menu and its heading — the
+  first step of a local surface for coding his product, not only a chat.
+
 ## 2.102.1
 
 - chore: the local-models chat moved from `/chat` to `/code`. Same page, new
