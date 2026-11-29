@@ -37,11 +37,76 @@
       <button class="chat-plain" type="button" (click)="retry()">Look again</button>
     </app-local-engine-down>
   } @else {
+    <!--
+      The repo panel, optional. With the code engine running, files from the
+      repository can be ticked and go to the model as context; without it, the
+      chat still works, so this is a compact line rather than the whole alarm.
+    -->
+    <section class="repo">
+      @if (code.unreachable()) {
+        <div class="repo-down">
+          <span class="repo-label">Attach code — the code engine isn’t running:</span>
+          <app-command-hint [command]="codeCommand" />
+          <button class="chat-plain" type="button" (click)="retryCode()">Look again</button>
+        </div>
+      } @else {
+        <div class="repo-bar">
+          <button
+            class="repo-toggle"
+            type="button"
+            (click)="toggleRepo()"
+            [attr.aria-expanded]="repoOpen()"
+          >
+            {{ repoOpen() ? '▾' : '▸' }} Repo: {{ code.name() }} · {{ code.files().length }} files
+          </button>
+          @if (selectedCount()) {
+            <span class="repo-count">{{ selectedCount() }} attached</span>
+            <button class="chat-plain" type="button" (click)="clearSelection()">Clear</button>
+          }
+        </div>
+
+        @if (repoOpen()) {
+          <input
+            class="repo-filter"
+            type="search"
+            [ngModel]="fileFilter()"
+            (ngModelChange)="fileFilter.set($event)"
+            name="fileFilter"
+            placeholder="Filter files…"
+            aria-label="Filter files"
+          />
+          <ul class="repo-files">
+            @for (path of shownFiles().files; track path) {
+              <li>
+                <label class="repo-file">
+                  <input
+                    type="checkbox"
+                    [checked]="isSelected(path)"
+                    (change)="toggleFile(path)"
+                  />
+                  <span class="repo-path">{{ path }}</span>
+                </label>
+              </li>
+            }
+          </ul>
+          @if (shownFiles().more) {
+            <p class="repo-more">+{{ shownFiles().more }} more — narrow with the filter</p>
+          }
+        }
+      }
+    </section>
+
     <ol class="chat-log">
       @for (turn of messages(); track $index) {
         <li class="chat-turn" [class.chat-mine]="turn.role === 'user'">
           <span class="chat-who">{{ turn.role === 'user' ? 'You' : 'Model' }}</span>
           <p class="chat-said">{{ turn.content }}</p>
+          @if (turn.files; as files) {
+            <span class="chat-files"
+              >{{ files.length }} file{{ files.length === 1 ? '' : 's' }} attached:
+              {{ files.join(', ') }}</span
+            >
+          }
         </li>
       } @empty {
         <li class="chat-empty">

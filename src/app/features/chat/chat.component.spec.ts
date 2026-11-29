@@ -2,17 +2,30 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal, type WritableSignal } from '@angular/core';
 import testProviders from '../../../test-providers';
 import { ChatComponent } from './chat.component';
+import { CodeEngineService } from './code-engine.service';
 import { ChatMessage, OllamaService } from './ollama.service';
 
 /** A stand-in Ollama the page can drive without a machine behind it. */
 class FakeOllama {
   readonly unreachable = signal(false);
   readonly models = signal<string[]>(['llama3:8b', 'qwen2.5-coder:7b']);
+  /** What the last chat was asked with, so a test can see the file context. */
+  lastSent: ChatMessage[] = [];
   check = vi.fn(async () => undefined);
-  chat = vi.fn(async (_model: string, _messages: ChatMessage[], onToken: (t: string) => void) => {
+  chat = vi.fn(async (_model: string, messages: ChatMessage[], onToken: (t: string) => void) => {
+    this.lastSent = messages;
     onToken('Hi ');
     onToken('there');
   });
+}
+
+/** A stand-in code engine. Down by default, as it is until he starts it. */
+class FakeCodeEngine {
+  readonly unreachable = signal(true);
+  readonly name = signal('');
+  readonly files = signal<readonly string[]>([]);
+  check = vi.fn(async () => undefined);
+  read = vi.fn(async (path: string) => `contents of ${path}`);
 }
 
 /** The protected surface the tests drive, without reaching for `any`. */
@@ -20,15 +33,20 @@ interface ChatInternals {
   ready(): boolean;
   draft: WritableSignal<string>;
   model(): string;
-  messages(): ChatMessage[];
+  messages(): { role: string; content: string; files?: readonly string[] }[];
+  toggleFile(path: string): void;
   send(): Promise<void>;
 }
 
-function make(fake: FakeOllama): ComponentFixture<ChatComponent> {
+function make(ollama: FakeOllama, code = new FakeCodeEngine()): ComponentFixture<ChatComponent> {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     imports: [ChatComponent],
-    providers: [...testProviders, { provide: OllamaService, useValue: fake }],
+    providers: [
+      ...testProviders,
+      { provide: OllamaService, useValue: ollama },
+      { provide: CodeEngineService, useValue: code },
+    ],
   });
   const fixture = TestBed.createComponent(ChatComponent);
   fixture.detectChanges();
@@ -38,8 +56,8 @@ function make(fake: FakeOllama): ComponentFixture<ChatComponent> {
 const inner = (fixture: ComponentFixture<ChatComponent>): ChatInternals =>
   fixture.componentInstance as unknown as ChatInternals;
 
-// Let the constructor's `wake()` settle — it awaits check() before it picks a
-// model — so the tests see the state the page has once Ollama has answered.
+// Let the constructor's wake() settle — it awaits the engines before it picks a
+// model — so the tests see the state the page has once they have answered.
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('ChatComponent', () => {
@@ -72,7 +90,32 @@ describe('ChatComponent', () => {
     const fixture = make(fake);
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Ollama is not answering');
-    // The exact command to paste, like the atelier prints for its engine.
     expect(el.querySelector('.command-hint')?.textContent).toBe('ollama serve');
+  });
+
+  it('shows how to start the code engine when it is not running', () => {
+    const fixture = make(new FakeOllama()); // code engine down by default
+    const command = (fixture.nativeElement as HTMLElement).querySelector('.command-hint');
+    expect(command?.textContent).toContain('server.mjs');
+  });
+
+  it('attaches a ticked file’s contents to the message the model is asked', async () => {
+    const ollama = new FakeOllama();
+    const code = new FakeCodeEngine();
+    code.unreachable.set(false);
+    code.name.set('juanmamoreno');
+    code.files.set(['src/a.ts']);
+
+    const comp = inner(make(ollama, code));
+    await tick();
+    comp.toggleFile('src/a.ts');
+    comp.draft.set('explain this');
+    await comp.send();
+
+    // The transcript shows his words and names the file; the model gets both.
+    expect(comp.messages()[0].files).toEqual(['src/a.ts']);
+    const sentToModel = ollama.lastSent.at(-1)?.content ?? '';
+    expect(sentToModel).toContain('contents of src/a.ts');
+    expect(sentToModel).toContain('explain this');
   });
 });

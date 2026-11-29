@@ -120,3 +120,95 @@
   border-color: var(--catalog-rule);
   align-self: flex-start;
 }
+
+/* The repo panel: a quiet strip above the conversation. Optional, so it stays
+   small — the alarm is only for Ollama, which the whole page needs. */
+.repo {
+  border: 1px solid var(--catalog-rule);
+  border-radius: 4px;
+  padding: tokens.$spacing-sm tokens.$spacing-md;
+}
+
+.repo-down {
+  font-size: 0.8rem;
+}
+
+.repo-label {
+  display: block;
+  margin-bottom: tokens.$spacing-xs;
+  color: var(--catalog-soft);
+}
+
+/* The "look again" button sits under the command block, which has its own top
+   margin; this gives the button the same breathing room. */
+.repo-down .chat-plain {
+  margin-top: tokens.$spacing-sm;
+}
+
+.repo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: tokens.$spacing-sm;
+}
+
+.repo-toggle {
+  @include controls.plain-button(tokens.$spacing-xs tokens.$spacing-sm, 0.82rem);
+  margin-right: auto;
+  border-color: transparent;
+
+  &:hover {
+    border-color: var(--catalog-rule);
+  }
+}
+
+.repo-count {
+  font-size: 0.78rem;
+  color: var(--catalog-soft);
+}
+
+.repo-filter {
+  width: 100%;
+  margin-top: tokens.$spacing-sm;
+  padding: tokens.$spacing-xs tokens.$spacing-sm;
+  font: inherit;
+  font-size: 0.82rem;
+  border: 1px solid var(--catalog-rule);
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+}
+
+.repo-files {
+  list-style: none;
+  margin: tokens.$spacing-sm 0 0;
+  padding: 0;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.repo-file {
+  display: flex;
+  align-items: center;
+  gap: tokens.$spacing-sm;
+  padding: 2px 0;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.repo-path {
+  overflow-wrap: anywhere;
+}
+
+.repo-more {
+  margin: tokens.$spacing-xs 0 0;
+  font-size: 0.76rem;
+  color: var(--catalog-soft);
+}
+
+/* Under a message he sent with files: which ones went to the model. */
+.chat-files {
+  font-size: 0.72rem;
+  color: var(--catalog-soft);
+  overflow-wrap: anywhere;
+}

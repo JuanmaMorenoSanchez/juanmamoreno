@@ -5,6 +5,17 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.105.0
+
+- feat: `/code` can put real code in front of the model. A new zero-dependency
+  local **code engine** (`code-engine/`, started by hand, loopback-only) serves
+  the files of the repository it is pointed at, read-only. `/code` gains a Repo
+  panel: tick files and their current contents go to the model as context, read
+  fresh each send. Nothing read leaves the machine — the browser talks straight
+  to `127.0.0.1`, as with Ollama and the atelier. First step of the Route-B
+  coding surface; writing edits, running git/tests and the nightly goldfish come
+  next on the same engine.
+
 ## 2.104.0
 
 - feat: `/code` and the atelier now share the whole "local engine is down"

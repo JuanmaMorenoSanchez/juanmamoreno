@@ -7273,3 +7273,20 @@ answer turn, and shows the not-running panel when Ollama is unreachable. The
 route is proven guarded and kept out of the prerender by
 `app-routing.module.spec.ts` ("disallows every guarded address, in both
 languages"; "keeps every redirect out of the prerender").
+
+### R265 — /code can put repository files in front of the model · met
+With the local code engine running, the Repo panel on `/code` lists the files of
+the repository the engine is pointed at (via `git ls-files`, so ignored files
+never appear), and the ones he ticks have their current contents read fresh and
+prepended to the message the model is asked — so the coder answers about his
+actual code. The engine is read-only and loopback-only; a path that would escape
+the repository is refused, and nothing read leaves the machine. Attaching code is
+optional: without the engine the chat still works, and the panel just says how to
+start it.
+*Proven by:* `code-engine.service.spec.ts` ("reads the repository name and its
+files when the engine answers"; "reads one file as text"; "is unreachable when
+the engine does not answer"). `chat.component.spec.ts` ("attaches a ticked
+file’s contents to the message the model is asked"; "shows how to start the code
+engine when it is not running"). The engine's own containment is proved by
+`code-engine/engine.test.mjs` ("within keeps a requested path inside the repo";
+"the server serves health, reads a file, and refuses one that escapes").
