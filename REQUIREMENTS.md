@@ -7254,3 +7254,22 @@ which is the behaviour it replaces, and the night's work would right it anyway.
 into the store and marks it fresh; an empty refetch leaves the stored catalogue
 alone). `certificate-panel.component.spec.ts` asserts a correction asks for the
 refresh, and `pending-certificates.component.spec.ts` asserts a landed mint does.
+
+### R264 — A chat with the local models, private to this machine · met
+At `/chat`, behind the admin guard and noindex like his other private pages, a
+chat with the models Ollama runs on his own machine. The browser talks straight
+to `127.0.0.1`, so nothing typed into it reaches the backend or any log and
+nothing leaves the machine; the reply streams in token by token. Like the
+atelier it is a front end for a program on this computer and is simply empty —
+saying so — anywhere Ollama is not running. The request carries
+`targetAddressSpace: 'loopback'`, which Chrome requires before a public page may
+reach this machine at all.
+*Proven by:* `ollama.service.spec.ts` (4 tests: it lists the models it has,
+sorted, and is reachable; it is unreachable when Ollama does not answer; it
+streams the reply token by token, joining a token split across chunks; it throws
+with the status when Ollama refuses the chat). `chat.component.spec.ts` asserts
+it starts on the coder model, sends the message and streams the reply into one
+answer turn, and shows the not-running panel when Ollama is unreachable. The
+route is proven guarded and kept out of the prerender by
+`app-routing.module.spec.ts` ("disallows every guarded address, in both
+languages"; "keeps every redirect out of the prerender").

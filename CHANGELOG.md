@@ -5,6 +5,16 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.102.0
+
+- feat: a chat with the models running on his own machine, at `/chat` — a
+  guarded, noindex, admin-only page that talks straight to Ollama on
+  `127.0.0.1` and streams the reply token by token. Nothing typed into it
+  leaves the machine: the browser reaches localhost directly, the backend is
+  never involved, and there is no log. Like the atelier it is a front end for a
+  program on his computer and says so plainly anywhere Ollama is not running.
+  Reached from the admin menu; starts on `qwen2.5-coder:7b` where it is pulled.
+
 ## 2.101.0
 
 - feat: the texts he writes are published in full at `/texts` and

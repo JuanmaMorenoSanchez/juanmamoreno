@@ -1,0 +1,77 @@
+<section class="chat">
+  <header class="chat-head">
+    <h1 class="catalog-heading chat-title">Chat</h1>
+
+    @if (!ollama.unreachable() && ollama.models().length) {
+      <label class="chat-model">
+        <span class="chat-model-label">Model</span>
+        <select
+          [ngModel]="model()"
+          (ngModelChange)="model.set($event)"
+          [disabled]="busy()"
+          aria-label="Model"
+        >
+          @for (name of ollama.models(); track name) {
+            <option [value]="name">{{ name }}</option>
+          }
+        </select>
+      </label>
+
+      @if (messages().length) {
+        <button class="chat-plain" type="button" (click)="clear()" [disabled]="busy()">Clear</button>
+      }
+    }
+  </header>
+
+  @if (ollama.unreachable()) {
+    <!--
+      The whole page, when the program it is a front end for is not running.
+      Said plainly rather than left as an empty box, because the usual cause is
+      Ollama not started yet, and the fix is one thing.
+    -->
+    <div class="chat-down">
+      <p class="chat-down-lead">Ollama isn’t answering on this machine.</p>
+      <p class="chat-down-note">
+        It runs locally — start Ollama, then look again. On the live site the browser
+        asks once for permission to reach this machine; allow it.
+      </p>
+      <button class="chat-plain" type="button" (click)="retry()">Look again</button>
+    </div>
+  } @else {
+    <ol class="chat-log">
+      @for (turn of messages(); track $index) {
+        <li class="chat-turn" [class.chat-mine]="turn.role === 'user'">
+          <span class="chat-who">{{ turn.role === 'user' ? 'You' : 'Model' }}</span>
+          <p class="chat-said">{{ turn.content }}</p>
+        </li>
+      } @empty {
+        <li class="chat-empty">
+          Ask it anything — it answers on this machine, and nothing you type leaves it.
+        </li>
+      }
+    </ol>
+
+    @if (failure()) {
+      <p class="chat-problem">{{ failure() }}</p>
+    }
+
+    <form class="chat-compose" (submit)="$event.preventDefault(); send()">
+      <textarea
+        class="chat-input"
+        [ngModel]="draft()"
+        (ngModelChange)="draft.set($event)"
+        (keydown)="key($event)"
+        name="draft"
+        rows="3"
+        placeholder="Message… (Enter to send, Shift+Enter for a new line)"
+        aria-label="Message"
+      ></textarea>
+
+      @if (busy()) {
+        <button class="chat-plain" type="button" (click)="stop()">Stop</button>
+      } @else {
+        <button class="chat-send" type="submit" [disabled]="!ready()">Send</button>
+      }
+    </form>
+  }
+</section>

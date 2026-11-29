@@ -1,0 +1,141 @@
+@use '../../../styles/tokens';
+@use '../../../styles/controls';
+
+/* A conversation to read, given the measure the rest of the site gives words. */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-md;
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.chat-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: tokens.$spacing-sm tokens.$spacing-md;
+}
+
+.chat-title {
+  margin: 0;
+  margin-right: auto;
+}
+
+.chat-model {
+  display: flex;
+  align-items: baseline;
+  gap: tokens.$spacing-sm;
+  font-size: 0.8rem;
+}
+
+.chat-model-label {
+  color: var(--catalog-soft);
+}
+
+.chat-model select {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: tokens.$spacing-xs tokens.$spacing-sm;
+  border: 1px solid var(--catalog-rule);
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+}
+
+/* Ollama not running: the page's one state when the program behind it is off. */
+.chat-down {
+  border: 1px solid var(--catalog-rule);
+  border-radius: 4px;
+  padding: tokens.$spacing-md;
+  max-width: var(--measure);
+}
+
+.chat-down-lead {
+  margin: 0 0 tokens.$spacing-sm;
+}
+
+.chat-down-note {
+  margin: 0 0 tokens.$spacing-md;
+  font-size: 0.8rem;
+  color: var(--catalog-soft);
+  line-height: 1.5;
+}
+
+.chat-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-md;
+}
+
+.chat-turn {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-xs;
+}
+
+/* His own turns set off from the model's, so the thread reads as a back-and-forth. */
+.chat-mine {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.chat-who {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--catalog-soft);
+}
+
+/* Kept as it was written: a model's line breaks and code indentation are part
+   of the answer, and a paragraph that collapses them is a different one. */
+.chat-said {
+  margin: 0;
+  max-width: var(--measure);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-empty {
+  font-size: 0.88rem;
+  color: var(--catalog-soft);
+}
+
+.chat-problem {
+  margin: 0;
+  border: 1px solid var(--jm-error);
+  border-radius: 4px;
+  padding: tokens.$spacing-sm tokens.$spacing-md;
+  font-size: 0.8rem;
+  color: var(--jm-error);
+}
+
+.chat-compose {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-sm;
+}
+
+.chat-input {
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  padding: tokens.$spacing-sm tokens.$spacing-md;
+  border: 1px solid var(--catalog-rule);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  resize: vertical;
+}
+
+.chat-send,
+.chat-plain {
+  @include controls.plain-button(tokens.$spacing-xs tokens.$spacing-md, 0.8rem);
+  border-color: var(--catalog-rule);
+  align-self: flex-start;
+}

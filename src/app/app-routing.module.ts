@@ -263,6 +263,17 @@ export const routes: Routes = [
     data: { title: 'Backups', hideBreadcrumb: true, noindex: true },
   },
   { path: 'es/backups', redirectTo: '/backups' },
+  // A chat with the models running on this machine, through Ollama. Guarded and
+  // noindex like the rest, and like the atelier it is a front end for a program
+  // on his computer: it talks straight to 127.0.0.1 and is simply empty anywhere
+  // Ollama is not running. Nothing typed into it leaves the machine.
+  {
+    path: 'chat',
+    canActivate: [readerLanguage, adminOnly],
+    loadComponent: () => import('@features/chat/chat.component').then((m) => m.ChatComponent),
+    data: { title: 'Chat', hideBreadcrumb: true, noindex: true },
+  },
+  { path: 'es/chat', redirectTo: '/chat' },
   { path: 'es', canActivate: [spanishRoute], children: contentRoutes },
   { path: '', canActivate: [englishRoute], children: contentRoutes },
   {
