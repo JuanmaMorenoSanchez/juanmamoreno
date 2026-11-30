@@ -7317,9 +7317,11 @@ The chat at `/code` no longer answers as a general assistant giving generic
 framework tutorials. Every request is sent with a system prompt that frames the
 model as a coding assistant working on this codebase — the site, its backend and
 its local tools — and, when the code engine is running, the whole of `CLAUDE.md`
-after it as the project's own guide (shown as "knows this project" in the repo
+and the repository's entire file list after it, so it knows the project's
+conventions and where every file lives (shown as "knows this project" in the repo
 bar). The context window asked of Ollama is raised from its 2048-token default to
-8192, so the guide, the attached files and the conversation fit at once.
+16384, so the guide (~3k tokens), the file tree (~9k) and the conversation fit at
+once — near the 8 GB card's ceiling, and the first thing to trim if generation slows.
 *Proven by:* `chat.component.spec.ts` ("tells the model it is working on this
-project, and hands it the guide"; "still frames the model with the engine down,
-on the role alone").
+project, and hands it the guide and the file list"; "still frames the model with
+the engine down, on the role alone").

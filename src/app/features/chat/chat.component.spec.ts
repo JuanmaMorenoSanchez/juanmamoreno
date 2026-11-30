@@ -119,10 +119,11 @@ describe('ChatComponent', () => {
     expect(sentToModel).toContain('explain this');
   });
 
-  it('tells the model it is working on this project, and hands it the guide', async () => {
+  it('tells the model it is working on this project, and hands it the guide and the file list', async () => {
     const ollama = new FakeOllama();
     const code = new FakeCodeEngine();
     code.unreachable.set(false); // engine up, so the guide (CLAUDE.md) is read
+    code.files.set(['src/app/shared/components/top-menu/top-menu.component.html']);
 
     const comp = inner(make(ollama, code));
     await tick();
@@ -133,6 +134,7 @@ describe('ChatComponent', () => {
     expect(system?.role).toBe('system');
     expect(system?.content ?? '').toContain('juanmamoreno');
     expect(system?.content ?? '').toContain('contents of CLAUDE.md');
+    expect(system?.content ?? '').toContain('top-menu.component.html');
   });
 
   it('still frames the model with the engine down, on the role alone', async () => {

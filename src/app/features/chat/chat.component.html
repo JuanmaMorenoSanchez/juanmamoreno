@@ -60,7 +60,9 @@
             {{ repoOpen() ? '▾' : '▸' }} Repo: {{ code.name() }} · {{ code.files().length }} files
           </button>
           @if (guided()) {
-            <span class="repo-guided" title="The model is given CLAUDE.md as its system prompt"
+            <span
+              class="repo-guided"
+              title="The model is given CLAUDE.md and the repository's file list as context"
               >· knows this project</span
             >
           }

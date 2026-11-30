@@ -210,9 +210,14 @@ export class ChatComponent {
    * answer we just pushed to fill.
    */
   private forModel(): ChatMessage[] {
-    const system = this.guide() ? `${ROLE}\n\n--- CLAUDE.md ---\n${this.guide()}` : ROLE;
+    const files = this.code.files();
+    const parts = [ROLE];
+    if (this.guide()) parts.push(`--- CLAUDE.md ---\n${this.guide()}`);
+    // The whole file list, so the model knows where everything lives and can name
+    // the real file to change without being handed it first.
+    if (files.length) parts.push(`--- Every file in the repository ---\n${files.join('\n')}`);
     return [
-      { role: 'system', content: system },
+      { role: 'system', content: parts.join('\n\n') },
       ...this.messages()
         .slice(0, -1)
         .map((turn) => ({ role: turn.role, content: (turn.context ?? '') + turn.content })),

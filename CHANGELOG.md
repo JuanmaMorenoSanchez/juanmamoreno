@@ -5,6 +5,15 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.108.0
+
+- feat: /code hands the model the whole repository file list, so it knows where
+  everything lives and can name the real file to change without being given it
+  first. It goes into the system prompt after CLAUDE.md when the code engine is
+  running (~9k tokens for 678 files), and the Ollama context window is raised to
+  16384 to fit it — near the 8 GB card's ceiling, so if generation slows this is
+  the first thing to trim.
+
 ## 2.107.0
 
 - feat: the /code model is told what it is working on. Every message now carries
