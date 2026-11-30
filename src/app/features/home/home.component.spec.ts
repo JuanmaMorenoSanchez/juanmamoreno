@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { makeStateKey, PLATFORM_ID, signal, TransferState } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { VALIDTRAITS } from '@domain/artwork/artwork.constants';
@@ -12,6 +12,9 @@ import { VersionService } from '@shared/services/version.service';
 import { EMPTY, of } from 'rxjs';
 import { vi } from 'vitest';
 import { HomeComponent } from './home.component';
+
+// Same string the component uses, so TransferState resolves to the same entry.
+const FEATURED_KEY = makeStateKey<Nft | null>('homeFeatured');
 
 const painting = (tokenId: string, year: string, name = `Painting ${tokenId}`): Nft => ({
   tokenId,
@@ -27,7 +30,7 @@ const painting = (tokenId: string, year: string, name = `Painting ${tokenId}`): 
  * IntersectionObserver and a blur-up image ladder, none of which has anything
  * to do with the question here.
  */
-function setup(catalogue: Nft[]) {
+function setup(catalogue: Nft[], opts: { carried?: Nft | null; server?: boolean } = {}) {
   const port = {
     getArtPiecesObservable: vi.fn().mockReturnValue(of(catalogue)),
     getNftFetchableUrls: () => [],
@@ -60,11 +63,15 @@ function setup(catalogue: Nft[]) {
       { provide: ARTWORK_PORT, useValue: port },
       { provide: HeroTitleService, useValue: { visible: signal(false) } },
       { provide: VersionService, useValue: { apiVersion: () => '1.0.0' } },
+      { provide: PLATFORM_ID, useValue: opts.server ? 'server' : 'browser' },
     ],
   });
   TestBed.overrideComponent(HomeComponent, { set: { template: '' } });
 
-  return TestBed.createComponent(HomeComponent).componentInstance;
+  // Seed the carried painting before the component reads it on construction.
+  if (opts.carried !== undefined) TestBed.inject(TransferState).set(FEATURED_KEY, opts.carried);
+
+  return TestBed.createComponent(HomeComponent);
 }
 
 describe('HomeComponent — the painting on the landing page', () => {
@@ -92,14 +99,14 @@ describe('HomeComponent — the painting on the landing page', () => {
   it('puts up the painting that has been named', () => {
     environment.homeTokenId = '202';
 
-    expect(setup(catalogue).featured()?.tokenId).toBe('202');
+    expect(setup(catalogue).componentInstance.featured()?.tokenId).toBe('202');
   });
 
   /** Which is the behaviour it had before anything read the setting. */
   it('falls back to the newest when none is named', () => {
     environment.homeTokenId = '';
 
-    expect(setup(catalogue).featured()?.tokenId).toBe('195');
+    expect(setup(catalogue).componentInstance.featured()?.tokenId).toBe('195');
   });
 
   /**
@@ -111,12 +118,31 @@ describe('HomeComponent — the painting on the landing page', () => {
   it('falls back rather than showing nothing when the name is not in the catalogue', () => {
     environment.homeTokenId = '999999';
 
-    expect(setup(catalogue).featured()?.tokenId).toBe('195');
+    expect(setup(catalogue).componentInstance.featured()?.tokenId).toBe('195');
   });
 
   it('has nothing to show before the catalogue arrives, and does not throw', () => {
     environment.homeTokenId = '202';
 
-    expect(setup([]).featured()).toBeUndefined();
+    expect(setup([]).componentInstance.featured()).toBeUndefined();
+  });
+
+  /**
+   * The build carries the one featured painting into the page, so the browser
+   * shows the hero the instant it hydrates — before the catalogue request.
+   */
+  it('shows the painting carried from the build while the catalogue is empty', () => {
+    environment.homeTokenId = '202';
+
+    const carried = painting('77', '2026', 'Carried');
+    expect(setup([], { carried }).componentInstance.featured()?.tokenId).toBe('77');
+  });
+
+  it('writes the featured painting into the page during the build', () => {
+    environment.homeTokenId = '202';
+
+    const fixture = setup(catalogue, { server: true });
+    fixture.detectChanges(); // the carry runs in an effect
+    expect(TestBed.inject(TransferState).get(FEATURED_KEY, null)?.tokenId).toBe('202');
   });
 });

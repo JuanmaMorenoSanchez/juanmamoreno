@@ -33,12 +33,13 @@
             draggable="false"
           />
         }
-        @if (featuredFull(); as full) {
+        @if (heroFull(); as full) {
           <img
             class="home-featured-image home-featured-image--full"
             [class.loaded]="fullLoaded()"
             [src]="full"
             [alt]="nft.name"
+            fetchpriority="high"
             decoding="async"
             draggable="false"
             (load)="onFullLoad($event)"

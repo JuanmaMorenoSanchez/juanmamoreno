@@ -64,4 +64,23 @@ describe('refreshing the catalogue on demand', () => {
 
     expect(query.selectArtPieces.map((nft) => nft.tokenId)).toEqual(['9']);
   });
+
+  // The home page and the title strategy both ask on the same load; without
+  // sharing, each pulled the ~521 KiB snapshot. expectOne passes only if
+  // exactly one request went out.
+  it('shares one snapshot request between concurrent subscribers', () => {
+    TestBed.inject(SessionStore).update({
+      artPieces: [piece('1')],
+      lastArtPiecesUpdate: new Date('2000-01-01'), // stale, so it refetches
+    });
+
+    const a = service.getArtPiecesObservable().subscribe();
+    const b = service.getArtPiecesObservable().subscribe();
+    http
+      .expectOne(`${environment.backendUrl}nfts-snapshot`)
+      .flush({ success: true, data: [piece('1')] });
+
+    a.unsubscribe();
+    b.unsubscribe();
+  });
 });

@@ -5,6 +5,17 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.106.0
+
+- feat: the landing page shows its painting on a cold load without fetching the
+  catalogue first. The build now carries the one featured painting into the page
+  (a kilobyte, through the transfer state) so the browser knows it on hydration,
+  and the hero `<img>` renders the painting's Arweave url — preconnected and
+  `fetchpriority="high"` — rather than a server-inlined thumbnail that was torn
+  down and rebuilt client-side after the catalogue arrived (which trims ~27kB off
+  the page). And the catalogue snapshot is fetched once per load, not twice: the
+  page and the title strategy shared one request. Cuts mobile LCP (was 6.5s).
+
 ## 2.105.2
 
 - fix: warm the backend and Arweave connections with `preconnect` hints in the

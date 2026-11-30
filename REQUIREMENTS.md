@@ -7293,3 +7293,21 @@ file’s contents to the message the model is asked"; "shows how to start the co
 engine when it is not running"). The engine's own containment is proved by
 `code-engine/engine.test.mjs` ("within keeps a requested path inside the repo";
 "the server serves health, reads a file, and refuses one that escapes").
+
+### R266 — The landing page paints its painting on a cold load, not after the catalogue · met
+The home hero used to appear only once the browser had fetched the whole
+catalogue: the build left the `<img>` out — its image loader is a no-op with no
+browser to decode in — so a cold mobile load discovered the painting late and
+the Largest Contentful Paint waited on the ~521kB snapshot. Now the build
+carries the one featured painting into the page through the transfer state (a
+kilobyte, not the whole catalogue) and renders the hero `<img>` into the
+prerendered html with `fetchpriority="high"`, so the browser knows the painting
+and starts the image on parse, and keeps that prerendered image through
+hydration rather than tearing it down for an empty catalogue. The snapshot is
+also fetched once per load, not twice — the page and the title strategy now
+share one in-flight request — and the head preconnects to the backend and
+Arweave, the two origins the first paint waits on.
+*Proven by:* `home.component.spec.ts` ("shows the painting carried from the build
+while the catalogue is empty"; "writes the featured painting into the page during
+the build"). `catalogue-refresh.spec.ts` ("shares one snapshot request between
+concurrent subscribers"). The preconnect hints are in `src/index.html`.

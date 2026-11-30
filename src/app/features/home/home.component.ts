@@ -6,9 +6,13 @@ import {
   effect,
   ElementRef,
   inject,
+  makeStateKey,
+  PLATFORM_ID,
   signal,
+  TransferState,
   ViewChild,
 } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ParallaxTiltDirective } from '@shared/directives/parallax-tilt.directive';
@@ -21,6 +25,10 @@ import { LanguageUrlService } from '@shared/services/language-url.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { environment } from '@environments/environment';
 import { Subscription, takeLast } from 'rxjs';
+
+// The one painting the landing page shows, carried from the build into the page
+// so the browser renders the hero without first fetching the catalogue.
+const FEATURED_KEY = makeStateKey<Nft | null>('homeFeatured');
 
 /**
  * Editorial landing page: the artist's name, a one-line statement, a single
@@ -47,6 +55,18 @@ export class HomeComponent implements AfterViewInit {
   private artworkService = inject(ARTWORK_PORT);
   private heroTitle = inject(HeroTitleService);
   private lang = inject(LanguageUrlService);
+  private host = inject(ElementRef<HTMLElement>);
+  private transferState = inject(TransferState);
+  private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+
+  // The build renders the hero from the whole catalogue, but carries only the
+  // one featured painting into the page — a kilobyte, not the 430kB snapshot —
+  // so the browser knows which painting to show the instant it hydrates,
+  // without waiting for the catalogue request. Read once; the live catalogue
+  // takes over as soon as it arrives.
+  private readonly transferredFeatured = this.isBrowser
+    ? this.transferState.get(FEATURED_KEY, null)
+    : null;
 
   /**
    * The featured painting, at the address for the language being read.
@@ -81,8 +101,11 @@ export class HomeComponent implements AfterViewInit {
    * Same frontal-view and sort-by-year logic the detail page uses to order
    * pieces, so what counts as "the painting" is decided in one place.
    */
-  readonly featured = computed<Nft | undefined>(() =>
-    this.artworkService.featuredArtwork(this.artPieces(), environment.homeTokenId)
+  readonly featured = computed<Nft | undefined>(
+    () =>
+      this.artworkService.featuredArtwork(this.artPieces(), environment.homeTokenId) ??
+      this.transferredFeatured ??
+      undefined
   );
 
   // Blur-up (same idea as the artwork viewer's preview layer): the small
@@ -92,6 +115,16 @@ export class HomeComponent implements AfterViewInit {
   readonly featuredFull = signal<string | null>(null);
   readonly fullLoaded = signal(false);
   private hiResSub?: Subscription;
+
+  // The src the full <img> renders with. The painting's web copy on Arweave
+  // (a url the nft carries) is preferred, so the same src is written into the
+  // prerendered html and kept across hydration — the browser downloads the real
+  // image early (preconnected, high priority) instead of tearing a server-
+  // inlined thumbnail down and rebuilding it. The blur-up ladder is only the
+  // fallback, for a painting with no cached copy.
+  readonly heroFull = computed(
+    () => this.featured()?.image?.cachedUrl ?? this.featuredFull() ?? null
+  );
 
   // Reserves the hero at full size before the low-res preview arrives, which
   // would otherwise shrink the frame to the thumbnail's natural size.
@@ -111,6 +144,21 @@ export class HomeComponent implements AfterViewInit {
       this.observer?.disconnect();
       this.hiResSub?.unsubscribe();
       this.heroTitle.visible.set(false);
+    });
+
+    // During the build, once the catalogue has settled which painting this is,
+    // write it into the page so the browser hydrates the hero without the
+    // catalogue. Only the fields the hero reads, and the Arweave url rather than
+    // the inlined thumbnail the nft also carries — a kilobyte, not twenty.
+    // No-op in the browser, where the live catalogue is the source.
+    effect(() => {
+      const nft = this.featured();
+      if (!this.isBrowser && nft) {
+        this.transferState.set(FEATURED_KEY, {
+          ...nft,
+          image: { cachedUrl: nft.image?.cachedUrl },
+        } as Nft);
+      }
     });
 
     // Thumbnail tier first (small, fast); once its race has settled, load the
@@ -161,5 +209,13 @@ export class HomeComponent implements AfterViewInit {
       this.heroTitle.visible.set(entry.isIntersecting);
     });
     this.observer.observe(this.heroTitleRef.nativeElement);
+
+    // The prerendered hero image can finish decoding before Angular attaches its
+    // (load) listener, in which case the event never fires and the fade-in is
+    // stuck at opacity 0. If it is already there, run the same handler now.
+    const full = this.host.nativeElement.querySelector('.home-featured-image--full') as
+      | HTMLImageElement
+      | null;
+    if (full?.complete && full.naturalWidth > 0) this.onFullLoad({ target: full } as unknown as Event);
   }
 }

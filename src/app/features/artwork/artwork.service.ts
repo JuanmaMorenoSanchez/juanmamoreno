@@ -18,6 +18,7 @@ import {
   distinctUntilChanged,
   EMPTY,
   filter,
+  finalize,
   from,
   map,
   merge,
@@ -105,16 +106,12 @@ export class ArtworkInfraService extends Artwork implements ArtworkPort {
       return this.sessionQuery.getArtPiecesObservable;
     }
 
-    const apiCall$ = this.http
-      .get<ApiResponse<Nft[]>>(`${environment.backendUrl}nfts-snapshot`)
-      .pipe(
-        this.extractData<Nft[]>([]),
-        tap((nfts) => {
-          this.saveNftsLocally(nfts);
-          this.transferArtPieces(nfts);
-        }),
-        catchError(() => this.sessionQuery.getArtPiecesObservable)
-      );
+    // In the browser the page and the title strategy both ask on the same load;
+    // sharing the in-flight request keeps it to one ~521 KiB download instead of
+    // two. The build has its own one-request sharing below (catalogueForThisBuild).
+    const apiCall$ = this.isBrowser
+      ? this.sharedSnapshot()
+      : this.rawSnapshot().pipe(catchError(() => this.sessionQuery.getArtPiecesObservable));
 
     // Prerendering waits on HTTP but not on an arbitrary promise, so the
     // dynamic import below can still be in flight when the page is written out
@@ -143,6 +140,30 @@ export class ArtworkInfraService extends Artwork implements ArtworkPort {
       tap((fallbackNfts) => this.sessionStore.update({ artPieces: fallbackNfts })),
       switchMap((fallbackNfts) => apiCall$.pipe(startWith(fallbackNfts)))
     );
+  }
+
+  // The snapshot request itself, storing what it returns. Shared by sharedSnapshot
+  // (browser) and wrapped by catalogueForThisBuild (prerender).
+  private rawSnapshot(): Observable<Nft[]> {
+    return this.http.get<ApiResponse<Nft[]>>(`${environment.backendUrl}nfts-snapshot`).pipe(
+      this.extractData<Nft[]>([]),
+      tap((nfts) => {
+        this.saveNftsLocally(nfts);
+        this.transferArtPieces(nfts);
+      })
+    );
+  }
+
+  // One in-flight snapshot for all concurrent browser callers; cleared when it
+  // settles so a later refresh fetches again. Each caller keeps its own fallback
+  // to the store, so one subscriber's error does not deny the others their data.
+  private inFlightSnapshot: Observable<Nft[]> | null = null;
+  private sharedSnapshot(): Observable<Nft[]> {
+    this.inFlightSnapshot ??= this.rawSnapshot().pipe(
+      finalize(() => (this.inFlightSnapshot = null)),
+      shareReplay({ bufferSize: 1, refCount: false })
+    );
+    return this.inFlightSnapshot.pipe(catchError(() => this.sessionQuery.getArtPiecesObservable));
   }
 
   /**
