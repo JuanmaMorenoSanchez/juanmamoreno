@@ -47,6 +47,18 @@
     <meta name="theme-color" content="#1f1f1f" />
     <base href="/" />
 
+    <!--
+      Warm the two connections the first screen waits on, before the parser
+      reaches the script that asks for them: the backend, which answers the
+      catalogue every page reads, and Arweave, which holds the painting the
+      home hero shows. `crossorigin` on the backend because its catalogue is a
+      CORS fetch; none on Arweave because the image is a plain <img>, and a
+      mismatched hint would open a second connection instead of reusing this
+      one. Lighthouse measured ~300ms off LCP for the backend alone.
+    -->
+    <link rel="preconnect" href="https://backend.juanmamoreno.com" crossorigin />
+    <link rel="preconnect" href="https://arweave.net" />
+
     <link rel="canonical" href="https://juanmamoreno.com/" />
 
     <link rel="icon" type="image/x-icon" href="favicon.ico" />

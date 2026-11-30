@@ -5,6 +5,16 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.105.2
+
+- fix: warm the backend and Arweave connections with `preconnect` hints in the
+  page head. On a cold mobile load the first screen waited on a fresh TLS
+  handshake to the backend (the catalogue) and to Arweave (the home hero
+  painting) mid-load; Lighthouse measured ~300ms off LCP for the backend alone.
+  First of the mobile-LCP fixes — the larger ones (the home page fetching the
+  whole 521 KiB catalogue twice to show one painting, and the hero image not
+  being in the prerendered HTML) are separate.
+
 ## 2.105.1
 
 - fix: the content security policy refused `/code` and `/atelier` their loopback
