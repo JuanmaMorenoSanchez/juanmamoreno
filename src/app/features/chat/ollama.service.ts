@@ -18,9 +18,19 @@ const toLocal = (init: RequestInit = {}): RequestInit =>
   ({ ...init, targetAddressSpace: 'loopback' }) as LoopbackRequestInit;
 
 export interface ChatMessage {
-  role: 'user' | 'assistant';
+  role: 'system' | 'user' | 'assistant';
   content: string;
 }
+
+/**
+ * The context window to ask Ollama for. Its default is 2048 tokens — too small
+ * to hold the project guide, a few files and a conversation at once, and a model
+ * that cannot see its instructions answers as if it had none. 8192 fits the
+ * guide (~3k tokens) with room to spare and still runs on the 8 GB card.
+ *
+ * shortcut: a fixed window, raise it (or make it chosen) if the context grows.
+ */
+const NUM_CTX = 8192;
 
 /**
  * The browser's half of a conversation with the local Ollama.
@@ -83,7 +93,7 @@ export class OllamaService {
       toLocal({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, messages, stream: true }),
+        body: JSON.stringify({ model, messages, stream: true, options: { num_ctx: NUM_CTX } }),
         signal: abort,
       })
     );

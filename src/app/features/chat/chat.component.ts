@@ -8,6 +8,26 @@ import { ChatMessage, OllamaService } from './ollama.service';
 /** The one to start on where it has been pulled; the coder, since that is why it is here. */
 const PREFERRED = 'qwen2.5-coder:7b';
 
+/**
+ * What the model is told it is, before anything is asked of it.
+ *
+ * Without this it answers as a general assistant — a generic framework tutorial
+ * where he wanted a change to this site. The identity is spelled out here so it
+ * holds even with the code engine down; the engine, when up, appends the whole
+ * `CLAUDE.md` after it, which is the real detail.
+ */
+const ROLE = [
+  'You are a coding assistant working directly on the "juanmamoreno" codebase —',
+  "the Angular 22 portfolio site of the painter Juanma Moreno Sánchez (zoneless,",
+  'signals-first, prerendered to GitHub Pages in English and Spanish), its NestJS',
+  'Cloud Run backend, and its local tools. Treat every request as a concrete',
+  'change to THIS repository: name the real files to edit, by path, and write code',
+  "that follows the project's own conventions — never a generic framework",
+  'tutorial. Prefer the smallest change that fully works. Any files given to you',
+  "are the current code. The project's own guide follows as the source of truth",
+  'about its architecture, conventions and goals.',
+].join(' ');
+
 /** How many files the list draws at once, so a big repo does not draw thousands. */
 const SHOWN_LIMIT = 400;
 
@@ -45,6 +65,10 @@ export class ChatComponent {
   protected readonly code = inject(CodeEngineService);
 
   protected readonly messages = signal<Turn[]>([]);
+  /** The project guide (CLAUDE.md), read from the engine so the model knows the project. */
+  private readonly guide = signal('');
+  /** Whether the model is being given the project guide, shown so he can trust it. */
+  protected readonly guided = computed(() => this.guide().length > 0);
   protected readonly draft = signal('');
   protected readonly model = signal('');
   protected readonly busy = signal(false);
@@ -91,6 +115,16 @@ export class ChatComponent {
     await Promise.all([this.ollama.check(), this.code.check()]);
     const have = this.ollama.models();
     this.model.set(have.includes(PREFERRED) ? PREFERRED : (have[0] ?? ''));
+    await this.loadGuide();
+  }
+
+  /**
+   * Reads the project guide from the engine, so the model is told about the
+   * project. Only the engine knows the files; with it down there is no guide and
+   * the model runs on the role alone.
+   */
+  private async loadGuide(): Promise<void> {
+    this.guide.set(this.code.unreachable() ? '' : await this.code.read('CLAUDE.md').catch(() => ''));
   }
 
   /** Looks again, for when Ollama was started after the page was opened. */
@@ -101,6 +135,7 @@ export class ChatComponent {
   /** Looks for the code engine again, without disturbing the chat. */
   protected async retryCode(): Promise<void> {
     await this.code.check();
+    await this.loadGuide();
   }
 
   protected toggleRepo(): void {
@@ -170,13 +205,18 @@ export class ChatComponent {
   }
 
   /**
-   * The conversation as the model gets it: each turn's hidden file context in
-   * front of its words. Everything but the empty answer we just pushed to fill.
+   * The conversation as the model gets it: the project framing first, then each
+   * turn's hidden file context in front of its words. Everything but the empty
+   * answer we just pushed to fill.
    */
   private forModel(): ChatMessage[] {
-    return this.messages()
-      .slice(0, -1)
-      .map((turn) => ({ role: turn.role, content: (turn.context ?? '') + turn.content }));
+    const system = this.guide() ? `${ROLE}\n\n--- CLAUDE.md ---\n${this.guide()}` : ROLE;
+    return [
+      { role: 'system', content: system },
+      ...this.messages()
+        .slice(0, -1)
+        .map((turn) => ({ role: turn.role, content: (turn.context ?? '') + turn.content })),
+    ];
   }
 
   /**

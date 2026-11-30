@@ -118,4 +118,33 @@ describe('ChatComponent', () => {
     expect(sentToModel).toContain('contents of src/a.ts');
     expect(sentToModel).toContain('explain this');
   });
+
+  it('tells the model it is working on this project, and hands it the guide', async () => {
+    const ollama = new FakeOllama();
+    const code = new FakeCodeEngine();
+    code.unreachable.set(false); // engine up, so the guide (CLAUDE.md) is read
+
+    const comp = inner(make(ollama, code));
+    await tick();
+    comp.draft.set('hi');
+    await comp.send();
+
+    const system = ollama.lastSent[0];
+    expect(system?.role).toBe('system');
+    expect(system?.content ?? '').toContain('juanmamoreno');
+    expect(system?.content ?? '').toContain('contents of CLAUDE.md');
+  });
+
+  it('still frames the model with the engine down, on the role alone', async () => {
+    const ollama = new FakeOllama(); // code engine down by default, so no guide
+    const comp = inner(make(ollama));
+    await tick();
+    comp.draft.set('hi');
+    await comp.send();
+
+    const system = ollama.lastSent[0];
+    expect(system?.role).toBe('system');
+    expect(system?.content ?? '').toContain('juanmamoreno');
+    expect(system?.content ?? '').not.toContain('CLAUDE.md');
+  });
 });

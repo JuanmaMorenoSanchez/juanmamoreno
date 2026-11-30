@@ -59,6 +59,11 @@
           >
             {{ repoOpen() ? '▾' : '▸' }} Repo: {{ code.name() }} · {{ code.files().length }} files
           </button>
+          @if (guided()) {
+            <span class="repo-guided" title="The model is given CLAUDE.md as its system prompt"
+              >· knows this project</span
+            >
+          }
           @if (selectedCount()) {
             <span class="repo-count">{{ selectedCount() }} attached</span>
             <button class="chat-plain" type="button" (click)="clearSelection()">Clear</button>

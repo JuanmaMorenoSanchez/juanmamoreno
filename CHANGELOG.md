@@ -5,6 +5,17 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.107.0
+
+- feat: the /code model is told what it is working on. Every message now carries
+  a system prompt framing the model as a coding assistant for this codebase, and
+  — with the code engine running — the whole of CLAUDE.md after it as the
+  project's guide (shown as "knows this project" in the repo bar). The Ollama
+  context window is raised from 2048 to 8192 so the guide, the attached files and
+  the conversation fit. Answers are about this site now, not generic tutorials.
+- chore: hide the Texts tab from the menu until there is content to read. The
+  /texts page and route are unchanged — only the menu anchor is commented out.
+
 ## 2.106.0
 
 - feat: the landing page shows its painting on a cold load without fetching the

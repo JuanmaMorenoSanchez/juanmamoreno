@@ -7311,3 +7311,15 @@ Arweave, the two origins the first paint waits on.
 while the catalogue is empty"; "writes the featured painting into the page during
 the build"). `catalogue-refresh.spec.ts` ("shares one snapshot request between
 concurrent subscribers"). The preconnect hints are in `src/index.html`.
+
+### R267 — /code tells the model it is working on this project · met
+The chat at `/code` no longer answers as a general assistant giving generic
+framework tutorials. Every request is sent with a system prompt that frames the
+model as a coding assistant working on this codebase — the site, its backend and
+its local tools — and, when the code engine is running, the whole of `CLAUDE.md`
+after it as the project's own guide (shown as "knows this project" in the repo
+bar). The context window asked of Ollama is raised from its 2048-token default to
+8192, so the guide, the attached files and the conversation fit at once.
+*Proven by:* `chat.component.spec.ts` ("tells the model it is working on this
+project, and hands it the guide"; "still frames the model with the engine down,
+on the role alone").
