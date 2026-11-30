@@ -85,6 +85,17 @@ const SOURCES = {
     'https://keys.coinbase.com',
     'https://cca-lite.coinbase.com',
     'wss://www.walletlink.org',
+
+    // The admin-only pages are front ends for programs on the reader's own
+    // computer, reached over loopback: Ollama for /code (11434), the code
+    // engine behind it (4319), and the atelier engine (7860). Without these
+    // the browser refuses the fetch and the page looks broken on the live site
+    // though it works in dev, which has no policy. Only the reader's own
+    // browser can reach their own 127.0.0.1, and `script-src` already confines
+    // code to this site, so naming these opens nothing to anyone else.
+    'http://127.0.0.1:11434',
+    'http://127.0.0.1:4319',
+    'http://127.0.0.1:7860',
   ],
 
   // `'self'` is the atelier's sandboxed harness, which is a file on this site.

@@ -7263,8 +7263,11 @@ nothing leaves the machine; the reply streams in token by token. Like the
 atelier it is a front end for a program on this computer and is simply empty —
 saying so — anywhere Ollama is not running. The request carries
 `targetAddressSpace: 'loopback'`, which Chrome requires before a public page may
-reach this machine at all.
-*Proven by:* `ollama.service.spec.ts` (4 tests: it lists the models it has,
+reach this machine at all, and the site's content security policy lists the
+loopback origin, without which the browser refuses the fetch on the live site
+though not in dev, which has no policy.
+*Proven by:* `csp.test.mjs` ("lets the admin pages reach the local programs on
+loopback"). `ollama.service.spec.ts` (4 tests: it lists the models it has,
 sorted, and is reachable; it is unreachable when Ollama does not answer; it
 streams the reply token by token, joining a token split across chunks; it throws
 with the status when Ollama refuses the chat). `chat.component.spec.ts` asserts

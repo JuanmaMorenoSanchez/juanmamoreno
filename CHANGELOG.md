@@ -5,6 +5,16 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.105.1
+
+- fix: the content security policy refused `/code` and `/atelier` their loopback
+  fetches on the live site. The policy's `connect-src` named every remote host
+  but no `127.0.0.1`, so a public page could not reach Ollama (11434), the code
+  engine (4319) or the atelier engine (7860) — the pages looked broken though
+  they worked in dev, which has no policy. The admin guard redirects both before
+  they mount, so the CSP e2e sweep never caught it; a string check on the built
+  policy now guards the three origins.
+
 ## 2.105.0
 
 - feat: `/code` can put real code in front of the model. A new zero-dependency

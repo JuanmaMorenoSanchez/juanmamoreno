@@ -140,6 +140,20 @@ describe('the content security policy', () => {
     assert.ok(!policy.includes('googleusercontent'), 'the policy still allows the Google avatar');
   });
 
+  it('lets the admin pages reach the local programs on loopback', async () => {
+    // `/code` and `/atelier` are front ends for programs on the reader's own
+    // machine. The admin guard redirects both before they mount, so the PAGES
+    // sweep below never reaches their loopback fetches — this string check is
+    // the only thing keeping the origins in the policy. Drop them and the
+    // pages look broken on the live site while still working in dev.
+    const html = await readFile('dist/juanmamoreno/browser/index.html', 'utf8');
+    const connect = html.match(/connect-src ([^;"]*)/)?.[1] ?? '';
+
+    assert.match(connect, /http:\/\/127\.0\.0\.1:11434/, 'Ollama is not allowed, so /code cannot reach it');
+    assert.match(connect, /http:\/\/127\.0\.0\.1:4319/, 'the code engine is not allowed');
+    assert.match(connect, /http:\/\/127\.0\.0\.1:7860/, 'the atelier engine is not allowed');
+  });
+
   it('is in the file that answers the routes with no file of their own', async () => {
     // `/pieces`, `/atelier` and `/generative/:id` are served as `404.html`.
     // It is copied from the home page after the policy is written, so this
