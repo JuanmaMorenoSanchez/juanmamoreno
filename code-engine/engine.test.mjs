@@ -1,7 +1,9 @@
 // Run with: node --test code-engine/engine.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dirname, resolve } from 'node:path';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { within, repoFiles, start } from './server.mjs';
 
@@ -41,5 +43,29 @@ test('the server serves health, reads a file, and refuses one that escapes', asy
     assert.match((await ok.json()).text, /"name":/);
   } finally {
     server.close();
+  }
+});
+
+test('the server writes an approved file, into a new folder, and refuses one that escapes', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'code-engine-'));
+  const server = start(root, 0);
+  await new Promise((resolveListening) => server.once('listening', resolveListening));
+  const port = server.address().port;
+  const post = (path, body) =>
+    fetch(`http://127.0.0.1:${port}/write?path=${encodeURIComponent(path)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  try {
+    const ok = await post('src/new.ts', { content: 'export const n = 1;\n' });
+    assert.equal(ok.status, 200);
+    assert.equal(await readFile(join(root, 'src/new.ts'), 'utf8'), 'export const n = 1;\n');
+
+    const escape = await post('../outside.ts', { content: 'nope' });
+    assert.equal(escape.status, 400);
+  } finally {
+    server.close();
+    await rm(root, { recursive: true, force: true });
   }
 });

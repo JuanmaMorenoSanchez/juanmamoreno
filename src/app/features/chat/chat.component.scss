@@ -217,3 +217,89 @@
   color: var(--catalog-soft);
   overflow-wrap: anywhere;
 }
+
+/* What the last reply would write, each file reviewable before it is applied. */
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-sm;
+  border: 1px solid var(--catalog-rule);
+  border-radius: 4px;
+  padding: tokens.$spacing-sm tokens.$spacing-md;
+}
+
+.review-head {
+  margin: 0;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--catalog-soft);
+}
+
+.review-item {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-xs;
+}
+
+.review-done {
+  opacity: 0.7;
+}
+
+.review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: tokens.$spacing-sm;
+}
+
+.review-toggle {
+  @include controls.plain-button(tokens.$spacing-xs tokens.$spacing-sm, 0.82rem);
+  margin-right: auto;
+  border-color: transparent;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    border-color: var(--catalog-rule);
+  }
+}
+
+.review-stat,
+.review-ok,
+.review-more {
+  font-size: 0.78rem;
+  color: var(--catalog-soft);
+}
+
+.review-more {
+  margin: 0;
+}
+
+.review-diff {
+  max-height: 20rem;
+  overflow: auto;
+  padding: tokens.$spacing-xs tokens.$spacing-sm;
+  border: 1px solid var(--catalog-rule);
+  border-radius: 3px;
+  font-family: ui-monospace, 'SFMono-Regular', 'Consolas', monospace;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.review-diff code {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.diff-add {
+  color: var(--jm-good);
+}
+
+.diff-del {
+  color: var(--jm-error);
+}
+
+.diff-ctx {
+  color: var(--catalog-soft);
+}

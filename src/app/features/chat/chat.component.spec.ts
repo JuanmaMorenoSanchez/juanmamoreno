@@ -26,6 +26,7 @@ class FakeCodeEngine {
   readonly files = signal<readonly string[]>([]);
   check = vi.fn(async () => undefined);
   read = vi.fn(async (path: string) => `contents of ${path}`);
+  write = vi.fn(async () => undefined);
 }
 
 /** The protected surface the tests drive, without reaching for `any`. */
@@ -36,6 +37,8 @@ interface ChatInternals {
   messages(): { role: string; content: string; files?: readonly string[] }[];
   toggleFile(path: string): void;
   send(): Promise<void>;
+  proposals(): { path: string; content: string; applied: boolean }[];
+  applyProposal(index: number): Promise<void>;
 }
 
 function make(ollama: FakeOllama, code = new FakeCodeEngine()): ComponentFixture<ChatComponent> {
@@ -135,6 +138,31 @@ describe('ChatComponent', () => {
     expect(system?.content ?? '').toContain('juanmamoreno');
     expect(system?.content ?? '').toContain('contents of CLAUDE.md');
     expect(system?.content ?? '').toContain('top-menu.component.html');
+  });
+
+  it('turns a path-tagged reply into a proposal, and writes it only on apply', async () => {
+    const ollama = new FakeOllama();
+    ollama.chat = vi.fn(async (_model, messages, onToken) => {
+      ollama.lastSent = messages;
+      onToken('Done.\n```src/a.ts\n');
+      onToken('export const a = 2;\n```');
+    });
+    const code = new FakeCodeEngine();
+    code.unreachable.set(false);
+    code.files.set(['src/a.ts']);
+
+    const comp = inner(make(ollama, code));
+    await tick();
+    comp.draft.set('bump a to 2');
+    await comp.send();
+
+    // Parsed, diffed, shown — but nothing is written yet.
+    expect(comp.proposals().map((p) => p.path)).toEqual(['src/a.ts']);
+    expect(code.write).not.toHaveBeenCalled();
+
+    await comp.applyProposal(0);
+    expect(code.write).toHaveBeenCalledWith('src/a.ts', 'export const a = 2;');
+    expect(comp.proposals()[0].applied).toBe(true);
   });
 
   it('still frames the model with the engine down, on the role alone', async () => {

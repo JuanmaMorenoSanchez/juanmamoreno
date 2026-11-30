@@ -1,7 +1,8 @@
 // The code engine: a small local server that lets /code read the repository it
-// is pointed at. Read-only for now — list the files, read one — so the chat can
-// put real code in front of the model. Nothing it serves leaves this machine;
-// it listens on loopback and answers only the site's own origins.
+// is pointed at — list the files, read one, and write one back when he approves
+// a change — so the chat can put real code in front of the model and apply its
+// edits. Nothing it serves leaves this machine; it listens on loopback and
+// answers only the site's own origins.
 //
 // Zero dependencies on purpose: node's own http, fs and child_process are all it
 // needs, so there is nothing to install and nothing to keep up to date.
@@ -10,11 +11,11 @@
 //   node code-engine/server.mjs <path-to-repo>     (defaults to the cwd)
 
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { resolve, sep, isAbsolute, basename } from 'node:path';
+import { resolve, sep, isAbsolute, basename, dirname } from 'node:path';
 
 const execFileP = promisify(execFile);
 
@@ -73,7 +74,7 @@ function setCors(req, res) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   // Chrome's loopback preflight looks for this when a public page reaches a
   // private address, alongside the page's own targetAddressSpace hint.
@@ -83,6 +84,23 @@ function setCors(req, res) {
 function json(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(body));
+}
+
+/** Collect a request body, refusing one larger than a file we'd serve. */
+function readBody(req) {
+  return new Promise((resolveBody, reject) => {
+    let data = '';
+    let size = 0;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > MAX_FILE_BYTES + 4096) {
+        reject(new Error('that file is too big'));
+        req.destroy();
+      } else data += chunk;
+    });
+    req.on('end', () => resolveBody(data));
+    req.on('error', reject);
+  });
 }
 
 /** The request handler, bound to one repository root. Exported for the test. */
@@ -115,6 +133,22 @@ export function handlerFor(root) {
         if (!info || !info.isFile()) return json(res, 404, { error: 'no such file' });
         if (info.size > MAX_FILE_BYTES) return json(res, 413, { error: 'that file is too big' });
         return json(res, 200, { path: rel, text: await readFile(abs, 'utf8') });
+      }
+
+      if (url.pathname === '/write' && req.method === 'POST') {
+        const rel = url.searchParams.get('path') ?? '';
+        const abs = within(root, rel);
+        if (!abs) return json(res, 400, { error: 'that path is outside the repository' });
+        let content;
+        try {
+          content = JSON.parse(await readBody(req)).content;
+        } catch {
+          return json(res, 400, { error: 'send JSON { content } no larger than a served file' });
+        }
+        if (typeof content !== 'string') return json(res, 400, { error: 'content must be a string' });
+        await mkdir(dirname(abs), { recursive: true }); // a new file may need a new folder
+        await writeFile(abs, content, 'utf8');
+        return json(res, 200, { ok: true, path: rel });
       }
 
       return json(res, 404, { error: 'unknown endpoint' });

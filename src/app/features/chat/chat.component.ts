@@ -4,6 +4,7 @@ import { LocalEngineDownComponent } from '@shared/components/local-engine-down/l
 import { CommandHintComponent } from '@shared/components/command-hint/command-hint.component';
 import { CodeEngineService } from './code-engine.service';
 import { ChatMessage, OllamaService } from './ollama.service';
+import { DiffLine, lineDiff, proposalsFrom } from './review';
 
 /** The one to start on where it has been pulled; the coder, since that is why it is here. */
 const PREFERRED = 'qwen2.5-coder:7b';
@@ -24,12 +25,20 @@ const ROLE = [
   'change to THIS repository: name the real files to edit, by path, and write code',
   "that follows the project's own conventions — never a generic framework",
   'tutorial. Prefer the smallest change that fully works. Any files given to you',
-  "are the current code. The project's own guide follows as the source of truth",
-  'about its architecture, conventions and goals.',
+  'are the current code. When you change a file, output its COMPLETE new contents',
+  "in one fenced code block whose opening fence is the file's path (for example",
+  '```src/app/features/home/home.component.ts), one block per file, never',
+  "abbreviated with '...' or omitting unchanged lines — the block is written to",
+  "disk verbatim. For a new file use its full intended path the same way. The",
+  "project's own guide follows as the source of truth about its architecture,",
+  'conventions and goals.',
 ].join(' ');
 
 /** How many files the list draws at once, so a big repo does not draw thousands. */
 const SHOWN_LIMIT = 400;
+
+/** Above this many lines on either side, the diff is skipped — it is O(m·n). */
+const DIFF_LINE_CAP = 1500;
 
 /** One turn as the page holds it: what is shown, plus the file context behind it. */
 interface Turn {
@@ -40,6 +49,22 @@ interface Turn {
   files?: readonly string[];
   /** The file contents prepended to `content` when the model is asked. Not shown. */
   context?: string;
+}
+
+/** A file the model proposed, with its diff, waiting for him to apply or dismiss. */
+interface Proposal {
+  path: string;
+  content: string;
+  isNew: boolean;
+  adds: number;
+  dels: number;
+  diff: DiffLine[];
+  /** True when the file was too long to diff; it still writes whole. */
+  tooBig: boolean;
+  open: boolean;
+  writing: boolean;
+  applied: boolean;
+  error: string | null;
 }
 
 /**
@@ -88,6 +113,9 @@ export class ChatComponent {
   protected readonly fileFilter = signal('');
   /** Which files are ticked to go to the model, by path. */
   protected readonly selected = signal<ReadonlySet<string>>(new Set());
+
+  /** Changes the last reply proposed, for him to review and apply one by one. */
+  protected readonly proposals = signal<Proposal[]>([]);
 
   /** The files the list draws: those matching the filter, capped. */
   protected readonly shownFiles = computed(() => {
@@ -202,6 +230,78 @@ export class ChatComponent {
       this.busy.set(false);
       this.aborter = null;
     }
+
+    await this.review();
+  }
+
+  /**
+   * Reads the file writes out of the reply just finished and diffs each against
+   * the file as it is now, so a change can be seen before it is written. Needs
+   * the engine; with it down a reply is still just words.
+   */
+  private async review(): Promise<void> {
+    this.proposals.set([]);
+    const last = this.messages().at(-1);
+    if (this.code.unreachable() || !last || last.role !== 'assistant') return;
+    const writes = proposalsFrom(last.content, new Set(this.code.files()));
+    const built = await Promise.all(
+      writes.map(async (write) => {
+        const current = await this.code.read(write.path).catch(() => null);
+        const before = current ?? '';
+        const tooBig =
+          before.split('\n').length > DIFF_LINE_CAP ||
+          write.content.split('\n').length > DIFF_LINE_CAP;
+        const diff = tooBig ? [] : lineDiff(before, write.content);
+        return {
+          path: write.path,
+          content: write.content,
+          isNew: current === null,
+          adds: diff.filter((d) => d.sign === '+').length,
+          dels: diff.filter((d) => d.sign === '-').length,
+          diff,
+          tooBig,
+          open: false,
+          writing: false,
+          applied: false,
+          error: null,
+        } satisfies Proposal;
+      })
+    );
+    this.proposals.set(built);
+  }
+
+  protected toggleProposal(index: number): void {
+    this.patchProposal(index, { open: !this.proposals()[index]?.open });
+  }
+
+  /** Writes one proposed file, on his click. Nothing is written without it. */
+  protected async applyProposal(index: number): Promise<void> {
+    const proposal = this.proposals()[index];
+    if (!proposal || proposal.applied || proposal.writing) return;
+    this.patchProposal(index, { writing: true, error: null });
+    try {
+      await this.code.write(proposal.path, proposal.content);
+      this.patchProposal(index, { writing: false, applied: true });
+      await this.code.check(); // a new file now joins the tree
+    } catch (error) {
+      const why = error instanceof Error ? error.message : 'the write failed';
+      this.patchProposal(index, { writing: false, error: why });
+    }
+  }
+
+  protected dismissReview(): void {
+    this.proposals.set([]);
+  }
+
+  /** The sign's css class, so added and removed lines read apart in the diff. */
+  protected diffClass(sign: DiffLine['sign']): string {
+    return sign === '+' ? 'diff-add' : sign === '-' ? 'diff-del' : 'diff-ctx';
+  }
+
+  private patchProposal(index: number, change: Partial<Proposal>): void {
+    this.proposals.update((all) =>
+      all.map((proposal, at) => (at === index ? { ...proposal, ...change } : proposal))
+    );
   }
 
   /**
@@ -259,5 +359,6 @@ export class ChatComponent {
   protected clear(): void {
     this.messages.set([]);
     this.failure.set(null);
+    this.proposals.set([]);
   }
 }

@@ -7325,3 +7325,17 @@ once — near the 8 GB card's ceiling, and the first thing to trim if generation
 *Proven by:* `chat.component.spec.ts` ("tells the model it is working on this
 project, and hands it the guide and the file list"; "still frames the model with
 the engine down, on the role alone").
+
+### R268 — /code applies a model's change, but only on his click · met
+The `/code` page does not just describe a change — it applies it. When the model
+returns a file as a fenced block tagged with its path, the page parses each such
+block, diffs it against the file as it is now, and shows the diff under a
+"Proposed changes" panel. Nothing is written until he clicks Apply on a file,
+which `POST`s it to the code engine's `/write` endpoint (loopback-only,
+root-confined, a new folder made as needed, the same 512 KB ceiling as a read).
+A plain ` ```ts ` fence is left as prose, not mistaken for a write; a file too
+long to diff still writes whole.
+*Proven by:* `code-engine/engine.test.mjs` ("the server writes an approved file,
+into a new folder, and refuses one that escapes"); `review.spec.ts` (parsing and
+the line diff); `chat.component.spec.ts` ("turns a path-tagged reply into a
+proposal, and writes it only on apply").

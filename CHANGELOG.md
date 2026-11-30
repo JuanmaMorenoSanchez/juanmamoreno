@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.109.0
+
+feat: /code can apply a model's change, not just describe it — a reviewable diff per file, written to disk via the code engine only on his click.
+
 ## 2.108.0
 
 - feat: /code hands the model the whole repository file list, so it knows where

@@ -15,8 +15,9 @@ const toLocal = (init: RequestInit = {}): RequestInit =>
  * The browser's half of the conversation with the local code engine.
  *
  * It reads the repository the engine is pointed at, so /code can put real files
- * in front of the model. Read-only for now. Nothing it reads leaves the machine:
- * the browser talks straight to 127.0.0.1, and the engine answers only the site.
+ * in front of the model, and writes one back when he approves a change. Nothing
+ * leaves the machine: the browser talks straight to 127.0.0.1, and the engine
+ * answers only the site.
  */
 @Injectable({ providedIn: 'root' })
 export class CodeEngineService {
@@ -63,5 +64,21 @@ export class CodeEngineService {
       throw new Error(detail?.error ?? `the engine answered ${response.status}`);
     }
     return ((await response.json()) as { text: string }).text;
+  }
+
+  /** Writes one file, replacing it whole. Throws so the caller can say why. */
+  async write(path: string, content: string): Promise<void> {
+    const response = await fetch(
+      `${ENGINE}/write?path=${encodeURIComponent(path)}`,
+      toLocal({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content }),
+      })
+    );
+    if (!response.ok) {
+      const detail = (await response.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(detail?.error ?? `the engine answered ${response.status}`);
+    }
   }
 }

@@ -122,6 +122,66 @@
       }
     </ol>
 
+    @if (proposals().length) {
+      <!--
+        What the last reply would write. Nothing reaches the disk until he clicks
+        Apply on a file — the diff is here so he reviews the change, not trusts it.
+      -->
+      <section class="review">
+        <h2 class="review-head">Proposed changes — review each before it is written</h2>
+        @for (p of proposals(); track p.path; let i = $index) {
+          <article class="review-item" [class.review-done]="p.applied">
+            <header class="review-bar">
+              <button
+                class="review-toggle"
+                type="button"
+                (click)="toggleProposal(i)"
+                [attr.aria-expanded]="p.open"
+              >
+                {{ p.open ? '▾' : '▸' }} {{ p.path }}
+              </button>
+              <span class="review-stat">
+                @if (p.isNew) {
+                  new file
+                } @else if (p.tooBig) {
+                  whole file
+                } @else {
+                  +{{ p.adds }} −{{ p.dels }}
+                }
+              </span>
+              @if (p.applied) {
+                <span class="review-ok">✓ written</span>
+              } @else {
+                <button
+                  class="chat-send"
+                  type="button"
+                  (click)="applyProposal(i)"
+                  [disabled]="p.writing"
+                >
+                  {{ p.writing ? 'Writing…' : 'Apply' }}
+                </button>
+              }
+            </header>
+            @if (p.error) {
+              <p class="chat-problem">{{ p.error }}</p>
+            }
+            @if (p.open) {
+              @if (p.tooBig) {
+                <p class="review-more">Too long to diff — Apply writes the whole file.</p>
+              } @else {
+                <div class="review-diff">
+                  @for (line of p.diff; track $index) {
+                    <code [class]="diffClass(line.sign)">{{ line.sign }} {{ line.text }}</code>
+                  }
+                </div>
+              }
+            }
+          </article>
+        }
+        <button class="chat-plain" type="button" (click)="dismissReview()">Dismiss</button>
+      </section>
+    }
+
     @if (failure()) {
       <p class="chat-problem">{{ failure() }}</p>
     }
