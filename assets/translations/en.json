@@ -385,7 +385,7 @@
       "english": "English",
       "title": "Title",
       "body": "Body",
-      "bodyHint": "Separate paragraphs with a blank line. Refer to a footnote inline by number, like [1].",
+      "bodyHint": "Separate paragraphs with a blank line. Refer to a footnote inline by number, like [1]. To set a painting into the text, put its catalogue number on its own line, like [[197]].",
       "footnotes": "Footnotes",
       "addFootnote": "Add a footnote",
       "removeFootnote": "Remove this footnote",
