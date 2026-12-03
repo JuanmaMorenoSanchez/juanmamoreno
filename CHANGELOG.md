@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.111.0
+
+feat: link the Texts tab in the main menu again, now there is content to publish — reachable without javascript too.
+
 ## 2.110.0
 
 feat: a text can set the artist's own paintings into its body as illustrations — `[[n]]` on its own line renders painting n, captioned and linked, in both languages.

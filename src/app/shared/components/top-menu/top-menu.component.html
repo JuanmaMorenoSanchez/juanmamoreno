@@ -70,14 +70,9 @@
     {{ 'menu.about' | translate }}
   </a>
   <a aria-label="CV" mat-button [routerLink]="lang.link('cv')">CV</a>
-  <!--
-    Texts is built but unlinked: the page stays at /texts, it is just not offered
-    in the menu until there is something published to read. Restore the anchor
-    below when the first text is live.
-    <a [attr.aria-label]="'menu.texts' | translate" mat-button [routerLink]="lang.link('texts')">
-      {{ 'menu.texts' | translate }}
-    </a>
-  -->
+  <a [attr.aria-label]="'menu.texts' | translate" mat-button [routerLink]="lang.link('texts')">
+    {{ 'menu.texts' | translate }}
+  </a>
   <a [attr.aria-label]="'menu.press' | translate" mat-button [routerLink]="lang.link('press')">
     {{ 'menu.press' | translate }}
   </a>

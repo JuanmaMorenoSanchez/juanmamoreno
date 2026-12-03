@@ -171,9 +171,7 @@ describe('the way out, with javascript off', () => {
       // The catalogue included, which is the one that matters most and the one
       // that was missing: it hangs off a submenu in the bar, and a submenu is an
       // overlay that needs a script, so it is linked from the foot as well.
-      // Texts is deliberately left out — the page exists but is unlinked until
-      // there is something published to read.
-      for (const page of ['/artworks', '/about', '/cv', '/contact']) {
+      for (const page of ['/artworks', '/about', '/cv', '/texts', '/contact']) {
         assert.ok(
           reachable.some((href) => href.endsWith(page)),
           `no way to ${page} without javascript ${what}: ${JSON.stringify(reachable)}`

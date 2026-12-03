@@ -6218,7 +6218,8 @@ with no script running there is nothing afterwards to put them back. What is
 still behind a submenu is the three generative pieces.
 *Proven by:* `e2e/without-javascript.test.mjs` ("the way out, with javascript
 off"), which drives a real Chrome with scripting off at 320px and at 1440px and
-reads the hrefs the bar actually offers, both widths over the same four pages
+reads the hrefs the bar actually offers, both widths over the same five pages
+(the catalogue, About, CV, Texts and Contact)
 
 ### R232 — The essays are held to the same measure as the rest of the writing · met
 R227 gave the site one measure and reached every page of prose on it except the
