@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { afterNextRender, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageUrlService } from '@shared/services/language-url.service';
@@ -34,9 +34,26 @@ export class FooterComponent {
 
   protected readonly instagram = 'https://www.instagram.com/juanmamorenosanchez/';
 
-  // Which pair of builds this is, at the end of the footer row. For the artist
-  // and anyone reporting a problem; the api half stays blank when the backend
-  // cannot be reached.
+  // Which pair of builds this is. For the artist and anyone reporting a problem;
+  // the api half stays blank when the backend cannot be reached.
   protected readonly appVersion = APP_VERSION;
   protected readonly apiVersion = inject(VersionService).apiVersion;
+
+  /**
+   * Whether to show the version line yet.
+   *
+   * Held back until the page has loaded, then shown — so it appears below a
+   * footer that has already settled rather than riding the drop these pages have
+   * as their content lands. Appended at the very foot, with nothing beneath it,
+   * its appearance shifts nothing. It is a detail for the artist, not content a
+   * reader needs, so a no-javascript reader simply never sees it.
+   */
+  protected readonly showVersion = signal(false);
+
+  constructor() {
+    afterNextRender(() => {
+      if (document.readyState === 'complete') this.showVersion.set(true);
+      else window.addEventListener('load', () => this.showVersion.set(true), { once: true });
+    });
+  }
 }

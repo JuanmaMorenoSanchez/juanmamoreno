@@ -83,22 +83,21 @@ const PHONE = { width: 393, height: 852 };
  * runs of one file is not a measurement. These stay a ratchet, and they come
  * down when the cause is fixed rather than when it hides.
  *
- * **The footer now carries the build version, and the catalogue and artwork
- * ceilings rose for it — not to hide anything.** The version is one deliberate
- * line at the foot of every page (it moved off the home page at the artist's
- * request). Being in the footer, it rides the same drop these pages already
- * have as their content lands, so it adds to that shift: the catalogue went from
- * 0.221 to 0.275 and the artwork page from 0.295 to 0.364 with the line. The
- * cause is unchanged — the footer still drops because the data arrives after the
- * first paint — and these still come down when THAT is fixed. They are raised by
- * just the line's measured share plus the usual headroom: catalogue to 0.29,
- * artwork to 0.39.
+ * **The footer now carries the build version, held back until the page has
+ * loaded (see FooterComponent.showVersion).** That reveal keeps it out of the
+ * drop wherever the drop is driven by a resource `load` waits for — the artwork
+ * page, whose image settles the footer by load, is unchanged at 0.33. The
+ * catalogue is the exception: its footer drops on the artwork *data*, which
+ * arrives after load, so the version is already there when the grid lands and
+ * rides it — 0.221 bare, about 0.28 with the line. Its ceiling rises to 0.31 for
+ * that one line; the cause (the data landing after first paint) is unchanged and
+ * this comes down when THAT is fixed.
  */
 const CEILING = {
   '/': { cls: 0.1, kb: 3_750 },
   '/about': { cls: 0.1, kb: 3_050 },
-  '/artworks': { cls: 0.29, kb: 4_980 },
-  '/artwork/66': { cls: 0.39, kb: 7_200 },
+  '/artworks': { cls: 0.31, kb: 4_980 },
+  '/artwork/66': { cls: 0.33, kb: 7_200 },
 };
 
 const PAGES = Object.keys(CEILING);

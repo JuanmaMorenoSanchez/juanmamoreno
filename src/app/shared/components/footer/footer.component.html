@@ -22,12 +22,15 @@
     <a class="footer-link" [routerLink]="lang.link('terms')">{{ 'footer.terms' | translate }}</a>
   </nav>
   <!--
-    Which build this is, on its own quiet line under the links rather than in
-    their row. In the row, the api half — which arrives after the first paint —
-    re-centred every link when it landed; on its own line only this line's width
-    changes, and the links do not move.
+    Which build this is, on its own quiet line under the links. Shown only once
+    the page has loaded (see showVersion): on these pages the footer drops as the
+    content lands, and a version line present through that drop would ride it and
+    cost the page its layout-shift budget. Appearing after, at the settled foot
+    with nothing beneath it, it shifts nothing.
   -->
-  <p class="footer-version">
-    v{{ appVersion }}@if (apiVersion()) {<span> · api v{{ apiVersion() }}</span>}
-  </p>
+  @if (showVersion()) {
+    <p class="footer-version">
+      v{{ appVersion }}@if (apiVersion()) {<span> · api v{{ apiVersion() }}</span>}
+    </p>
+  }
 </footer>
