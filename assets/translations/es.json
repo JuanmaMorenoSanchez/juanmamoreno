@@ -387,6 +387,7 @@
       "body": "Cuerpo",
       "bodyHint": "Separa los párrafos con una línea en blanco. Cita una nota al pie en línea por su número, como [1]. Para insertar un cuadro en el texto, pon su número de catálogo en una línea aparte, como [[197]].",
       "footnotes": "Notas al pie",
+      "footnoteLink": "Enlace (opcional)",
       "addFootnote": "Añadir una nota",
       "removeFootnote": "Quitar esta nota",
       "saving": "Guardando y traduciendo…"
