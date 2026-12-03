@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.110.0
+
+feat: a text can set the artist's own paintings into its body as illustrations — `[[n]]` on its own line renders painting n, captioned and linked, in both languages.
+
 ## 2.109.0
 
 feat: /code can apply a model's change, not just describe it — a reviewable diff per file, written to disk via the code engine only on his click.

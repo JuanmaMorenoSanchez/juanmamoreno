@@ -47,6 +47,30 @@
   }
 }
 
+/* An illustration set into the prose: the painting, given room, above a quiet
+   caption that links to it. */
+.text-figure {
+  margin: tokens.$spacing-2xl 0;
+
+  a {
+    display: block;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  figcaption {
+    margin-top: tokens.$spacing-sm;
+    font-size: 0.85rem;
+    font-style: italic;
+    color: var(--catalog-soft);
+    text-align: center;
+  }
+}
+
 .text-footnotes {
   margin: tokens.$spacing-3xl 0 tokens.$spacing-5xl;
   padding-left: tokens.$spacing-lg;

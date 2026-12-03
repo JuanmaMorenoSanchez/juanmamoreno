@@ -17,18 +17,27 @@
     </header>
 
     <div class="text-body">
-      @for (para of paragraphs(); track $index) {
-        <p>
-          @for (seg of para; track $index) {
-            @if (refOf(seg); as ref) {
-              <sup class="text-ref"
-                ><a [id]="'ref-' + ref" [href]="'#fn-' + ref">{{ ref }}</a></sup
-              >
-            } @else {
-              {{ textOf(seg) }}
+      @for (block of blocks(); track $index) {
+        @if (asFigure(block); as figure) {
+          <figure class="text-figure">
+            <a [routerLink]="figure.link">
+              <img [src]="figure.image" [alt]="figure.title" loading="lazy" />
+            </a>
+            <figcaption>{{ figure.title }}</figcaption>
+          </figure>
+        } @else if (asProse(block); as prose) {
+          <p>
+            @for (seg of prose.segments; track $index) {
+              @if (refOf(seg); as ref) {
+                <sup class="text-ref"
+                  ><a [id]="'ref-' + ref" [href]="'#fn-' + ref">{{ ref }}</a></sup
+                >
+              } @else {
+                {{ textOf(seg) }}
+              }
             }
-          }
-        </p>
+          </p>
+        }
       }
     </div>
 

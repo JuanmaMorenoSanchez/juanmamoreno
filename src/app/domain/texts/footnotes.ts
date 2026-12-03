@@ -2,20 +2,40 @@
  * Turning a written body into something a template can render.
  *
  * The artist writes plain prose: paragraphs separated by a blank line, and
- * footnotes referred to inline by number — `[1]`, `[2]`. The page shows those
- * markers as small links down to the note. So the body is split into
- * paragraphs, and each paragraph into runs of text and the numbered references
- * between them, here, where it can be tested — rather than with a regex in the
- * template where it cannot.
+ * footnotes referred to inline by number — `[1]`, `[2]`. A paragraph that is
+ * nothing but a doubled marker — `[[197]]` — is instead an illustration: one of
+ * his paintings, by its catalogue number, dropped into the flow. So the body is
+ * split into blocks, each a paragraph of prose (runs of text and the numbered
+ * references between them) or a figure, here, where it can be tested — rather
+ * than with a regex in the template where it cannot.
  */
 export type Segment = { readonly text: string } | { readonly ref: number };
 
-export function paragraphs(body: string): readonly (readonly Segment[])[] {
+/** A block of a text: a paragraph of prose, or an illustration of one painting. */
+export type Block =
+  | { readonly kind: 'prose'; readonly segments: readonly Segment[] }
+  | { readonly kind: 'figure'; readonly artwork: number };
+
+/**
+ * A paragraph that is nothing but `[[n]]` is an illustration of painting n.
+ *
+ * Matched whole, so the doubled brackets cannot be mistaken for the footnote
+ * marker `[n]` the inner `[197]` would otherwise look like, and so an
+ * illustration always stands on its own line between paragraphs.
+ */
+const FIGURE = /^\[\[(\d+)\]\]$/;
+
+export function blocks(body: string): readonly Block[] {
   return body
     .split(/\n\s*\n/)
-    .map((p) => p.trim())
+    .map((paragraph) => paragraph.trim())
     .filter(Boolean)
-    .map(segmentsOf);
+    .map((paragraph) => {
+      const figure = FIGURE.exec(paragraph);
+      return figure
+        ? ({ kind: 'figure', artwork: Number(figure[1]) } as const)
+        : ({ kind: 'prose', segments: segmentsOf(paragraph) } as const);
+    });
 }
 
 /** Whether a segment is a footnote reference rather than a run of text. */

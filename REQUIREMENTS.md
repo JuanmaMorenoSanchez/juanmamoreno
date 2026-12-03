@@ -7339,3 +7339,17 @@ long to diff still writes whole.
 into a new folder, and refuses one that escapes"); `review.spec.ts` (parsing and
 the line diff); `chat.component.spec.ts` ("turns a path-tagged reply into a
 proposal, and writes it only on apply").
+
+### R269 — A text can set the artist's own paintings into its body as illustrations · met
+In a text's body, a paragraph that is nothing but `[[n]]` is an illustration of
+painting n: the page resolves the catalogue number to the painting and renders it
+inline, as a captioned figure linking to the painting's page. The marker is
+language-independent — the image and caption come from the catalogue — so it is
+identical in both languages and kept exactly through translation (see backend
+B99). A number that names no painting is left out rather than shown broken, and a
+`[[n]]` can never be mistaken for the footnote marker `[n]`.
+*Proven by:* `footnotes.spec.ts` ("reads a paragraph of just [[n]] as an
+illustration of that painting"; "keeps an illustration between its paragraphs,
+and never as a footnote"); `text.component.spec.ts` ("sets a painting into the
+body as a captioned figure linking to it"; "leaves out an illustration whose
+number names no painting").

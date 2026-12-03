@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { PublishedText } from '@domain/texts/text.entity';
+import { ARTWORK_PORT } from '@domain/artwork/artwork.token';
+import { Nft } from '@domain/artwork/artwork.entity';
 import { AdminAuthService } from '@shared/services/admin-auth.service';
 import { LanguageUrlService } from '@shared/services/language-url.service';
 import { SeoTitleStrategy } from '@shared/services/seo-title.strategy';
@@ -25,10 +27,18 @@ const essay: PublishedText = {
   ],
 };
 
+/** One painting in the catalogue, enough for an illustration to resolve. */
+const painting = {
+  tokenId: '197',
+  name: 'Umbral',
+  image: { cachedUrl: 'https://cdn.test/197.jpg' },
+} as unknown as Nft;
+
 function setup(
   slug: string,
   found: PublishedText | undefined,
-  admin = false
+  admin = false,
+  catalogue: Nft[] = [painting]
 ): ComponentFixture<TextComponent> {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -39,6 +49,7 @@ function setup(
       provideTranslateService(),
       { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ slug })) } },
       { provide: TextsService, useValue: { refresh: () => Promise.resolve(), text: () => found } },
+      { provide: ARTWORK_PORT, useValue: { getArtPiecesObservable: () => of(catalogue) } },
       {
         provide: LanguageUrlService,
         useValue: { contentLanguage: () => 'en', link: (p = '') => `/${p}` },
@@ -71,6 +82,38 @@ describe('TextComponent', () => {
     expect(ref?.textContent?.trim()).toBe('1');
     expect(ref?.getAttribute('href')).toBe('#fn-1');
     expect(el.querySelector('#fn-1')?.textContent).toContain('The first note.');
+  });
+
+  it('sets a painting into the body as a captioned figure linking to it', () => {
+    const illustrated: PublishedText = {
+      slug: 'with-a-painting',
+      author: 'Juanma Moreno Sánchez',
+      sourceLang: 'en',
+      versions: [
+        { lang: 'en', title: 'With a painting', body: 'Before.\n\n[[197]]\n\nAfter.', footnotes: [] },
+      ],
+    };
+    const el = setup('with-a-painting', illustrated).nativeElement as HTMLElement;
+
+    const figure = el.querySelector('.text-figure');
+    expect(figure).not.toBeNull();
+    expect(figure?.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/197.jpg');
+    expect(figure?.querySelector('a')?.getAttribute('href')).toContain('artwork/197');
+    expect(figure?.querySelector('figcaption')?.textContent).toContain('Umbral');
+    // The two prose paragraphs are still there, around the figure.
+    expect(el.querySelectorAll('.text-body p').length).toBe(2);
+  });
+
+  it('leaves out an illustration whose number names no painting', () => {
+    const illustrated: PublishedText = {
+      slug: 'bad-number',
+      author: 'Juanma Moreno Sánchez',
+      sourceLang: 'en',
+      versions: [{ lang: 'en', title: 'Bad number', body: 'Text.\n\n[[999]]', footnotes: [] }],
+    };
+    const el = setup('bad-number', illustrated).nativeElement as HTMLElement;
+    expect(el.querySelector('.text-figure')).toBeNull();
+    expect(el.querySelectorAll('.text-body p').length).toBe(1);
   });
 
   it('says so when there is no text at the address', () => {
