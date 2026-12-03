@@ -142,8 +142,42 @@ export class PdfWriter {
     }
   }
 
-  // No HTML may ever reach the page: translations can embed markup
+  // No HTML may ever reach the page: translations can embed markup. And no
+  // character the built-in font cannot draw: jsPDF's standard Helvetica is
+  // WinAnsi (Latin-1 + cp1252), and a character outside it — ő in "Erdős", say —
+  // is not merely the wrong glyph but breaks the whole line's metrics, so the
+  // line stretches letter by letter and overflows the column. Folded to what the
+  // font has before it is measured.
   private static stripHtml(text: string): string {
-    return text.replace(/<[^>]*(>|$)/g, '').trim();
+    return PdfWriter.toWinAnsi(text.replace(/<[^>]*(>|$)/g, '')).trim();
+  }
+
+  /**
+   * The text in what the built-in font can draw: every Latin-1 character (so all
+   * of Spanish — á, ñ, ¿, «» — is untouched) and the cp1252 punctuation kept,
+   * anything else folded to its base letter (ő → o) or, failing that, dropped.
+   * Public and pure so it can be tested without rendering a page.
+   */
+  static toWinAnsi(text: string): string {
+    const keep = (code: number) => code <= 0xff || WIN_ANSI_EXTRAS.has(code);
+    let out = '';
+    for (const ch of text) {
+      if (keep(ch.codePointAt(0) ?? 0)) {
+        out += ch;
+        continue;
+      }
+      for (const base of ch.normalize('NFKD').replace(/[̀-ͯ]/g, '')) {
+        if (keep(base.codePointAt(0) ?? 0)) out += base;
+      }
+    }
+    return out;
   }
 }
+
+// The characters cp1252 adds above Latin-1 — smart quotes, dashes, the ellipsis,
+// the euro — which jsPDF's WinAnsi font can draw though they sit past 0xFF.
+const WIN_ANSI_EXTRAS = new Set([
+  0x20ac, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6, 0x2030, 0x0160,
+  0x2039, 0x0152, 0x017d, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014,
+  0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0x017e, 0x0178,
+]);

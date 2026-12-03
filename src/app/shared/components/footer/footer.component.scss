@@ -29,8 +29,11 @@
   }
 }
 
-// The build, quieter than the links and not one: it is not somewhere to go.
+// The build, quieter than the links and not one: it is not somewhere to go. Its
+// own short line under the links, centred; see the note in the template.
 .footer-version {
+  margin: tokens.$spacing-sm 0 0;
+  text-align: center;
   color: var(--catalog-faint);
   font-size: 0.75rem;
   letter-spacing: 0.04em;

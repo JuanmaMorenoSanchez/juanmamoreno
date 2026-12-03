@@ -7413,3 +7413,16 @@ container like the others — and the measure was widened at the artist's reques
 from a narrow 55ch to 68ch, wider on a laptop while short of the full container.
 *Proven by:* the `--measure` token and the shared `.container` in `styles.scss`,
 and the text page carrying no width of its own.
+
+### R276 — The dossier draws only characters its font can hold · met
+The dossier is built with jsPDF's standard Helvetica, which is WinAnsi (Latin-1
+plus cp1252) — all of Spanish, but not every character the artist might type. A
+character outside it does not merely draw wrong; it breaks the whole line's
+metrics, so the line stretches letter by letter and overflows the column. Every
+string is folded to what the font can hold before it is measured and drawn:
+Latin-1 and the cp1252 punctuation kept exactly, anything else reduced to its
+base letter (`ő` → `o`) or dropped. The dossier's own free-text field opens tall,
+since it holds a page's worth of writing.
+*Proven by:* `pdf-writer.spec.ts` ("leaves Spanish and cp1252 punctuation
+untouched"; "folds a character the built-in font cannot draw to its base letter";
+"drops a character with no Latin-1 base").

@@ -32,3 +32,10 @@
 .pdf-options-problem {
   color: #b3261e;
 }
+
+// The dossier's own text is the long field here — a whole page's intro, not a
+// line — so it opens tall and can be dragged taller still.
+.dossier-custom-text {
+  min-height: 18rem;
+  resize: vertical;
+}

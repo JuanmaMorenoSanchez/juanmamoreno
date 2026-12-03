@@ -20,9 +20,14 @@
     <a class="footer-link" [routerLink]="lang.link('contact')">{{ 'menu.contact' | translate }}</a>
     <a class="footer-link" [routerLink]="lang.link('privacy')">{{ 'privacy.title' | translate }}</a>
     <a class="footer-link" [routerLink]="lang.link('terms')">{{ 'footer.terms' | translate }}</a>
-    <!-- Last on the row, and not a link: which build this is. -->
-    <span class="footer-version"
-      >v{{ appVersion }}@if (apiVersion()) {<span> · api v{{ apiVersion() }}</span>}</span
-    >
   </nav>
+  <!--
+    Which build this is, on its own quiet line under the links rather than in
+    their row. In the row, the api half — which arrives after the first paint —
+    re-centred every link when it landed; on its own line only this line's width
+    changes, and the links do not move.
+  -->
+  <p class="footer-version">
+    v{{ appVersion }}@if (apiVersion()) {<span> · api v{{ apiVersion() }}</span>}
+  </p>
 </footer>

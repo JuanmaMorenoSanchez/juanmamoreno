@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.114.0
+
+fix: the dossier no longer overflows on a character its font cannot draw — `ő` and the like are folded to the nearest letter (`Erdős` → `Erdos`) before the line is measured, so it stops stretching letter by letter off the column. The dossier's free-text field opens much taller, and the footer version reserves its width so its late api half does not shift the catalogue's layout.
+
 ## 2.113.0
 
 feat: the text pages, read better and wider — the list previews the opening of each text; a text page carries next/previous/back controls like a painting's; a body can hold `## ` section headings set like the CV and statement; and a footnote number now scrolls to its note instead of (malformed under `<base href>`) jumping to the home page.
