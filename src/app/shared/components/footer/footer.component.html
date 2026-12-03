@@ -20,5 +20,9 @@
     <a class="footer-link" [routerLink]="lang.link('contact')">{{ 'menu.contact' | translate }}</a>
     <a class="footer-link" [routerLink]="lang.link('privacy')">{{ 'privacy.title' | translate }}</a>
     <a class="footer-link" [routerLink]="lang.link('terms')">{{ 'footer.terms' | translate }}</a>
+    <!-- Last on the row, and not a link: which build this is. -->
+    <span class="footer-version"
+      >v{{ appVersion }}@if (apiVersion()) {<span> · api v{{ apiVersion() }}</span>}</span
+    >
   </nav>
 </footer>

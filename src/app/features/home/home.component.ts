@@ -16,8 +16,6 @@ import { isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ParallaxTiltDirective } from '@shared/directives/parallax-tilt.directive';
-import { VersionService } from '@shared/services/version.service';
-import { APP_VERSION } from '../../../version';
 import { Nft } from '@domain/artwork/artwork.entity';
 import { ARTWORK_PORT } from '@domain/artwork/artwork.token';
 import { HeroTitleService } from '@shared/services/hero-title.service';
@@ -47,11 +45,6 @@ const FEATURED_KEY = makeStateKey<Nft | null>('homeFeatured');
   imports: [RouterLink, TranslatePipe, ParallaxTiltDirective],
 })
 export class HomeComponent implements AfterViewInit {
-  // Printed small at the foot of the page: this build, and the build of the
-  // backend answering it.
-  protected readonly appVersion = APP_VERSION;
-  protected readonly apiVersion = inject(VersionService).apiVersion;
-
   private artworkService = inject(ARTWORK_PORT);
   private heroTitle = inject(HeroTitleService);
   private lang = inject(LanguageUrlService);

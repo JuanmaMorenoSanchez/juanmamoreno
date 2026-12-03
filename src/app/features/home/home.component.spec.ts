@@ -8,7 +8,6 @@ import { ARTWORK_PORT } from '@domain/artwork/artwork.token';
 import { environment } from '@environments/environment';
 import { provideTranslateService } from '@ngx-translate/core';
 import { HeroTitleService } from '@shared/services/hero-title.service';
-import { VersionService } from '@shared/services/version.service';
 import { EMPTY, of } from 'rxjs';
 import { vi } from 'vitest';
 import { HomeComponent } from './home.component';
@@ -62,7 +61,6 @@ function setup(catalogue: Nft[], opts: { carried?: Nft | null; server?: boolean 
       provideRouter([]),
       { provide: ARTWORK_PORT, useValue: port },
       { provide: HeroTitleService, useValue: { visible: signal(false) } },
-      { provide: VersionService, useValue: { apiVersion: () => '1.0.0' } },
       { provide: PLATFORM_ID, useValue: opts.server ? 'server' : 'browser' },
     ],
   });

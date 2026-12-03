@@ -1,9 +1,8 @@
 @use '../../../styles/tokens';
 @use '../../../styles/breakpoints' as bp;
 
-.text-page {
-  max-width: 40rem;
-}
+// No width of its own: the page sits in the standard container and its prose
+// holds to the shared reading measure, the same as the CV and statement pages.
 
 .text-header {
   margin-bottom: tokens.$spacing-2xl;
@@ -39,6 +38,18 @@
   }
 }
 
+/* A section heading inside the body, set like the headings on the CV and
+   statement pages, with room above it to open a new section. */
+.text-section {
+  max-width: var(--measure);
+  margin: tokens.$spacing-3xl 0 tokens.$spacing-lg;
+
+  // The first block of a text should not push its heading down the page.
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
 .text-ref {
   a {
     color: var(--catalog-accent);
@@ -47,9 +58,10 @@
   }
 }
 
-/* An illustration set into the prose: the painting, given room, above a quiet
-   caption that links to it. */
+/* An illustration set into the prose: the painting, held to the reading column
+   so it lines up with the text, above a quiet caption that links to it. */
 .text-figure {
+  max-width: var(--measure);
   margin: tokens.$spacing-2xl 0;
 
   a {
@@ -83,6 +95,43 @@
   li {
     margin-bottom: tokens.$spacing-sm;
   }
+}
+
+/* The way between the texts, at the foot of each: previous on the left, the
+   list in the middle, next on the right — the arrows a painting's page has, as
+   plain links so they work with no script. */
+.text-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: tokens.$spacing-sm tokens.$spacing-lg;
+  margin-top: tokens.$spacing-3xl;
+  padding-top: tokens.$spacing-lg;
+  border-top: 1px solid var(--catalog-frame-bg);
+  font-size: 0.9rem;
+
+  a {
+    color: var(--catalog-soft);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--catalog-ink);
+    }
+  }
+}
+
+.text-nav-next {
+  margin-left: auto;
+  text-align: right;
+}
+
+.text-nav-back {
+  color: var(--catalog-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.78rem;
 }
 
 .text-missing {

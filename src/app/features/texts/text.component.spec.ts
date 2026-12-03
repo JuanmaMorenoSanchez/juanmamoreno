@@ -38,7 +38,8 @@ function setup(
   slug: string,
   found: PublishedText | undefined,
   admin = false,
-  catalogue: Nft[] = [painting]
+  catalogue: Nft[] = [painting],
+  siblings: PublishedText[] = found ? [found] : []
 ): ComponentFixture<TextComponent> {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -48,7 +49,14 @@ function setup(
       provideRouter([]),
       provideTranslateService(),
       { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ slug })) } },
-      { provide: TextsService, useValue: { refresh: () => Promise.resolve(), text: () => found } },
+      {
+        provide: TextsService,
+        useValue: {
+          refresh: () => Promise.resolve(),
+          text: () => found,
+          texts: () => siblings,
+        },
+      },
       { provide: ARTWORK_PORT, useValue: { getArtPiecesObservable: () => of(catalogue) } },
       {
         provide: LanguageUrlService,
@@ -76,12 +84,43 @@ describe('TextComponent', () => {
     expect(el.querySelectorAll('.text-body p').length).toBe(2);
   });
 
-  it('turns a [n] marker into a link down to the matching footnote', () => {
+  it('links a [n] marker down to its footnote by the page’s own path, not a bare #', () => {
     const el = setup('on-images', essay).nativeElement as HTMLElement;
     const ref = el.querySelector<HTMLAnchorElement>('.text-ref a');
     expect(ref?.textContent?.trim()).toBe('1');
-    expect(ref?.getAttribute('href')).toBe('#fn-1');
+    // Full path + fragment, so <base href> does not send it to the site root.
+    expect(ref?.getAttribute('href')).toBe('/texts/on-images#fn-1');
     expect(el.querySelector('#fn-1')?.textContent).toContain('The first note.');
+  });
+
+  it('renders a ## line as a section heading', () => {
+    const withHeading: PublishedText = {
+      slug: 'with-heading',
+      author: 'Juanma Moreno Sánchez',
+      sourceLang: 'en',
+      versions: [{ lang: 'en', title: 'T', body: 'Intro.\n\n## A section\n\nMore.', footnotes: [] }],
+    };
+    const el = setup('with-heading', withHeading).nativeElement as HTMLElement;
+    const heading = el.querySelector('.text-body .catalog-heading');
+    expect(heading?.textContent).toContain('A section');
+  });
+
+  it('offers the next text and the way back at the foot', () => {
+    const here: PublishedText = {
+      slug: 'first', author: 'J', sourceLang: 'en',
+      versions: [{ lang: 'en', title: 'First', body: 'A.', footnotes: [] }],
+    };
+    const other: PublishedText = {
+      slug: 'second', author: 'J', sourceLang: 'en',
+      versions: [{ lang: 'en', title: 'Second', body: 'B.', footnotes: [] }],
+    };
+    const el = setup('first', here, false, [painting], [here, other]).nativeElement as HTMLElement;
+    const next = el.querySelector('.text-nav-next');
+    expect(next?.textContent).toContain('Second');
+    expect(next?.getAttribute('href')).toBe('/texts/second');
+    expect(el.querySelector('.text-nav-back')).not.toBeNull();
+    // First in the list, so no previous.
+    expect(el.querySelector('.text-nav-prev')).toBeNull();
   });
 
   it('makes a footnote with a link open in a new tab', () => {

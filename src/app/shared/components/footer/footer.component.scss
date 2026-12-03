@@ -28,3 +28,11 @@
     color: var(--catalog-ink);
   }
 }
+
+// The build, quieter than the links and not one: it is not somewhere to go.
+.footer-version {
+  color: var(--catalog-faint);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}

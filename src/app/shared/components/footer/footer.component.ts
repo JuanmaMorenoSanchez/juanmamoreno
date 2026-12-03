@@ -2,6 +2,8 @@ import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageUrlService } from '@shared/services/language-url.service';
+import { VersionService } from '@shared/services/version.service';
+import { APP_VERSION } from '../../../../version';
 
 /**
  * The foot of every page: where the work continues, and where the small print
@@ -31,4 +33,10 @@ export class FooterComponent {
   protected lang = inject(LanguageUrlService);
 
   protected readonly instagram = 'https://www.instagram.com/juanmamorenosanchez/';
+
+  // Which pair of builds this is, at the end of the footer row. For the artist
+  // and anyone reporting a problem; the api half stays blank when the backend
+  // cannot be reached.
+  protected readonly appVersion = APP_VERSION;
+  protected readonly apiVersion = inject(VersionService).apiVersion;
 }

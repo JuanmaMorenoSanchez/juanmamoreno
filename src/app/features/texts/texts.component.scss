@@ -9,11 +9,6 @@
   flex-wrap: wrap;
 }
 
-.texts-intro {
-  max-width: 34em;
-  color: var(--catalog-soft);
-}
-
 .texts-list {
   list-style: none;
   margin: tokens.$spacing-xl 0 tokens.$spacing-5xl;
@@ -25,7 +20,7 @@
 .text-entry {
   display: flex;
   gap: tokens.$spacing-md;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   padding: tokens.$spacing-lg 0;
   border-top: 1px solid var(--catalog-frame-bg);
@@ -33,6 +28,11 @@
   &:last-child {
     border-bottom: 1px solid var(--catalog-frame-bg);
   }
+}
+
+// The title and its preview, together, beside the one control the artist sees.
+.text-entry-main {
+  min-width: 0;
 }
 
 .text-title {
@@ -56,8 +56,16 @@
   }
 }
 
-.texts-empty {
-  max-width: 34em;
-  margin-top: tokens.$spacing-xl;
+// The opening of the text under its title: the start of reading it, quiet so
+// the title still leads.
+.text-preview {
+  max-width: var(--measure);
+  margin: tokens.$spacing-xs 0 0;
   color: var(--catalog-soft);
+  line-height: 1.55;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
+import { VersionService } from '@shared/services/version.service';
 import { FooterComponent } from './footer.component';
 
 /**
@@ -18,6 +19,7 @@ describe('FooterComponent', () => {
       imports: [FooterComponent],
       providers: [
         provideTranslateService(),
+        { provide: VersionService, useValue: { apiVersion: () => '3.29.0' } },
         provideRouter([
           { path: '', children: [{ path: '', children: [] }] },
           { path: 'es', children: [{ path: '', children: [] }] },
@@ -92,5 +94,12 @@ describe('FooterComponent', () => {
 
     expect(html).not.toContain('<script');
     expect(html).not.toContain('<iframe');
+  });
+
+  it('prints which build it is at the end of the row', async () => {
+    const fixture = await setup();
+    const version = fixture.nativeElement.querySelector('.footer-version');
+    expect(version?.textContent).toContain('v');
+    expect(version?.textContent).toContain('api v3.29.0');
   });
 });

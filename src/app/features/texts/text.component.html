@@ -18,7 +18,9 @@
 
     <div class="text-body">
       @for (block of blocks(); track $index) {
-        @if (asFigure(block); as figure) {
+        @if (asHeading(block); as heading) {
+          <h2 class="catalog-heading text-section">{{ heading.text }}</h2>
+        } @else if (asFigure(block); as figure) {
           <figure class="text-figure">
             <a [routerLink]="figure.link">
               <img [src]="figure.image" [alt]="figure.title" loading="lazy" />
@@ -30,7 +32,7 @@
             @for (seg of prose.segments; track $index) {
               @if (refOf(seg); as ref) {
                 <sup class="text-ref"
-                  ><a [id]="'ref-' + ref" [href]="'#fn-' + ref">{{ ref }}</a></sup
+                  ><a [id]="'ref-' + ref" [href]="pagePath() + '#fn-' + ref">{{ ref }}</a></sup
                 >
               } @else {
                 {{ textOf(seg) }}
@@ -54,6 +56,25 @@
         }
       </ol>
     }
+
+    <!-- The way on, and the way back — the arrows a painting's page has. -->
+    <nav class="text-nav" [attr.aria-label]="'textsPage.navLabel' | translate">
+      @if (neighbours().prev; as prev) {
+        <a class="text-nav-prev" [routerLink]="prev.link" [attr.aria-label]="'textsPage.prev' | translate"
+          >← {{ prev.title }}</a
+        >
+      } @else {
+        <span></span>
+      }
+      <a class="text-nav-back" [routerLink]="back()">{{ 'textsPage.back' | translate }}</a>
+      @if (neighbours().next; as next) {
+        <a class="text-nav-next" [routerLink]="next.link" [attr.aria-label]="'textsPage.next' | translate"
+          >{{ next.title }} →</a
+        >
+      } @else {
+        <span></span>
+      }
+    </nav>
   } @else {
     <p class="text-missing">{{ 'textsPage.missing' | translate }}</p>
     <p>

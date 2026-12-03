@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '@environments/environment';
 import { PublishedText } from '@domain/texts/text.entity';
+import { TEXTS_AT_LAST_BUILD } from '@domain/texts/texts-fallback.constants';
 import testProviders from '../../../test-providers';
 import { TextsService } from './texts.service';
 
@@ -54,7 +55,9 @@ describe('TextsService', () => {
     const asked = service.refresh();
     http.expectOne(`${environment.backendUrl}texts`).error(new ProgressEvent('fail'));
     await asked;
-    expect(service.texts()).toEqual([]);
+    // Unchanged: the level the build bundled, whatever that is — not forced to
+    // empty just because the build happened to bundle no texts.
+    expect(service.texts()).toEqual([...TEXTS_AT_LAST_BUILD]);
   });
 
   it('posts a new text and then re-reads the list', async () => {

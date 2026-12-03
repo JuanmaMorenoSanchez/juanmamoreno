@@ -1052,10 +1052,10 @@ every text so each page is whole in the html without javascript, and a text
 minted since appears a moment later. Writing, editing and deleting are behind
 his wallet.
 *Proven by:* `footnotes.spec.ts` for the `[n]` parser; `text.component.spec.ts`
-"turns a [n] marker into a link down to the matching footnote" and "shows the
-title and the fixed byline"; `texts.component.spec.ts` "lists one entry per
-text, each linking to its own page"; and `texts.service.spec.ts` "loads the list
-once and finds a text by its slug"
+"links a [n] marker down to its footnote by the page’s own path, not a bare #"
+and "shows the title and the fixed byline"; `texts.component.spec.ts` "lists one
+entry per text, with a title and a preview, each linking to its page"; and
+`texts.service.spec.ts` "loads the list once and finds a text by its slug"
 
 ---
 
@@ -2219,9 +2219,12 @@ fault and must exit 1
 ## Versions
 
 ### R19 — Both halves report their version · met
-The foot of the home page reads `v1.1.1 · api 1.0.2`, the backend's read live
-rather than from build time.
-*Proven by:* `GET /version`, and the footer in the deployed page
+The end of the footer row, on every page, reads `v2.112.0 · api v3.29.0`, the
+backend's read live rather than from build time, and blank when it cannot be
+reached. It moved there from the foot of the home page so it is one reach from
+anywhere.
+*Proven by:* `GET /version`; `footer.component.spec.ts` "prints which build it is
+at the end of the row"
 
 ### R79 — The paintings arrive smallest first, and the original always arrives · met
 Each artwork now has four sizes: about 112px carried inside the certificate as a
@@ -7366,3 +7369,47 @@ before links existed — a bare string — still reads as a note with no link.
 *Proven by:* `text-form.component.spec.ts` ("creates a new text with the trimmed
 draft, dropped empties and a tidied link"); `text.component.spec.ts` ("makes a
 footnote with a link open in a new tab").
+
+### R271 — A footnote number links to its note on the page, not the site root · met
+Clicking a footnote marker scrolls down to the note. The link carries the page's
+own path and the fragment, built through `LanguageUrlService` — `/es/texts/slug#fn-1`,
+not a bare `#fn-1`, which `<base href="/">` resolves against the site root and so
+sent the reader to the home page instead. It works with no script: it is a plain
+anchor to the same page.
+*Proven by:* `text.component.spec.ts` ("links a [n] marker down to its footnote by
+the page’s own path, not a bare #").
+
+### R272 — A text body can carry section headings · met
+A paragraph that opens with `## ` is a section heading, set in the same style as
+the headings on the CV and statement pages (`.catalog-heading`). The `##` marker
+is kept exactly through translation while the heading text is translated (see
+backend B99); a `##` that is not alone on its line stays prose. The authoring
+form's hint says how to write one.
+*Proven by:* `footnotes.spec.ts` ("reads a line that opens with ## as a section
+heading"); `text.component.spec.ts` ("renders a ## line as a section heading").
+
+### R273 — A text page offers the next, the previous and the way back · met
+At the foot of each text are the controls a painting's page has: the previous
+text on the left, the list in the middle, the next on the right — in the list's
+own order, so moving through the texts matches reading down the list. A text at
+an end of the list shows no arrow past it. They are plain links, so they work
+with no script.
+*Proven by:* `text.component.spec.ts` ("offers the next text and the way back at
+the foot").
+
+### R274 — The texts list shows the opening of each text · met
+Each entry in `/texts` shows its title and, beneath, the opening of the text as a
+one-line preview — the body with every heading, illustration and footnote marker
+stripped, cut to length. The whole entry links to the text.
+*Proven by:* `text.entity.spec.ts` ("strips heading, illustration and footnote
+markers and collapses space"); `texts.component.spec.ts` ("lists one entry per
+text, with a title and a preview, each linking to its page").
+
+### R275 — The reading column and page width are the same across the frontend · met
+Text, CV and statement pages share the standard container and the one reading
+measure, so prose holds the same proportion everywhere rather than each page
+choosing its own. The text page's old `40rem` cap is gone — it sits in the 970px
+container like the others — and the measure was widened at the artist's request
+from a narrow 55ch to 68ch, wider on a laptop while short of the full container.
+*Proven by:* the `--measure` token and the shared `.container` in `styles.scss`,
+and the text page carrying no width of its own.

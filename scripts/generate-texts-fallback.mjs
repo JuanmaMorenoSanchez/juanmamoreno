@@ -41,7 +41,17 @@ try {
     throw new Error('the texts came back in a shape this did not expect');
   }
 
-  await writeFile(target, render(texts), 'utf8');
+  // Only the fields PublishedText declares: the api also returns the Firestore
+  // document id, which the site identifies a text by its slug instead of, and
+  // which would not type-check in a `PublishedText[]` literal.
+  const shaped = texts.map(({ slug, author, sourceLang, versions }) => ({
+    slug,
+    author,
+    sourceLang,
+    versions,
+  }));
+
+  await writeFile(target, render(shaped), 'utf8');
   console.log(`generate-texts-fallback: ${texts.length} text(s) written to ${target}`);
 } catch (failure) {
   console.warn(`generate-texts-fallback: keeping the bundled texts — ${failure.message}`);

@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { versionIn } from '@domain/texts/text.entity';
+import { excerpt, versionIn } from '@domain/texts/text.entity';
 import { AdminAuthService } from '@shared/services/admin-auth.service';
 import { LanguageUrlService } from '@shared/services/language-url.service';
 import { TextsService } from '@shared/services/texts.service';
@@ -30,13 +30,14 @@ export class TextsComponent {
   private readonly language = inject(LanguageUrlService);
   private readonly dialog = inject(MatDialog);
 
-  /** One line per text, titled in the language the address is in. */
+  /** One line per text — title and the opening of it — in the page's language. */
   readonly items = computed(() =>
     this.texts.texts().map((text) => {
       const version = versionIn(text, this.language.contentLanguage());
       return {
         slug: text.slug,
         title: version?.title ?? text.slug,
+        preview: excerpt(version?.body ?? '', 180),
         link: this.language.link(`texts/${text.slug}`),
       };
     })

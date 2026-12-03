@@ -4,17 +4,19 @@
  * The artist writes plain prose: paragraphs separated by a blank line, and
  * footnotes referred to inline by number — `[1]`, `[2]`. A paragraph that is
  * nothing but a doubled marker — `[[197]]` — is instead an illustration: one of
- * his paintings, by its catalogue number, dropped into the flow. So the body is
- * split into blocks, each a paragraph of prose (runs of text and the numbered
- * references between them) or a figure, here, where it can be tested — rather
- * than with a regex in the template where it cannot.
+ * his paintings, by its catalogue number, dropped into the flow. A paragraph
+ * opening with `## ` is a section heading, set like the headings on the CV and
+ * statement pages. So the body is split into blocks — prose, a figure or a
+ * heading — here, where it can be tested, rather than with a regex in the
+ * template where it cannot.
  */
 export type Segment = { readonly text: string } | { readonly ref: number };
 
-/** A block of a text: a paragraph of prose, or an illustration of one painting. */
+/** A block of a text: prose, an illustration of one painting, or a heading. */
 export type Block =
   | { readonly kind: 'prose'; readonly segments: readonly Segment[] }
-  | { readonly kind: 'figure'; readonly artwork: number };
+  | { readonly kind: 'figure'; readonly artwork: number }
+  | { readonly kind: 'heading'; readonly text: string };
 
 /**
  * A paragraph that is nothing but `[[n]]` is an illustration of painting n.
@@ -25,6 +27,9 @@ export type Block =
  */
 const FIGURE = /^\[\[(\d+)\]\]$/;
 
+/** A one-line paragraph opening with `## ` is a section heading. */
+const HEADING = /^##\s+(.+)$/;
+
 export function blocks(body: string): readonly Block[] {
   return body
     .split(/\n\s*\n/)
@@ -32,9 +37,10 @@ export function blocks(body: string): readonly Block[] {
     .filter(Boolean)
     .map((paragraph) => {
       const figure = FIGURE.exec(paragraph);
-      return figure
-        ? ({ kind: 'figure', artwork: Number(figure[1]) } as const)
-        : ({ kind: 'prose', segments: segmentsOf(paragraph) } as const);
+      if (figure) return { kind: 'figure', artwork: Number(figure[1]) } as const;
+      const heading = HEADING.exec(paragraph);
+      if (heading) return { kind: 'heading', text: heading[1].trim() } as const;
+      return { kind: 'prose', segments: segmentsOf(paragraph) } as const;
     });
 }
 

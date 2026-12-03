@@ -9,15 +9,20 @@
     }
   </div>
 
-  <p class="texts-intro">{{ 'textsPage.intro' | translate }}</p>
-
   @if (items().length) {
     <ol class="texts-list">
       @for (item of items(); track item.slug) {
         <li class="text-entry">
-          <h2 class="text-title">
-            <a [routerLink]="item.link">{{ item.title }}</a>
-          </h2>
+          <div class="text-entry-main">
+            <h2 class="text-title">
+              <a [routerLink]="item.link">{{ item.title }}</a>
+            </h2>
+            @if (item.preview) {
+              <p class="text-preview">
+                <a [routerLink]="item.link">{{ item.preview }}</a>
+              </p>
+            }
+          </div>
           @if (mine()) {
             <button
               mat-icon-button
@@ -31,7 +36,5 @@
         </li>
       }
     </ol>
-  } @else {
-    <p class="texts-empty">{{ 'textsPage.empty' | translate }}</p>
   }
 </div>

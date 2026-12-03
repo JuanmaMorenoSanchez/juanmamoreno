@@ -50,4 +50,11 @@ describe('blocks', () => {
     expect(out[1]).toEqual({ kind: 'figure', artwork: 42 });
     expect(out[2]).toEqual({ kind: 'prose', segments: [{ text: 'After' }, { ref: 1 }, { text: '.' }] });
   });
+
+  it('reads a line that opens with ## as a section heading', () => {
+    const out = blocks('Opening.\n\n## A new part\n\nMore.');
+    expect(out[1]).toEqual({ kind: 'heading', text: 'A new part' });
+    // A ## inside a multi-line paragraph is not a heading.
+    expect(blocks('## not alone\nstill prose')[0].kind).toBe('prose');
+  });
 });

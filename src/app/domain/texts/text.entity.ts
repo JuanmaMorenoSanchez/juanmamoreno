@@ -45,6 +45,23 @@ export interface PublishedText {
   versions: TextVersion[];
 }
 
+/**
+ * The opening of a body as one line of plain text, every marker stripped.
+ *
+ * Used for the page's meta description and for the preview under each title in
+ * the list. Heading `##`, illustration `[[n]]` and footnote `[n]` markers all
+ * come out, whitespace collapses, and it is cut to `max` with an ellipsis.
+ */
+export function excerpt(body: string, max = 160): string {
+  const plain = body
+    .replace(/^##\s+/gm, '')
+    .replace(/\[\[\d+\]\]/g, '')
+    .replace(/\[\d+\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return plain.length > max ? `${plain.slice(0, max - 1).trimEnd()}…` : plain;
+}
+
 /** The version in the page's language, or the one the artist wrote if absent. */
 export function versionIn(text: PublishedText, lang: TextLang): TextVersion | undefined {
   return (

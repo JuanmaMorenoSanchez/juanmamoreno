@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { blocks, isRef, Segment } from '@domain/texts/footnotes';
-import { asFootnote, versionIn } from '@domain/texts/text.entity';
+import { asFootnote, excerpt, versionIn } from '@domain/texts/text.entity';
 import { ARTWORK_PORT } from '@domain/artwork/artwork.token';
 import { Nft } from '@domain/artwork/artwork.entity';
 import { AdminAuthService } from '@shared/services/admin-auth.service';
@@ -18,6 +18,8 @@ import { TextFormDialogComponent } from './text-form-dialog.component';
 
 /** A paragraph of prose, as the template renders it. */
 type ProseBlock = { readonly kind: 'prose'; readonly segments: readonly Segment[] };
+/** A section heading, as the template renders it. */
+type HeadingBlock = { readonly kind: 'heading'; readonly text: string };
 /** An illustration resolved to a painting, as the template renders it. */
 interface FigureBlock {
   readonly kind: 'figure';
@@ -25,7 +27,13 @@ interface FigureBlock {
   readonly title: string;
   readonly link: string;
 }
-type RenderBlock = ProseBlock | FigureBlock;
+type RenderBlock = ProseBlock | FigureBlock | HeadingBlock;
+
+/** A neighbouring text, to step to from this one. */
+interface Neighbour {
+  readonly title: string;
+  readonly link: string;
+}
 
 /**
  * One text he wrote, in full, at /texts/:slug.
@@ -71,7 +79,7 @@ export class TextComponent {
   });
 
   /**
-   * The body as blocks to render: paragraphs of prose, and illustrations
+   * The body as blocks to render: prose, section headings, and illustrations
    * resolved to a painting. A figure whose number names nothing in the catalogue
    * is left out rather than shown broken — a typo drops the image, not the page.
    */
@@ -81,20 +89,42 @@ export class TextComponent {
     const byId = new Map(this.catalogue().map((nft) => [nft.tokenId, nft]));
     const out: RenderBlock[] = [];
     for (const block of blocks(version.body)) {
-      if (block.kind === 'prose') {
+      if (block.kind === 'figure') {
+        const figure = this.figureFor(block.artwork, byId);
+        if (figure) out.push(figure);
+      } else {
         out.push(block);
-        continue;
       }
-      const figure = this.figureFor(block.artwork, byId);
-      if (figure) out.push(figure);
     }
     return out;
   });
 
   readonly footnotes = computed(() => (this.version()?.footnotes ?? []).map(asFootnote));
 
+  /** The current page's own path, so a footnote link scrolls here and does not,
+   *  resolved against `<base href>`, jump to the site root. */
+  readonly pagePath = computed(() => this.language.link(`texts/${this.slug()}`));
+
   readonly back = computed(() => this.language.link('texts'));
   readonly mine = computed(() => this.auth.isAdmin());
+
+  /**
+   * The texts either side of this one, to step between them — like the arrows on
+   * a painting's page. The order is the list's, so moving through the texts here
+   * matches reading down the list.
+   */
+  readonly neighbours = computed<{ prev: Neighbour | null; next: Neighbour | null }>(() => {
+    const all = this.texts.texts();
+    const here = all.findIndex((text) => text.slug === this.slug());
+    const linkTo = (text: (typeof all)[number]): Neighbour => ({
+      title: versionIn(text, this.language.contentLanguage())?.title ?? text.slug,
+      link: this.language.link(`texts/${text.slug}`),
+    });
+    return {
+      prev: here > 0 ? linkTo(all[here - 1]) : null,
+      next: here >= 0 && here < all.length - 1 ? linkTo(all[here + 1]) : null,
+    };
+  });
 
   constructor() {
     void this.texts.refresh();
@@ -127,6 +157,11 @@ export class TextComponent {
     return block.kind === 'figure' ? block : null;
   }
 
+  /** Narrow a block for the template: a section heading, or null. */
+  protected asHeading(block: RenderBlock): HeadingBlock | null {
+    return block.kind === 'heading' ? block : null;
+  }
+
   /** One illustration, resolved to a painting, or null when it names none. */
   private figureFor(tokenId: number, byId: Map<string, Nft>): FigureBlock | null {
     const nft = byId.get(String(tokenId));
@@ -150,14 +185,4 @@ export class TextComponent {
       });
     }
   }
-}
-
-/** The opening of the body as a one-line description, markers stripped. */
-function excerpt(body: string): string {
-  const plain = body
-    .replace(/\[\[\d+\]\]/g, '')
-    .replace(/\[\d+\]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return plain.length > 160 ? `${plain.slice(0, 157).trimEnd()}…` : plain;
 }

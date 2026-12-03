@@ -370,12 +370,13 @@
     }
   },
   "textsPage": {
-    "intro": "Texts I have written: on painting, on the images we live among, and on the work itself. Each is kept here in full, in both languages, and signed.",
-    "empty": "No texts yet. This is where the writing will go — essays and notes kept in full on the site, each at its own address, in English and in Spanish.",
     "write": "Write a text",
     "edit": "Edit",
     "missing": "There is no text at this address. It may have been renamed or taken down.",
     "back": "Back to the texts",
+    "navLabel": "Move between the texts",
+    "prev": "Previous text",
+    "next": "Next text",
     "saveFailed": "The text could not be saved. Please try again.",
     "form": {
       "new": "Write a text",
@@ -385,7 +386,7 @@
       "english": "English",
       "title": "Title",
       "body": "Body",
-      "bodyHint": "Separate paragraphs with a blank line. Refer to a footnote inline by number, like [1]. To set a painting into the text, put its catalogue number on its own line, like [[197]].",
+      "bodyHint": "Separate paragraphs with a blank line. Start a section heading with '## '. Refer to a footnote inline by number, like [1]. To set a painting into the text, put its catalogue number on its own line, like [[197]].",
       "footnotes": "Footnotes",
       "footnoteLink": "Link (optional)",
       "addFootnote": "Add a footnote",

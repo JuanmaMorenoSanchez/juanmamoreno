@@ -5,6 +5,12 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.113.0
+
+feat: the text pages, read better and wider — the list previews the opening of each text; a text page carries next/previous/back controls like a painting's; a body can hold `## ` section headings set like the CV and statement; and a footnote number now scrolls to its note instead of (malformed under `<base href>`) jumping to the home page.
+feat: harmonise the reading width — text, CV and statement share the standard container, and the reading measure widened from 55ch to 68ch across the frontend.
+chore: a lighter, near-white page ground in place of the warm `#edece8`; the build version moved from the home page to the end of the footer row; and the Texts list's unused intro and empty copy removed.
+
 ## 2.112.0
 
 feat: a footnote in a text can carry an optional link — the authoring form takes a url per note, and the rendered note opens it in a new tab.

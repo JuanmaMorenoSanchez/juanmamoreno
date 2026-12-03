@@ -88,13 +88,16 @@ main {
   view-transition-name: none;
   color-scheme: light;
   // A painting photographed to its own canvas edge needs a ground a shade
-  // darker than itself to hang on rather than float in. This was #ffffff, then
-  // briefly the halfway house #f6f6f4; the artist asked for the whole step.
-  --catalog-bg: #edece8;
+  // darker than itself to hang on rather than float in. It went the whole step
+  // to #edece8 and read a touch warm and heavy; the artist asked for it back
+  // closer to white. Near-white rather than white, so a canvas still has a
+  // ground: the old #edece8 becomes the loading tile below, keeping the same
+  // soft step a tile needs to be seen against it.
+  --catalog-bg: #f5f5f4;
   --catalog-ink: #1f1f1f;
-  // 5.1:1 on that ground. It was #6e6e6e, which is 4.5:1 on white and 4.4:1
-  // here — under the floor, and it is the colour every caption, label, hint
-  // and placeholder on the site is set in.
+  // 5.5:1 on that ground. It was #6e6e6e, which is 4.5:1 on white — too close to
+  // the floor for the colour every caption, label, hint and placeholder on the
+  // site is set in.
   --catalog-soft: #63635e;
   // A hairline, and never text. #a3a3a3 reads at 2.5:1 on this ground and the
   // dark one's #6b6b68 at 3.4:1, both well under the 4.5:1 text needs — which
@@ -103,10 +106,10 @@ main {
   // --catalog-soft.
   --catalog-faint: #a3a3a3;
   --catalog-accent: #cf2525;
-  // Behind a tile whose picture has not arrived. It was #ebebe9, which against
-  // the new ground is a two-value difference — a loading tile would simply not
-  // be there.
-  --catalog-frame-bg: #e3e2dd;
+  // Behind a tile whose picture has not arrived, and the site's soft hairline.
+  // The old ground: a soft step below the new near-white bg, so a loading tile
+  // is just there without being a block of colour.
+  --catalog-frame-bg: #edece8;
   // A panel standing on the page: a node on the atelier's canvas, the box the
   // brush is used in, a preview. Six stylesheets already asked for this and
   // nothing ever defined it, so every one of them fell back to white — which
@@ -464,13 +467,16 @@ html:not(.js) .menu-toggle {
   a measure of the text it holds: 44rem of 0.8rem prose is still 110 characters.
 */
 :root {
-  // 70ch of Archivo measured 90 characters to the line on the statement page
-  // — well past the 75 a reader's eye tracks without losing its place, and
-  // longer than the Helvetica stack it replaced. `ch` is the width of a zero,
-  // and Archivo's is wide against its lowercase, so the same number of them
-  // buys more characters than it used to. 55 measures 66, counted in a
-  // browser.
-  --measure: 55ch;
+  // The reading column, shared by every page of prose so the proportion is the
+  // same across the site. It was 55ch (about 66 characters) — comfortably inside
+  // the ~75 a reader's eye tracks without losing its place — but read cramped on
+  // a laptop beside the 970px catalogue, and the artist asked for it wider to
+  // match. 68ch measures about 82: past the strict tracking limit on purpose, a
+  // deliberate trade of a little reading comfort for a column that fills the page
+  // rather than sitting narrow in it. Short of the full container still, which
+  // at ~130 characters a line would be its own problem. `ch` is the width of a
+  // zero, and Archivo's is wide, so the same number buys more characters.
+  --measure: 68ch;
 }
 
 .prose p,

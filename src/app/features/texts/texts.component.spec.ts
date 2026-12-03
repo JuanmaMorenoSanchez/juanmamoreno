@@ -40,18 +40,19 @@ function setup(texts: PublishedText[], admin = false): ComponentFixture<TextsCom
 }
 
 describe('TextsComponent', () => {
-  it('lists one entry per text, each linking to its own page', () => {
+  it('lists one entry per text, with a title and a preview, each linking to its page', () => {
     const el = setup([essay]).nativeElement as HTMLElement;
     const link = el.querySelector<HTMLAnchorElement>('.text-entry .text-title a');
     expect(el.querySelectorAll('.text-entry').length).toBe(1);
     expect(link?.textContent).toContain('On Images');
     expect(link?.getAttribute('href')).toBe('/texts/on-images');
+    expect(el.querySelector('.text-entry .text-preview')?.textContent).toContain('Body.');
   });
 
-  it('shows an empty state when there are no texts yet', () => {
+  it('shows nothing — no message — when there are no texts yet', () => {
     const el = setup([]).nativeElement as HTMLElement;
-    expect(el.querySelector('.texts-empty')).not.toBeNull();
     expect(el.querySelectorAll('.text-entry').length).toBe(0);
+    expect(el.querySelector('.texts-empty')).toBeNull();
   });
 
   it('offers the write button only to the admin', () => {
