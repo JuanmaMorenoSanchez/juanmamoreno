@@ -3521,6 +3521,16 @@
     </image:image>
   </url>
   <url>
+    <loc>https://juanmamoreno.com/es/texts/castigos-y-milagros/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.7</priority>
+    <changefreq>yearly</changefreq>
+    <image:image>
+      <image:loc>https://arweave.net/i24yVgTqQXNdLMi1IR7QSrerpTXQxzMI5hJpCKWQsr0</image:loc>
+      <image:title>Castigos y milagros</image:title>
+    </image:image>
+  </url>
+  <url>
     <loc>https://juanmamoreno.com/press/</loc>
     <lastmod>2026-12-03</lastmod>
     <priority>0.7</priority>
@@ -3538,6 +3548,16 @@
     <image:image>
       <image:loc>https://arweave.net/i24yVgTqQXNdLMi1IR7QSrerpTXQxzMI5hJpCKWQsr0</image:loc>
       <image:title>Texts</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://juanmamoreno.com/texts/castigos-y-milagros/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.7</priority>
+    <changefreq>yearly</changefreq>
+    <image:image>
+      <image:loc>https://arweave.net/i24yVgTqQXNdLMi1IR7QSrerpTXQxzMI5hJpCKWQsr0</image:loc>
+      <image:title>Punishments and miracles</image:title>
     </image:image>
   </url>
 </urlset>

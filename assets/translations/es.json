@@ -370,12 +370,13 @@
     }
   },
   "textsPage": {
-    "intro": "Textos que he escrito: sobre la pintura, sobre las imágenes entre las que vivimos y sobre la propia obra. Cada uno se conserva aquí completo, en los dos idiomas, y firmado.",
-    "empty": "Todavía no hay textos. Aquí irán los escritos —ensayos y notas conservados completos en el sitio, cada uno en su propia dirección, en español y en inglés.",
     "write": "Escribir un texto",
     "edit": "Editar",
     "missing": "No hay ningún texto en esta dirección. Puede que se haya renombrado o retirado.",
     "back": "Volver a los textos",
+    "navLabel": "Moverse entre los textos",
+    "prev": "Texto anterior",
+    "next": "Texto siguiente",
     "saveFailed": "No se pudo guardar el texto. Inténtalo de nuevo.",
     "form": {
       "new": "Escribir un texto",
@@ -385,7 +386,7 @@
       "english": "Inglés",
       "title": "Título",
       "body": "Cuerpo",
-      "bodyHint": "Separa los párrafos con una línea en blanco. Cita una nota al pie en línea por su número, como [1]. Para insertar un cuadro en el texto, pon su número de catálogo en una línea aparte, como [[197]].",
+      "bodyHint": "Separa los párrafos con una línea en blanco. Empieza un encabezado de sección con '## '. Cita una nota al pie en línea por su número, como [1]. Para insertar un cuadro en el texto, pon su número de catálogo en una línea aparte, como [[197]].",
       "footnotes": "Notas al pie",
       "footnoteLink": "Enlace (opcional)",
       "addFootnote": "Añadir una nota",
