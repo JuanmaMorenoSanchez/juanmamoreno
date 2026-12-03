@@ -1,7 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { PLATFORM_ID, Injectable, computed, inject, signal } from '@angular/core';
-import { PublishedText, TextLang } from '@domain/texts/text.entity';
+import { Footnote, PublishedText, TextLang } from '@domain/texts/text.entity';
 import { TEXTS_AT_LAST_BUILD } from '@domain/texts/texts-fallback.constants';
 import { environment } from '@environments/environment';
 import { inside, type ApiResponse } from '@shared/types/api-response.type';
@@ -12,7 +12,7 @@ import { AdminAuthService } from './admin-auth.service';
 export interface WriteText {
   title: string;
   body: string;
-  footnotes: string[];
+  footnotes: Footnote[];
   lang: TextLang;
 }
 

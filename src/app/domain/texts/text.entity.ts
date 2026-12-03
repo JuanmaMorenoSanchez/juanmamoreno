@@ -1,5 +1,11 @@
 export type TextLang = 'es' | 'en';
 
+/** One footnote: its text, and optionally a link the reader can open. */
+export interface Footnote {
+  text: string;
+  url?: string;
+}
+
 /** One language of a text: the artist's words, or their machine translation. */
 export interface TextVersion {
   lang: TextLang;
@@ -8,9 +14,19 @@ export interface TextVersion {
   /**
    * Footnotes, in order. The body refers to them by number — [1], [2] — and
    * the page renders those as links down to this list. Translated alongside the
-   * body, so the numbering lines up in both languages.
+   * body, so the numbering lines up in both languages; each may carry a link.
    */
-  footnotes: string[];
+  footnotes: Footnote[];
+}
+
+/**
+ * A footnote in the shape this app uses, from whatever the api gave.
+ *
+ * Footnotes were once plain strings; a text stored before links existed reads
+ * one back as a string, so a bare string becomes a note with no link.
+ */
+export function asFootnote(note: Footnote | string): Footnote {
+  return typeof note === 'string' ? { text: note } : note;
 }
 
 /**

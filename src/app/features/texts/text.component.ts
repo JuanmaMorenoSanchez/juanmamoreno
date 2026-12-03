@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { blocks, isRef, Segment } from '@domain/texts/footnotes';
-import { versionIn } from '@domain/texts/text.entity';
+import { asFootnote, versionIn } from '@domain/texts/text.entity';
 import { ARTWORK_PORT } from '@domain/artwork/artwork.token';
 import { Nft } from '@domain/artwork/artwork.entity';
 import { AdminAuthService } from '@shared/services/admin-auth.service';
@@ -91,7 +91,7 @@ export class TextComponent {
     return out;
   });
 
-  readonly footnotes = computed(() => this.version()?.footnotes ?? []);
+  readonly footnotes = computed(() => (this.version()?.footnotes ?? []).map(asFootnote));
 
   readonly back = computed(() => this.language.link('texts'));
   readonly mine = computed(() => this.auth.isAdmin());

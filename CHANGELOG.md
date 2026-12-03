@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.112.0
+
+feat: a footnote in a text can carry an optional link — the authoring form takes a url per note, and the rendered note opens it in a new tab.
+
 ## 2.111.0
 
 feat: link the Texts tab in the main menu again, now there is content to publish — reachable without javascript too.

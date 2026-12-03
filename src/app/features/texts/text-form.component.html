@@ -34,15 +34,28 @@
     @for (note of draft().footnotes; track $index) {
       <div class="text-footnote-row">
         <span class="text-footnote-num">[{{ $index + 1 }}]</span>
-        <mat-form-field appearance="outline" class="text-footnote-field">
-          <textarea
-            matInput
-            rows="2"
-            [value]="note"
-            (input)="setFootnote($index, $any($event.target).value)"
-            [disabled]="saving()"
-          ></textarea>
-        </mat-form-field>
+        <div class="text-footnote-inputs">
+          <mat-form-field appearance="outline" class="text-footnote-field">
+            <textarea
+              matInput
+              rows="2"
+              [value]="note.text"
+              (input)="setFootnote($index, { text: $any($event.target).value })"
+              [disabled]="saving()"
+            ></textarea>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="text-footnote-link">
+            <mat-label>{{ 'textsPage.form.footnoteLink' | translate }}</mat-label>
+            <input
+              matInput
+              type="url"
+              inputmode="url"
+              [value]="note.url ?? ''"
+              (input)="setFootnote($index, { url: $any($event.target).value })"
+              [disabled]="saving()"
+            />
+          </mat-form-field>
+        </div>
         <button
           mat-icon-button
           type="button"

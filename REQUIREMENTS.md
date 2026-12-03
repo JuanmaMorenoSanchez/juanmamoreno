@@ -7354,3 +7354,15 @@ illustration of that painting"; "keeps an illustration between its paragraphs,
 and never as a footnote"); `text.component.spec.ts` ("sets a painting into the
 body as a captioned figure linking to it"; "leaves out an illustration whose
 number names no painting").
+
+### R270 — A footnote can carry a link the reader opens in a new tab · met
+Each footnote in a text may have a link as well as its text. The authoring form
+takes a url per note, tidies it on save — a bare host like `example.com` is given
+`https://` so it opens as a site, not a path under `/texts` — and drops an empty
+one. The rendered footnote, when it has a link, is an anchor that opens in a new
+tab (`target="_blank"`, `rel="noopener noreferrer"`); without one it is plain
+text. The link is the same in both languages (see backend B99). A footnote stored
+before links existed — a bare string — still reads as a note with no link.
+*Proven by:* `text-form.component.spec.ts` ("creates a new text with the trimmed
+draft, dropped empties and a tidied link"); `text.component.spec.ts` ("makes a
+footnote with a link open in a new tab").

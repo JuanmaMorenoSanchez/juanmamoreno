@@ -13,7 +13,8 @@
 
 .text-title-field,
 .text-body-field,
-.text-footnote-field {
+.text-footnote-field,
+.text-footnote-link {
   width: 100%;
 }
 
@@ -44,8 +45,11 @@
   color: var(--catalog-accent);
 }
 
-.text-footnote-field {
+/* The note and its optional link, stacked, taking the row beside the number. */
+.text-footnote-inputs {
   flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .text-actions {

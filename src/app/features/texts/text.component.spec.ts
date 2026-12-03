@@ -21,9 +21,9 @@ const essay: PublishedText = {
       lang: 'en',
       title: 'On Images',
       body: 'A first claim[1] and more.\n\nA second paragraph.',
-      footnotes: ['The first note.'],
+      footnotes: [{ text: 'The first note.', url: 'https://example.com/source' }],
     },
-    { lang: 'es', title: 'Sobre las imágenes', body: 'Una afirmación.', footnotes: ['La nota.'] },
+    { lang: 'es', title: 'Sobre las imágenes', body: 'Una afirmación.', footnotes: [{ text: 'La nota.' }] },
   ],
 };
 
@@ -82,6 +82,15 @@ describe('TextComponent', () => {
     expect(ref?.textContent?.trim()).toBe('1');
     expect(ref?.getAttribute('href')).toBe('#fn-1');
     expect(el.querySelector('#fn-1')?.textContent).toContain('The first note.');
+  });
+
+  it('makes a footnote with a link open in a new tab', () => {
+    const el = setup('on-images', essay).nativeElement as HTMLElement;
+    const link = el.querySelector<HTMLAnchorElement>('#fn-1 a');
+    expect(link?.getAttribute('href')).toBe('https://example.com/source');
+    expect(link?.getAttribute('target')).toBe('_blank');
+    expect(link?.getAttribute('rel')).toContain('noopener');
+    expect(link?.textContent).toContain('The first note.');
   });
 
   it('sets a painting into the body as a captioned figure linking to it', () => {

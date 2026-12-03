@@ -11,16 +11,21 @@ const existing: PublishedText = {
   slug: 'kept',
   author: 'Juanma Moreno Sánchez',
   sourceLang: 'es',
-  versions: [{ lang: 'es', title: 'Guardado', body: 'Cuerpo.', footnotes: ['Una nota.'] }],
+  versions: [{ lang: 'es', title: 'Guardado', body: 'Cuerpo.', footnotes: [{ text: 'Una nota.' }] }],
 };
+
+interface DraftFootnote {
+  text: string;
+  url?: string;
+}
 
 /** The protected surface the tests drive, without reaching for `any`. */
 interface FormInternals {
   ready(): boolean;
   correcting(): boolean;
-  draft(): { title: string; body: string; footnotes: string[] };
+  draft(): { title: string; body: string; footnotes: DraftFootnote[] };
   set(field: 'title' | 'body' | 'lang', value: string): void;
-  setFootnote(index: number, value: string): void;
+  setFootnote(index: number, patch: Partial<DraftFootnote>): void;
   addFootnote(): void;
   removeFootnote(index: number): void;
   save(): Promise<void>;
@@ -64,7 +69,7 @@ describe('TextFormComponent', () => {
     expect(comp.ready()).toBe(true);
   });
 
-  it('creates a new text with the trimmed draft and empty footnotes dropped', async () => {
+  it('creates a new text with the trimmed draft, dropped empties and a tidied link', async () => {
     const create = vi.fn().mockResolvedValue(existing);
     const fixture = make(null, { create, text: () => undefined });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
@@ -74,15 +79,16 @@ describe('TextFormComponent', () => {
     comp.set('body', '  Body.  ');
     comp.addFootnote();
     comp.addFootnote();
-    comp.setFootnote(0, '  A note.  ');
-    // second footnote left blank, must be dropped
+    // A link with no scheme is given https://; the second footnote is left blank
+    // and must be dropped.
+    comp.setFootnote(0, { text: '  A note.  ', url: '  example.com ' });
     await comp.save();
 
     expect(create).toHaveBeenCalledWith({
       lang: 'es',
       title: 'On Images',
       body: 'Body.',
-      footnotes: ['A note.'],
+      footnotes: [{ text: 'A note.', url: 'https://example.com' }],
     });
     expect(navigate).toHaveBeenCalledWith('/texts/kept');
   });
@@ -106,7 +112,7 @@ describe('TextFormComponent', () => {
       lang: 'es',
       title: 'Guardado',
       body: 'Cuerpo.',
-      footnotes: ['Una nota.'],
+      footnotes: [{ text: 'Una nota.' }],
     });
   });
 });

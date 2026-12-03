@@ -44,7 +44,13 @@
     @if (footnotes().length) {
       <ol class="text-footnotes">
         @for (note of footnotes(); track $index) {
-          <li [id]="'fn-' + ($index + 1)">{{ note }}</li>
+          <li [id]="'fn-' + ($index + 1)">
+            @if (note.url) {
+              <a [href]="note.url" target="_blank" rel="noopener noreferrer">{{ note.text }}</a>
+            } @else {
+              {{ note.text }}
+            }
+          </li>
         }
       </ol>
     }

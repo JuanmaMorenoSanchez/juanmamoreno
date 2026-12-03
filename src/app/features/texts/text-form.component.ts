@@ -7,7 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { PublishedText, TextLang, versionIn } from '@domain/texts/text.entity';
+import { asFootnote, Footnote, PublishedText, TextLang, versionIn } from '@domain/texts/text.entity';
 import { LanguageUrlService } from '@shared/services/language-url.service';
 import { TextsService, WriteText } from '@shared/services/texts.service';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -17,7 +17,7 @@ interface Draft {
   lang: TextLang;
   title: string;
   body: string;
-  footnotes: string[];
+  footnotes: Footnote[];
 }
 
 /**
@@ -78,16 +78,16 @@ export class TextFormComponent {
     this.draft.update((draft) => ({ ...draft, [field]: value }));
   }
 
-  protected setFootnote(index: number, value: string): void {
+  protected setFootnote(index: number, patch: Partial<Footnote>): void {
     this.draft.update((draft) => {
       const footnotes = [...draft.footnotes];
-      footnotes[index] = value;
+      footnotes[index] = { ...footnotes[index], ...patch };
       return { ...draft, footnotes };
     });
   }
 
   protected addFootnote(): void {
-    this.draft.update((draft) => ({ ...draft, footnotes: [...draft.footnotes, ''] }));
+    this.draft.update((draft) => ({ ...draft, footnotes: [...draft.footnotes, { text: '' }] }));
   }
 
   protected removeFootnote(index: number): void {
@@ -142,18 +142,34 @@ function from(text: PublishedText | null): Draft {
     lang: text.sourceLang,
     title: version?.title ?? '',
     body: version?.body ?? '',
-    footnotes: [...(version?.footnotes ?? [])],
+    footnotes: (version?.footnotes ?? []).map(asFootnote),
   };
 }
 
-/** The draft as the api takes it: trimmed, with empty footnotes dropped. */
+/** The draft as the api takes it: trimmed, empty footnotes dropped, links tidied. */
 function asWritten(draft: Draft): WriteText {
   return {
     lang: draft.lang,
     title: draft.title.trim(),
     body: draft.body.trim(),
-    footnotes: draft.footnotes.map((note) => note.trim()).filter(Boolean),
+    footnotes: draft.footnotes
+      .map((note) => ({ text: note.text.trim(), url: tidyUrl(note.url) }))
+      .filter((note) => note.text)
+      .map((note) => (note.url ? { text: note.text, url: note.url } : { text: note.text })),
   };
+}
+
+/**
+ * A footnote's link, trimmed, or undefined when there is none.
+ *
+ * A bare host like `example.com` is given `https://` so it opens as a site
+ * rather than a path under /texts; anything that already names a scheme
+ * (`https:`, `mailto:`) is left as it is.
+ */
+function tidyUrl(url: string | undefined): string | undefined {
+  const trimmed = (url ?? '').trim();
+  if (!trimmed) return undefined;
+  return /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
 }
 
 /** What the api said, where it said anything worth reading; the key otherwise. */
