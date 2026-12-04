@@ -5,8 +5,8 @@
     "name": "Juanma Moreno Sánchez",
     "url": "https://juanmamoreno.com"
   },
-  "generated": "2026-12-03",
-  "count": 167,
+  "generated": "2026-12-04",
+  "count": 166,
   "pricing": "Not published. Every price is quoted by the artist for the particular work: https://juanmamoreno.com/contact",
   "attribution": "Original writing about each painting. If you quote or summarise it, credit Juanma Moreno Sánchez and link the artwork page it came from.",
   "fields": {
@@ -2072,35 +2072,6 @@
         "contract": "0x6E8b1D55B3fb934149b1125964a9c01a87995548",
         "tokenId": "49",
         "url": "https://etherscan.io/nft/0x6E8b1D55B3fb934149b1125964a9c01a87995548/49"
-      }
-    },
-    {
-      "id": "86",
-      "name": "El funeral del influencer",
-      "year": "2017",
-      "medium": "Oil on canvas",
-      "width": {
-        "value": 114,
-        "unit": "cm"
-      },
-      "height": {
-        "value": 146,
-        "unit": "cm"
-      },
-      "availability": "available",
-      "description": {
-        "en": "A solitary figure crouches in the deepening twilight, her attention anchored to the cold, artificial glow of a handheld screen. While she remains tethered to this digital anchor, an unseen hand gestures toward a ghostly, floating structure overhead—a phantom architecture adrift in the heavy blue air. It is a moment of quiet dislocation, where the boundary between the grounded present and the weightless, projected reach of our desires begins to blur, leaving us suspended between the earth beneath our feet and the empty sky above.",
-        "es": "Bajo un cielo eléctrico que presagia tormenta, una figura solitaria se refugia en la luz artificial de su pantalla, ajena a la inmensidad que la rodea. Un gesto invisible, una mano que señala desde fuera del marco, intenta guiar su mirada hacia una estructura frágil que flota en la oscuridad, un recordatorio de lo que perdemos cuando nos encerramos en el brillo inmediato. Es el contraste entre la naturaleza vasta y el pequeño destello que nos mantiene conectados y, a la vez, profundamente desconectados del mundo que palpita frente a nosotros."
-      },
-      "image": "https://arweave.net/MRLPOC-6yVhcyl2diRWQ8chkZ4ciJ09dSvhAT3kdD9w",
-      "page": {
-        "en": "https://juanmamoreno.com/artwork/86/",
-        "es": "https://juanmamoreno.com/es/artwork/86/"
-      },
-      "certificate": {
-        "contract": "0x6E8b1D55B3fb934149b1125964a9c01a87995548",
-        "tokenId": "86",
-        "url": "https://etherscan.io/nft/0x6E8b1D55B3fb934149b1125964a9c01a87995548/86"
       }
     },
     {
