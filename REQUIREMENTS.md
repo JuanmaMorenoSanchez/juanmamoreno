@@ -7421,8 +7421,12 @@ character outside it does not merely draw wrong; it breaks the whole line's
 metrics, so the line stretches letter by letter and overflows the column. Every
 string is folded to what the font can hold before it is measured and drawn:
 Latin-1 and the cp1252 punctuation kept exactly, anything else reduced to its
-base letter (`ő` → `o`) or dropped. The dossier's own free-text field opens tall,
-since it holds a page's worth of writing.
+base letter (`ő` → `o`) or dropped. A long cover title no longer runs off the
+right edge either: it wraps to the page width and shrinks a step at a time before
+it would need a third line, and the dark veil behind it grows to match. The
+dossier's own free-text field opens tall and the generate dialog is wider, since
+both hold a page's worth of writing.
 *Proven by:* `pdf-writer.spec.ts` ("leaves Spanish and cp1252 punctuation
 untouched"; "folds a character the built-in font cannot draw to its base letter";
-"drops a character with no Latin-1 base").
+"drops a character with no Latin-1 base"), and `PdfWriter.wrapText` driving the
+cover title in `pdf.service.ts`'s `addCover`.

@@ -3573,50 +3573,6 @@ export const FALLBACK_ARTWORKS_API_CALL: ApiResponse<Nft[]> = {
       },
     },
     {
-      tokenId: '86',
-      name: 'El funeral del influencer',
-      image: {
-        originalUrl: 'https://storage.googleapis.com/juanmamoreno-originals/86.jpg',
-        cachedUrl: 'https://arweave.net/MRLPOC-6yVhcyl2diRWQ8chkZ4ciJ09dSvhAT3kdD9w',
-        thumbnailUrl:
-          'data:image/jpeg;base64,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',
-      },
-      raw: {
-        metadata: {
-          attributes: [
-            {
-              trait_type: 'Medium',
-              value: 'Oil on canvas',
-            },
-            {
-              trait_type: 'Height',
-              value: '146',
-            },
-            {
-              trait_type: 'Width',
-              value: '114',
-            },
-            {
-              trait_type: 'Year',
-              value: '2017',
-            },
-            {
-              trait_type: 'Unit',
-              value: 'cm',
-            },
-            {
-              trait_type: 'Image Type',
-              value: 'Work in progress',
-            },
-            {
-              trait_type: 'Artist',
-              value: 'Juanma Moreno Sánchez',
-            },
-          ],
-        },
-      },
-    },
-    {
       tokenId: '87',
       name: 'Maternidad',
       image: {

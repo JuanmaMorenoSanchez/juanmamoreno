@@ -95,6 +95,15 @@ export class PdfWriter {
     this.drawLine(PdfWriter.stripHtml(text), x, y, style.align ?? 'left', style.charSpace ?? 0);
   }
 
+  // Breaks headline text into lines that fit maxWidth at the given size, folded
+  // to what the built-in font can draw. For text positioned by hand (the cover
+  // title), where paragraph()'s flowing cursor does not apply.
+  wrapText(text: string, size: number, maxWidth: number): string[] {
+    this.doc.setFont(PDF_TYPE.font, 'normal');
+    this.doc.setFontSize(size);
+    return this.doc.splitTextToSize(PdfWriter.stripHtml(text), maxWidth);
+  }
+
   // Visual width including letter spacing (jsPDF ignores it for built-in fonts)
   textWidth(text: string, style: PdfTextStyle = {}): number {
     this.applyStyle(style);
@@ -177,7 +186,7 @@ export class PdfWriter {
 // The characters cp1252 adds above Latin-1 — smart quotes, dashes, the ellipsis,
 // the euro — which jsPDF's WinAnsi font can draw though they sit past 0xFF.
 const WIN_ANSI_EXTRAS = new Set([
-  0x20ac, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6, 0x2030, 0x0160,
-  0x2039, 0x0152, 0x017d, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014,
-  0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0x017e, 0x0178,
+  0x20ac, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6, 0x2030, 0x0160, 0x2039, 0x0152,
+  0x017d, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, 0x02dc, 0x2122, 0x0161, 0x203a,
+  0x0153, 0x017e, 0x0178,
 ]);

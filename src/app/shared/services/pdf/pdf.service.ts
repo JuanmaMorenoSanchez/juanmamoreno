@@ -383,11 +383,28 @@ export class PdfService {
 
     doc.addImage(cover, 'JPEG', 0, 0, pageWidth, pageHeight);
 
-    // Soft dark veil at the bottom so the white title stays legible
+    // Title, wrapped and shrunk to fit the page width — a long exhibition title
+    // ran off the right edge as one line. At most two lines; shrinks to a floor
+    // before it would need a third.
+    const available = pageWidth - 2 * margin;
+    let titleSize = PDF_TYPE.size.coverTitle;
+    let titleLines = writer.wrapText(customTitle || 'Portfolio', titleSize, available);
+    while (titleLines.length > 2 && titleSize > 16) {
+      titleSize -= 1;
+      titleLines = writer.wrapText(customTitle || 'Portfolio', titleSize, available);
+    }
+    const titleLeading = titleSize * 0.42; // pt → mm, with leading
+    const yearY = pageHeight - margin;
+    const titleBaseline = yearY - 10;
+    const titleTop = titleBaseline - (titleLines.length - 1) * titleLeading - titleSize * 0.3528;
+
+    // Soft dark veil at the bottom so the white title stays legible; grows up to
+    // cover a title that wrapped past the baseline band.
+    const veilTop = Math.min(pageHeight - 72, titleTop - 8);
     doc.saveGraphicsState();
     doc.setGState(new GState({ opacity: 0.35 }));
     doc.setFillColor('#000000');
-    doc.rect(0, pageHeight - 72, pageWidth, 72, 'F');
+    doc.rect(0, veilTop, pageWidth, pageHeight - veilTop, 'F');
     doc.restoreGraphicsState();
 
     writer.textAt('JUANMA MORENO SÁNCHEZ', margin, margin, {
@@ -395,11 +412,13 @@ export class PdfService {
       color: PDF_COLORS.white,
       charSpace: PDF_TYPE.wideCharSpace,
     });
-    writer.textAt(customTitle || 'Portfolio', margin, pageHeight - margin - 10, {
-      size: PDF_TYPE.size.coverTitle,
-      color: PDF_COLORS.white,
+    titleLines.forEach((line, i) => {
+      writer.textAt(line, margin, titleBaseline - (titleLines.length - 1 - i) * titleLeading, {
+        size: titleSize,
+        color: PDF_COLORS.white,
+      });
     });
-    writer.textAt(String(new Date().getFullYear()), margin, pageHeight - margin, {
+    writer.textAt(String(new Date().getFullYear()), margin, yearY, {
       size: PDF_TYPE.size.caption,
       color: PDF_COLORS.white,
       charSpace: PDF_TYPE.wideCharSpace,

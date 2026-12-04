@@ -82,6 +82,7 @@ export class PdfButtonComponent {
     const prose = (await this.cvProse.read(this.language.inSpanish() ? 'es' : 'en'))?.body ?? null;
 
     const dialogRef = this.dialog.open(DossierOptionsModalComponent, {
+      width: 'min(640px, 92vw)',
       data: {
         includeContact: true,
         includeCv: true,

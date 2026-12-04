@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.114.1
+
+fix: a long dossier title now wraps and shrinks to fit the cover instead of running off the right edge, and the dark veil behind it grows to match. The generate-dossier dialog and its title and free-text fields are wider.
+
 ## 2.114.0
 
 fix: the dossier no longer overflows on a character its font cannot draw — `ő` and the like are folded to the nearest letter (`Erdős` → `Erdos`) before the line is measured, so it stops stretching letter by letter off the column. The dossier's free-text field opens much taller, and the footer version reserves its width so its late api half does not shift the catalogue's layout.

@@ -5,4 +5,130 @@
 // it before any request returns. Empty until the first text is written.
 import { PublishedText } from './text.entity';
 
-export const TEXTS_AT_LAST_BUILD: readonly PublishedText[] = [];
+export const TEXTS_AT_LAST_BUILD: readonly PublishedText[] = [
+  {
+    "slug": "castigos-y-milagros",
+    "author": "Juanma Moreno Sánchez",
+    "sourceLang": "es",
+    "versions": [
+      {
+        "lang": "es",
+        "title": "Castigos y milagros",
+        "body": "«Toda tecnología suficientemente avanzada es indistinguible de la magia». Tercera ley de Arthur C. Clarke, 1973\n\nI. Las máquinas que resuelven lo que no sabíamos resolver\n\nEl matemático Paul Erdős dejó cientos de problemas abiertos a su muerte. Todavía hoy, algunos llevaban décadas sin resolverse a pesar de los esfuerzos de algunos de los mejores matemáticos del mundo. En enero de 2026, Aristotle, el sistema de la empresa Harmonic, resolvió de forma autónoma el problema de Erdős n.º 728. Lo hizo con una demostración verificada formalmente en el lenguaje Lean [1]. Fue el primero de muchos.\n\nEstos días (diciembre de 2026) asistimos perplejos a algo que parecía imposible. El 30 de noviembre, Anthropic publicó cuatro artículos (541 páginas, con una formalización en Lean) que describen un algoritmo cuántico, encontrado con ayuda de su IA, contra las matemáticas de retículos en que se basan ML-KEM y ML-DSA. Esos son los estándares de criptografía poscuántica diseñados precisamente para sustituir a RSA cuando lleguen los ordenadores cuánticos. Los propios autores advierten que el ataque no es práctico y que ninguna clave en uso corre peligro [2][3]. Pero en redes corrió otra versión: «la IA ha roto RSA», y con ello la seguridad de todo Internet. Era falso: no se ha factorizado ninguna clave RSA-2048 [4]. Y sin embargo, ¿cuántos de los que lo compartieron sabían distinguir una cosa de la otra? ¿Cuántos sabríamos?\n\nEl orden de los hechos es: primero la máquina demuestra el resultado, y solo después los humanos lo entienden. El siguiente paso es fácil de imaginar: una IA que no solo resuelva problemas humanos, sino que formule los suyos. Serían problemas cuyo enunciado ya no entenderíamos y cuyas respuestas tendríamos que aceptar sin poder comprobarlas por nosotros mismos, por su complejidad y por su escala. Los seres humanos tenemos una vida y una capacidad intelectual limitada.\n\nII. La Edad Media no era tan oscura\n\nEs tentador decir que en la Edad Media nadie sabía por qué ocurría un eclipse. Los astrónomos medievales predecían eclipses con tablas basadas en los modelos de Ptolomeo. Las más célebres son las Tablas Alfonsíes, promovidas en Toledo por Alfonso X y difundidas desde París hacia 1320. Se copiaron en cientos de manuscritos y Copérnico las estudiaba [5][6]. Sus predicciones podían errar en más de una hora, pero funcionaban [7].\n\nLo que de verdad definía la Edad Media no era la ausencia de conocimiento, sino su distribución. El saber estaba en unos pocos monasterios y universidades, escrito en latín y en manuscritos que muy poca gente podía leer [8]. Para el campesino, el eclipse seguía siendo un portento. La explicación existía, pero él no tenía acceso a ella. Por eso la sustituía por Dios, el castigo o el milagro.\n\nNo vamos hacia un mundo sin explicación, sino hacia uno en que las explicaciones existen pero son inasequibles. Somos el campesino que mira el cielo oscurecerse.\n\nIII. El apagón\n\nEl 28 de abril de 2025, a las 12:33, la península ibérica se quedó sin electricidad. Durante horas nadie supo explicar qué había pasado, así que ese vacío se llenó enseguida. Corrió que la causa era un «fenómeno atmosférico raro», una «vibración atmosférica inducida» o un ciberataque de Rusia, de Marruecos o de Israel [9][10]. La explicación real tardó casi un año y ocupa unas 470 páginas [11][12]. El informe describe también un detalle casi poético: minutos antes, entre las 12:19 y las 12:22, una oscilación de 0,2 Hz recorrió toda la red de Europa continental de este a oeste, como un temblor que atravesara el continente de punta a punta [13].\n\nUn fenómeno repentino, ninguna explicación y mitos que surgen inmediatamente. La explicación real llegó once meses después, pocos la leyeron, y menos la entendieron.\n\nIV. La edad de los prodigios y los milagros\n\nQue las criptomonedas de pronto valgan cero. Que de pronto Internet sea un lugar inhóspito en el que nada es privado. Que los bancos sufran para evitar que los asalten. Que los frigoríficos echen a perder cosechas. Que nada funcione. Que de pronto el cielo un día sea amarillo y al siguiente verde.\n\nUn milagro es un hecho cuya causa no está a nuestro alcance.",
+        "footnotes": [
+          {
+            "text": "Resolution of Erdős Problem #728 (arXiv 2601.07421)",
+            "url": "https://arxiv.org/pdf/2601.07421"
+          },
+          {
+            "text": "Trail of Bits: Answering your questions about Anthropic's lattice cryptography results",
+            "url": "https://blog.trailofbits.com/2026/12/01/answering-your-questions-about-anthropics-lattice-cryptography-results/"
+          },
+          {
+            "text": "Tenable: Anthropic lattice cryptography FAQ",
+            "url": "https://www.tenable.com/blog/anthropics-lattice-cryptography-papers-what-they-mean-for-post-quantum-security"
+          },
+          {
+            "text": "\"AI Broke RSA\" Is a Garbled Story (ddhigh)",
+            "url": "https://www.ddhigh.com/en/2026/12/01/ai-did-not-break-rsa/"
+          },
+          {
+            "text": "Britannica: Alfonsine Tables",
+            "url": "https://www.britannica.com/print/article/14638"
+          },
+          {
+            "text": "Linda Hall Library: Alfonso X",
+            "url": "https://www.lindahall.org/about/news/scientist-of-the-day/alfonso-x-king-of-castile/"
+          },
+          {
+            "text": "Britannica: Eclipse, Medieval European",
+            "url": "https://www.britannica.com/science/eclipse/Medieval-European"
+          },
+          {
+            "text": "Buringh & van Zanden (2009), Journal of Economic History",
+            "url": "https://ideas.repec.org/a/cup/jechis/v69y2009i02p409-445_00.html"
+          },
+          {
+            "text": "Maldita: bulos sobre el apagón",
+            "url": "https://maldita.es/malditobulo/20250429/bulos-apagon-peninsula-iberica-en-abril-de-2025/"
+          },
+          {
+            "text": "Maldita: teorías sin pruebas tras el apagón ibérico",
+            "url": "https://maldita.es/malditobulo/20250430/apagon-iberia-abril-2025-teorias/"
+          },
+          {
+            "text": "ENTSO-E: 28 April 2025 Blackout",
+            "url": "https://www.entsoe.eu/publications/blackout/28-april-2025-iberian-blackout/"
+          },
+          {
+            "text": "pv magazine: systemic failures behind the Iberian blackout",
+            "url": "https://www.pv-magazine.com/2026/03/23/entso-e-report-finds-systemic-failures-behind-2025-iberian-blackout/"
+          },
+          {
+            "text": "PV Tech: Combination of voltage and oscillation caused Iberian blackout",
+            "url": "https://www.pv-tech.org/combination-of-voltage-and-oscillation-caused-iberian-blackout-says-entso-e-report/"
+          }
+        ]
+      },
+      {
+        "lang": "en",
+        "title": "Punishments and miracles",
+        "body": "«Any sufficiently advanced technology is indistinguishable from magic». Arthur C. Clarke's third law, 1973\n\nI. Machines that solve what we did not know how to solve\n\nThe mathematician Paul Erdős left hundreds of open problems at his death. Even today, some had gone decades without being solved despite the efforts of some of the best mathematicians in the world. In January 2026, Aristotle, the system from the company Harmonic, autonomously solved Erdős problem #728. It did so with a proof formally verified in the Lean language [1]. It was the first of many.\n\nThese days (December 2026) we are watching, perplexed, something that seemed impossible. On November 30, Anthropic published four papers (541 pages, with a formalization in Lean) describing a quantum algorithm, found with the help of its AI, against the lattice mathematics on which ML-KEM and ML-DSA are based. These are the post-quantum cryptography standards designed precisely to replace RSA when quantum computers arrive. The authors themselves warn that the attack is not practical and that no key in use is in danger [2][3]. But on social media, another version spread: «AI has broken RSA», and with it the security of the entire Internet. It was false: no RSA-2048 key has been factored [4]. And yet, how many of those who shared it knew how to distinguish one thing from the other? How many of us would know?\n\nThe order of events is: first the machine proves the result, and only then do humans understand it. The next step is easy to imagine: an AI that not only solves human problems, but formulates its own. They would be problems whose statement we would no longer understand and whose answers we would have to accept without being able to verify them ourselves, due to their complexity and their scale. Human beings have a limited life and intellectual capacity.\n\nII. The Middle Ages were not so dark\n\nIt is tempting to say that in the Middle Ages no one knew why an eclipse occurred. Medieval astronomers predicted eclipses with tables based on Ptolemy's models. The most famous are the Alfonsine Tables, promoted in Toledo by Alfonso X and disseminated from Paris around 1320. They were copied into hundreds of manuscripts and Copernicus studied them [5][6]. Their predictions could be off by more than an hour, but they worked [7].\n\nWhat truly defined the Middle Ages was not the absence of knowledge, but its distribution. Knowledge was in a few monasteries and universities, written in Latin and in manuscripts that very few people could read [8]. For the peasant, the eclipse remained a portent. The explanation existed, but he did not have access to it. That is why he replaced it with God, punishment, or miracle.\n\nWe are not heading toward a world without explanation, but toward one in which explanations exist but are inaccessible. We are the peasant watching the sky darken.\n\nIII. The blackout\n\nOn April 28, 2025, at 12:33, the Iberian Peninsula ran out of electricity. For hours no one knew how to explain what had happened, so that void was filled immediately. It was rumored that the cause was a «rare atmospheric phenomenon», an «induced atmospheric vibration», or a cyberattack from Russia, Morocco, or Israel [9][10]. The real explanation took almost a year and occupies about 470 pages [11][12]. The report also describes an almost poetic detail: minutes earlier, between 12:19 and 12:22, a 0.2 Hz oscillation traveled across the entire continental European grid from east to west, like a tremor crossing the continent from end to end [13].\n\nA sudden phenomenon, no explanation, and myths that arise immediately. The real explanation arrived eleven months later, few read it, and fewer understood it.\n\nIV. The age of wonders and miracles\n\nThat cryptocurrencies suddenly become worth zero. That suddenly the Internet is an inhospitable place where nothing is private. That banks struggle to prevent being robbed. That refrigerators cause harvests to spoil. That nothing works. That suddenly the sky is yellow one day and green the next.\n\nA miracle is an event whose cause is beyond our reach.",
+        "footnotes": [
+          {
+            "text": "Resolution of Erdős Problem #728 (arXiv 2601.07421)",
+            "url": "https://arxiv.org/pdf/2601.07421"
+          },
+          {
+            "text": "Trail of Bits: Answering your questions about Anthropic's lattice cryptography results",
+            "url": "https://blog.trailofbits.com/2026/12/01/answering-your-questions-about-anthropics-lattice-cryptography-results/"
+          },
+          {
+            "text": "Tenable: Anthropic lattice cryptography FAQ",
+            "url": "https://www.tenable.com/blog/anthropics-lattice-cryptography-papers-what-they-mean-for-post-quantum-security"
+          },
+          {
+            "text": "\"AI Broke RSA\" Is a Garbled Story (ddhigh)",
+            "url": "https://www.ddhigh.com/en/2026/12/01/ai-did-not-break-rsa/"
+          },
+          {
+            "text": "Britannica: Alfonsine Tables",
+            "url": "https://www.britannica.com/print/article/14638"
+          },
+          {
+            "text": "Linda Hall Library: Alfonso X",
+            "url": "https://www.lindahall.org/about/news/scientist-of-the-day/alfonso-x-king-of-castile/"
+          },
+          {
+            "text": "Britannica: Eclipse, Medieval European",
+            "url": "https://www.britannica.com/science/eclipse/Medieval-European"
+          },
+          {
+            "text": "Buringh & van Zanden (2009), Journal of Economic History",
+            "url": "https://ideas.repec.org/a/cup/jechis/v69y2009i02p409-445_00.html"
+          },
+          {
+            "text": "Maldita: bulos sobre el apagón",
+            "url": "https://maldita.es/malditobulo/20250429/bulos-apagon-peninsula-iberica-en-abril-de-2025/"
+          },
+          {
+            "text": "Maldita: teorías sin pruebas tras el apagón ibérico",
+            "url": "https://maldita.es/malditobulo/20250430/apagon-iberia-abril-2025-teorias/"
+          },
+          {
+            "text": "ENTSO-E: 28 April 2025 Blackout",
+            "url": "https://www.entsoe.eu/publications/blackout/28-april-2025-iberian-blackout/"
+          },
+          {
+            "text": "pv magazine: systemic failures behind the Iberian blackout",
+            "url": "https://www.pv-magazine.com/2026/03/23/entso-e-report-finds-systemic-failures-behind-2025-iberian-blackout/"
+          },
+          {
+            "text": "PV Tech: Combination of voltage and oscillation caused Iberian blackout",
+            "url": "https://www.pv-tech.org/combination-of-voltage-and-oscillation-caused-iberian-blackout-says-entso-e-report/"
+          }
+        ]
+      }
+    ]
+  }
+];
