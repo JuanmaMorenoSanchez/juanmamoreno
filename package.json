@@ -1,6 +1,6 @@
 {
   "name": "juanmamoreno",
-  "version": "2.114.1",
+  "version": "2.115.0",
   "packageManager": "pnpm@12.4.1",
   "scripts": {
     "ng": "ng",

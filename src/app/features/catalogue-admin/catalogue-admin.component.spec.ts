@@ -48,6 +48,7 @@ let forgetPost: ReturnType<typeof vi.fn>;
 
 type Page = {
   rows: () => Nft[];
+  groupEdge: () => Map<string, 'solo' | 'start' | 'mid' | 'end'>;
   term: { set(value: string): void };
   order: () => string;
   opened: () => string | null;
@@ -82,7 +83,8 @@ type Page = {
 function setup(
   posted: Array<{ tokenId: string; permalink: string | null }> | undefined,
   sold: string[] = [],
-  networks: Record<string, string[]> = {}
+  networks: Record<string, string[]> = {},
+  pieces: Nft[] = catalogue
 ) {
   forgetPost = vi.fn(() => of({ forgotten: 1 }));
   TestBed.resetTestingModule();
@@ -98,7 +100,7 @@ function setup(
       {
         provide: ARTWORK_PORT,
         useValue: {
-          getArtPiecesObservable: () => of(catalogue),
+          getArtPiecesObservable: () => of(pieces),
           getTraitValue: (nft: Nft, key: string) =>
             nft.raw?.metadata?.attributes?.find((a: { trait_type: string }) => a.trait_type === key)
               ?.value ?? '',
@@ -170,6 +172,40 @@ describe('CatalogueAdminComponent', () => {
     page.term.set('4');
 
     expect(page.rows().map((one) => one.tokenId)).toEqual(['42']);
+  });
+
+  /**
+   * A painting can carry more than one certificate — a second photograph, a
+   * repainted version. Whatever the chosen order scatters them to, its rows are
+   * pulled back together so the set reads as one work, and marked so the
+   * template can frame them.
+   */
+  describe('a painting with more than one certificate', () => {
+    const twinned = [
+      painting('7', 'Oldest', '2019'),
+      painting('101', 'Middle'),
+      painting('42', 'Newest'),
+      painting('5', 'Twice', '2026'),
+      painting('60', 'Twice', '2018'),
+    ];
+
+    it('pulls its certificates side by side, anchored at the top-ranked one', () => {
+      const page = setup([], [], {}, twinned);
+      const order = page.rows().map((one) => one.tokenId);
+
+      // By year, 5 (2026) leads and 60 (2018) sits at the very bottom; grouping
+      // lifts 60 up next to 5 rather than leaving them at opposite ends.
+      expect(order).toEqual(['101', '42', '5', '60', '7']);
+    });
+
+    it('marks the first, last and lone rows so the frame can be drawn', () => {
+      const page = setup([], [], {}, twinned);
+      const edge = page.groupEdge();
+
+      expect(edge.get('5')).toBe('start');
+      expect(edge.get('60')).toBe('end');
+      expect(edge.get('42')).toBe('solo');
+    });
   });
 
   /** What `/latest` used to be, as an order rather than a page of its own. */

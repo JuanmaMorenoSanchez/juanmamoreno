@@ -7430,3 +7430,14 @@ both hold a page's worth of writing.
 untouched"; "folds a character the built-in font cannot draw to its base letter";
 "drops a character with no Latin-1 base"), and `PdfWriter.wrapText` driving the
 cover title in `pdf.service.ts`'s `addCover`.
+
+### R277 — A painting's certificates are grouped on the admin catalogue · met
+The admin catalogue lists one row per certificate, so a painting photographed or
+repainted more than once has several. Whatever order the list is in, those rows
+are pulled together into one run — anchored at the top-ranked member, the chosen
+order kept within the run — and wrapped in a soft frame (a faint ground and side
+rules) so the set reads as one work. A painting with a single certificate is left
+unframed.
+*Proven by:* `catalogue-admin.component.spec.ts` ("pulls its certificates side by
+side, anchored at the top-ranked one"; "marks the first, last and lone rows so
+the frame can be drawn").

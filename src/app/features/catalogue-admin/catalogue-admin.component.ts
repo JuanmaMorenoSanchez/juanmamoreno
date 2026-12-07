@@ -265,7 +265,47 @@ export class CatalogueAdminComponent {
         this.trait(nft, VALIDTRAITS.YEAR).includes(term)
     );
 
-    return this.inOrder(found, this.order(), this.descending());
+    return this.clustered(this.inOrder(found, this.order(), this.descending()));
+  });
+
+  /**
+   * The rows reordered so a painting's certificates sit together, each group
+   * anchored at its top-ranked member and keeping the chosen order within it.
+   */
+  private clustered(rows: Nft[]): Nft[] {
+    const byName = new Map<string, Nft[]>();
+    for (const nft of rows) {
+      const group = byName.get(nft.name);
+      if (group) group.push(nft);
+      else byName.set(nft.name, [nft]);
+    }
+    const out: Nft[] = [];
+    const seen = new Set<string>();
+    for (const nft of rows) {
+      if (seen.has(nft.name)) continue;
+      seen.add(nft.name);
+      out.push(...byName.get(nft.name)!);
+    }
+    return out;
+  }
+
+  /**
+   * Where each row sits in its painting's run: 'solo' for a painting with one
+   * certificate (no frame), else 'start' / 'mid' / 'end' so the template can
+   * draw a soft frame around the set.
+   */
+  protected readonly groupEdge = computed<Map<string, 'solo' | 'start' | 'mid' | 'end'>>(() => {
+    const rows = this.rows();
+    const edge = new Map<string, 'solo' | 'start' | 'mid' | 'end'>();
+    for (let i = 0; i < rows.length; i++) {
+      const sameAbove = rows[i - 1]?.name === rows[i].name;
+      const sameBelow = rows[i + 1]?.name === rows[i].name;
+      edge.set(
+        rows[i].tokenId,
+        !sameAbove && !sameBelow ? 'solo' : !sameAbove ? 'start' : !sameBelow ? 'end' : 'mid'
+      );
+    }
+    return edge;
   });
 
   /**

@@ -100,7 +100,13 @@
 
   <ul class="cat-list" role="list">
     @for (nft of rows(); track nft.tokenId) {
-      <li class="cat-row" [class.is-open]="opened() === nft.tokenId">
+      <li
+        class="cat-row"
+        [class.is-open]="opened() === nft.tokenId"
+        [class.cat-grouped]="groupEdge().get(nft.tokenId) !== 'solo'"
+        [class.cat-group-start]="groupEdge().get(nft.tokenId) === 'start'"
+        [class.cat-group-end]="groupEdge().get(nft.tokenId) === 'end'"
+      >
         <div class="cat-line">
           <button
             type="button"

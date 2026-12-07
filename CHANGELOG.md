@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.115.0
+
+feat: on the admin catalogue, a painting's certificates are pulled together into one soft-framed group so the set reads as one work, whatever order the list is in. A painting with a single certificate is unframed.
+
 ## 2.114.1
 
 fix: a long dossier title now wraps and shrinks to fit the cover instead of running off the right edge, and the dark veil behind it grows to match. The generate-dossier dialog and its title and free-text fields are wider.
