@@ -7446,3 +7446,18 @@ unframed.
 *Proven by:* `catalogue-admin.component.spec.ts` ("pulls its certificates side by
 side, anchored at the top-ranked one"; "marks the first, last and lone rows so
 the frame can be drawn").
+
+### R278 — Internal links render the address Pages serves without a redirect · met
+Each page is prerendered as `<route>/index.html`, which GitHub Pages serves only
+at the trailing-slash url and answers the bare path for with a 301. The canonical,
+the sitemap and the hreflang pair are written in that slash form, but `routerLink`
+rendered the bare path — so a crawler following any internal link met a redirect
+on the way to a page whose own canonical named the slash form, and Search Console
+filed those bare paths under "Page with redirect". A custom `UrlSerializer` now
+serializes every url with the trailing slash (the href a crawler reads and the
+address a reader lands on both match the canonical) while still accepting the bare
+path on the way in.
+*Proven by:* `trailing-slash-url-serializer.spec.ts` ("gives a page its trailing
+slash — the address Pages serves without a 301"; "puts the slash before a query or
+a fragment, not after it"; "accepts a bare path on the way in, so an old link
+still resolves"); provided as `UrlSerializer` in `appConfig.ts`.

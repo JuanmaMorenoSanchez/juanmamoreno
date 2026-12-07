@@ -173,7 +173,7 @@ describe('the way out, with javascript off', () => {
       // overlay that needs a script, so it is linked from the foot as well.
       for (const page of ['/artworks', '/about', '/cv', '/texts', '/contact']) {
         assert.ok(
-          reachable.some((href) => href.endsWith(page)),
+          reachable.some((href) => href.replace(/\/$/, '').endsWith(page)),
           `no way to ${page} without javascript ${what}: ${JSON.stringify(reachable)}`
         );
       }
@@ -198,7 +198,12 @@ describe('the way out, with javascript off', () => {
     await page.goto(BASE_URL + '/es/about', { waitUntil: 'domcontentloaded' });
 
     const hrefs = await page.$$eval('header a[href], footer a[href]', (links) =>
-      links.map((el) => el.getAttribute('href') ?? '').filter((href) => href.startsWith('/'))
+      links
+        .map((el) => el.getAttribute('href') ?? '')
+        .filter((href) => href.startsWith('/'))
+        // The router renders GitHub Pages' trailing-slash address; compare on the
+        // bare path so "/es/artworks/" still reads as reaching /es/artworks.
+        .map((href) => href.replace(/\/$/, '') || '/')
     );
 
     assert.ok(

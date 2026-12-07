@@ -4,7 +4,13 @@ import {
   provideAppInitializer,
   provideZonelessChangeDetection,
 } from '@angular/core';
-import { provideRouter, TitleStrategy, withPreloading, withViewTransitions } from '@angular/router';
+import {
+  provideRouter,
+  TitleStrategy,
+  UrlSerializer,
+  withPreloading,
+  withViewTransitions,
+} from '@angular/router';
 
 import {
   provideHttpClient,
@@ -21,6 +27,7 @@ import { ALLOWED_LANGUAGES } from '@shared/constants/languages.constants';
 import { forgetRefusedWallet } from '@shared/interceptors/refused-wallet.interceptor';
 import { PublicPreloading } from '@shared/services/public-preloading.strategy';
 import { SeoTitleStrategy } from '@shared/services/seo-title.strategy';
+import { TrailingSlashUrlSerializer } from '@shared/trailing-slash-url-serializer';
 import translationsEN from '@translations/en.json';
 import translationsES from '@translations/es.json';
 import { routes } from './app-routing.module';
@@ -48,6 +55,10 @@ export const appConfig: ApplicationConfig = {
       withPreloading(PublicPreloading),
       withViewTransitions({ skipInitialTransition: true })
     ),
+    // Internal links render GitHub Pages' trailing-slash address — the one it
+    // serves without a 301 and the one the canonical names — so a crawler never
+    // follows a link into a redirect. See TrailingSlashUrlSerializer.
+    { provide: UrlSerializer, useClass: TrailingSlashUrlSerializer },
     {
       provide: ARTWORK_PORT,
       useClass: ArtworkInfraService, // ArtworkInfraService is the implementation for the ArtworkPort. Decopupled. We call the abstraction, not the implementation.

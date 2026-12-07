@@ -112,7 +112,7 @@ describe('opening an artwork with a mouse', () => {
     const link = page.locator('.tile a.tile-link').first();
     const href = await link.getAttribute('href');
 
-    assert.match(href, /^\/artwork\/\d+$/);
+    assert.match(href, /^\/artwork\/\d+\/$/);
     await link.click();
     await page.waitForURL((url) => url.pathname === href, ARRIVAL);
     await page.close();
@@ -124,10 +124,7 @@ describe('opening an artwork with a mouse', () => {
     const page = await openPage(browser, '/artworks');
     await page.waitForSelector('.tile a.tile-link', READY);
 
-    const { href, landedOn, dragStarts } = await clickWithDriftingMouse(
-      page,
-      '.tile a.tile-link'
-    );
+    const { href, landedOn, dragStarts } = await clickWithDriftingMouse(page, '.tile a.tile-link');
 
     assert.equal(dragStarts, 0, 'the tile was dragged instead of clicked, which eats the click');
     assert.equal(landedOn, href, 'the catalogue did not open the artwork');

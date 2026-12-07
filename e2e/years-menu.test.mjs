@@ -144,7 +144,7 @@ describe('the years menu', () => {
     assert.match(years[0].trim(), /^\d{4}$/);
 
     await panel.locator('.mat-mdc-menu-item').first().click();
-    await page.waitForURL((url) => url.pathname.endsWith('/artworks'), READY);
+    await page.waitForURL((url) => url.pathname.replace(/\/$/, '').endsWith('/artworks'), READY);
     assert.match(page.url(), /years=\d{4}/);
     await page.close();
   });

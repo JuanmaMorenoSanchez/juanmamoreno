@@ -102,8 +102,10 @@ export class TextComponent {
   readonly footnotes = computed(() => (this.version()?.footnotes ?? []).map(asFootnote));
 
   /** The current page's own path, so a footnote link scrolls here and does not,
-   *  resolved against `<base href>`, jump to the site root. */
-  readonly pagePath = computed(() => this.language.link(`texts/${this.slug()}`));
+   *  resolved against `<base href>`, jump to the site root. The trailing slash
+   *  matches the address the router now shows (TrailingSlashUrlSerializer), so a
+   *  same-page footnote anchor stays on the page rather than triggering a reload. */
+  readonly pagePath = computed(() => `${this.language.link(`texts/${this.slug()}`)}/`);
 
   readonly back = computed(() => this.language.link('texts'));
   readonly mine = computed(() => this.auth.isAdmin());

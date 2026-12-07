@@ -173,7 +173,9 @@ describe('hydration', () => {
       .locator('app-top-menu a:visible, app-top-menu button:visible', { hasText: /^\s*CV\s*$/ })
       .first()
       .click();
-    await page.waitForURL((url) => url.pathname.endsWith('/cv'), ARRIVAL).catch(() => {});
+    await page
+      .waitForURL((url) => url.pathname.replace(/\/$/, '').endsWith('/cv'), ARRIVAL)
+      .catch(() => {});
 
     const survived = await page.evaluate(() => window.__e2eSurvivedNavigation === true);
     assert.equal(
@@ -550,7 +552,7 @@ describe('the foot of the page', () => {
     const internal = await page
       .locator('app-footer a[href^="/"]')
       .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
-    assert.deepEqual(internal, ['/es/artworks', '/es/contact', '/es/privacy', '/es/terms']);
+    assert.deepEqual(internal, ['/es/artworks/', '/es/contact/', '/es/privacy/', '/es/terms/']);
 
     await page.close();
   });

@@ -23,7 +23,12 @@ const essay: PublishedText = {
       body: 'A first claim[1] and more.\n\nA second paragraph.',
       footnotes: [{ text: 'The first note.', url: 'https://example.com/source' }],
     },
-    { lang: 'es', title: 'Sobre las imágenes', body: 'Una afirmación.', footnotes: [{ text: 'La nota.' }] },
+    {
+      lang: 'es',
+      title: 'Sobre las imágenes',
+      body: 'Una afirmación.',
+      footnotes: [{ text: 'La nota.' }],
+    },
   ],
 };
 
@@ -89,7 +94,7 @@ describe('TextComponent', () => {
     const ref = el.querySelector<HTMLAnchorElement>('.text-ref a');
     expect(ref?.textContent?.trim()).toBe('1');
     // Full path + fragment, so <base href> does not send it to the site root.
-    expect(ref?.getAttribute('href')).toBe('/texts/on-images#fn-1');
+    expect(ref?.getAttribute('href')).toBe('/texts/on-images/#fn-1');
     expect(el.querySelector('#fn-1')?.textContent).toContain('The first note.');
   });
 
@@ -98,7 +103,9 @@ describe('TextComponent', () => {
       slug: 'with-heading',
       author: 'Juanma Moreno Sánchez',
       sourceLang: 'en',
-      versions: [{ lang: 'en', title: 'T', body: 'Intro.\n\n## A section\n\nMore.', footnotes: [] }],
+      versions: [
+        { lang: 'en', title: 'T', body: 'Intro.\n\n## A section\n\nMore.', footnotes: [] },
+      ],
     };
     const el = setup('with-heading', withHeading).nativeElement as HTMLElement;
     const heading = el.querySelector('.text-body .catalog-heading');
@@ -107,11 +114,15 @@ describe('TextComponent', () => {
 
   it('offers the next text and the way back at the foot', () => {
     const here: PublishedText = {
-      slug: 'first', author: 'J', sourceLang: 'en',
+      slug: 'first',
+      author: 'J',
+      sourceLang: 'en',
       versions: [{ lang: 'en', title: 'First', body: 'A.', footnotes: [] }],
     };
     const other: PublishedText = {
-      slug: 'second', author: 'J', sourceLang: 'en',
+      slug: 'second',
+      author: 'J',
+      sourceLang: 'en',
       versions: [{ lang: 'en', title: 'Second', body: 'B.', footnotes: [] }],
     };
     const el = setup('first', here, false, [painting], [here, other]).nativeElement as HTMLElement;
@@ -138,7 +149,12 @@ describe('TextComponent', () => {
       author: 'Juanma Moreno Sánchez',
       sourceLang: 'en',
       versions: [
-        { lang: 'en', title: 'With a painting', body: 'Before.\n\n[[197]]\n\nAfter.', footnotes: [] },
+        {
+          lang: 'en',
+          title: 'With a painting',
+          body: 'Before.\n\n[[197]]\n\nAfter.',
+          footnotes: [],
+        },
       ],
     };
     const el = setup('with-a-painting', illustrated).nativeElement as HTMLElement;

@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.115.2
+
+fix: internal links now render GitHub Pages' trailing-slash address (a custom `UrlSerializer`), the one it serves without a 301 and the one the canonical already names — so a crawler no longer follows every internal link into a redirect, which is why Search Console filed pages like `/es/artwork/74` under "Page with redirect".
+
 ## 2.115.1
 
 fix: a text's list preview now stops at the first line break — so a heading no longer runs inline into the paragraph below it — falling back to the last whole sentence that fits, then to the old hard cut.
