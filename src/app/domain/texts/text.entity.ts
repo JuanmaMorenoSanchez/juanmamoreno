@@ -45,21 +45,53 @@ export interface PublishedText {
   versions: TextVersion[];
 }
 
+/** Takes the heading `##`, illustration `[[n]]` and footnote `[n]` markers out. */
+function stripMarkers(body: string): string {
+  return body
+    .replace(/^##\s+/gm, '')
+    .replace(/\[\[\d+\]\]/g, '')
+    .replace(/\[\d+\]/g, '');
+}
+
 /**
  * The opening of a body as one line of plain text, every marker stripped.
  *
- * Used for the page's meta description and for the preview under each title in
- * the list. Heading `##`, illustration `[[n]]` and footnote `[n]` markers all
- * come out, whitespace collapses, and it is cut to `max` with an ellipsis.
+ * The page's meta description: a line as near `max` as it can be, so a search
+ * result has something to read. Whitespace collapses to single spaces and it is
+ * cut to `max` with an ellipsis. For the list preview, which wants a clean stop
+ * rather than a full line, see {@link previewExcerpt}.
  */
 export function excerpt(body: string, max = 160): string {
-  const plain = body
-    .replace(/^##\s+/gm, '')
-    .replace(/\[\[\d+\]\]/g, '')
-    .replace(/\[\d+\]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const plain = stripMarkers(body).replace(/\s+/g, ' ').trim();
   return plain.length > max ? `${plain.slice(0, max - 1).trimEnd()}…` : plain;
+}
+
+/**
+ * The opening of a body for the preview under a title in the list.
+ *
+ * Stops at the first natural break rather than running one block into the next:
+ * a line break within the window ends it there (so a heading does not run inline
+ * into the paragraph below it), else the last sentence that fits, else — with no
+ * break and no full stop — a hard cut to `max` with an ellipsis, as the meta
+ * line is cut. Only that last case carries the ellipsis; the others are already
+ * whole.
+ */
+export function previewExcerpt(body: string, max = 180): string {
+  const text = stripMarkers(body)
+    .split('\n')
+    .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n');
+  if (!text) return '';
+
+  const lineBreak = text.indexOf('\n');
+  if (lineBreak !== -1 && lineBreak <= max) return text.slice(0, lineBreak);
+  if (text.length <= max) return text;
+
+  const window = text.slice(0, max);
+  const fullStop = window.lastIndexOf('.');
+  if (fullStop > 0) return window.slice(0, fullStop + 1);
+  return `${window.slice(0, max - 1).trimEnd()}…`;
 }
 
 /** The version in the page's language, or the one the artist wrote if absent. */

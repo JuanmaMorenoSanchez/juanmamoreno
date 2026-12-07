@@ -1,4 +1,4 @@
-import { asFootnote, excerpt } from './text.entity';
+import { asFootnote, excerpt, previewExcerpt } from './text.entity';
 
 describe('excerpt', () => {
   it('strips heading, illustration and footnote markers and collapses space', () => {
@@ -12,6 +12,30 @@ describe('excerpt', () => {
 
   it('is empty for an empty body', () => {
     expect(excerpt('')).toBe('');
+  });
+});
+
+describe('previewExcerpt', () => {
+  it('stops at the first line break so a heading does not run into the body', () => {
+    const body = '## Castigos y milagros\n\nEste texto trata de la culpa y el asombro.';
+    expect(previewExcerpt(body)).toBe('Castigos y milagros');
+  });
+
+  it('cuts at the last full stop that fits when there is no early break', () => {
+    const body = 'Primera frase. Segunda frase que ya no cabe entera en el hueco.';
+    expect(previewExcerpt(body, 20)).toBe('Primera frase.');
+  });
+
+  it('hard-cuts with an ellipsis when there is no break and no full stop', () => {
+    expect(previewExcerpt('one two three four five', 12)).toBe('one two thr…');
+  });
+
+  it('returns a short single-line body whole', () => {
+    expect(previewExcerpt('A short line')).toBe('A short line');
+  });
+
+  it('is empty for an empty body', () => {
+    expect(previewExcerpt('')).toBe('');
   });
 });
 

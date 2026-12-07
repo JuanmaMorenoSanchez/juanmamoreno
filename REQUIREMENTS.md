@@ -7399,11 +7399,16 @@ the foot").
 
 ### R274 — The texts list shows the opening of each text · met
 Each entry in `/texts` shows its title and, beneath, the opening of the text as a
-one-line preview — the body with every heading, illustration and footnote marker
-stripped, cut to length. The whole entry links to the text.
-*Proven by:* `text.entity.spec.ts` ("strips heading, illustration and footnote
-markers and collapses space"); `texts.component.spec.ts` ("lists one entry per
-text, with a title and a preview, each linking to its page").
+preview — the body with every heading, illustration and footnote marker stripped.
+It stops at the first natural break rather than running one block into the next: a
+line break within the window ends it there (so a heading does not run inline into
+the paragraph below), else the last whole sentence that fits, else a hard cut with
+an ellipsis. The whole entry links to the text.
+*Proven by:* `text.entity.spec.ts` (`previewExcerpt` — "stops at the first line
+break so a heading does not run into the body"; "cuts at the last full stop that
+fits when there is no early break"; "hard-cuts with an ellipsis when there is no
+break and no full stop"); `texts.component.spec.ts` ("lists one entry per text,
+with a title and a preview, each linking to its page").
 
 ### R275 — The reading column and page width are the same across the frontend · met
 Text, CV and statement pages share the standard container and the one reading

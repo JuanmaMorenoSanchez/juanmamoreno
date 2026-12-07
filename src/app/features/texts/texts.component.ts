@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { excerpt, versionIn } from '@domain/texts/text.entity';
+import { previewExcerpt, versionIn } from '@domain/texts/text.entity';
 import { AdminAuthService } from '@shared/services/admin-auth.service';
 import { LanguageUrlService } from '@shared/services/language-url.service';
 import { TextsService } from '@shared/services/texts.service';
@@ -37,7 +37,7 @@ export class TextsComponent {
       return {
         slug: text.slug,
         title: version?.title ?? text.slug,
-        preview: excerpt(version?.body ?? '', 180),
+        preview: previewExcerpt(version?.body ?? '', 180),
         link: this.language.link(`texts/${text.slug}`),
       };
     })
