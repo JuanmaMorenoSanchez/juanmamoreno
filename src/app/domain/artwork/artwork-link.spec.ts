@@ -1,4 +1,4 @@
-import { artworkTokenIdFrom } from './artwork-link';
+import { artworkTokenIdFrom, externalizeLinks, isExternalLink } from './artwork-link';
 
 describe('recognising a link to one of the artist"s own paintings', () => {
   it('reads the token id out of the address the essays actually use', () => {
@@ -48,5 +48,44 @@ describe('recognising a link to one of the artist"s own paintings', () => {
     expect(artworkTokenIdFrom('javascript:alert(1)')).toBeNull();
     expect(artworkTokenIdFrom('')).toBeNull();
     expect(artworkTokenIdFrom('not a url')).toBeNull();
+  });
+});
+
+describe('telling a link that leaves the site from one that does not', () => {
+  it('calls another host external', () => {
+    expect(isExternalLink('https://en.wikipedia.org/wiki/Blue')).toBe(true);
+    expect(isExternalLink('http://galeriazunino.com/')).toBe(true);
+  });
+
+  it('does not call our own pages external, however they are spelled', () => {
+    expect(isExternalLink('/about')).toBe(false);
+    expect(isExternalLink('#fn-1')).toBe(false);
+    expect(isExternalLink('https://juanmamoreno.com/artwork/134')).toBe(false);
+    expect(isExternalLink('https://www.juanmamoreno.com/es/about')).toBe(false);
+  });
+
+  it('leaves mailto and the like to the browser', () => {
+    expect(isExternalLink('mailto:someone@example.com')).toBe(false);
+    expect(isExternalLink('')).toBe(false);
+    expect(isExternalLink('not a url')).toBe(false);
+  });
+});
+
+describe('opening essay citations that leave the site in a new tab', () => {
+  it('adds target and rel to an external link, and leaves our own alone', () => {
+    const html =
+      '<p>Compare <a href="https://www.juanmamoreno.com/artwork/134">the other one</a> ' +
+      'and <a href="https://en.wikipedia.org/wiki/Blue">blue</a>.</p>';
+    const out = externalizeLinks(html);
+
+    expect(out).toContain(
+      '<a href="https://en.wikipedia.org/wiki/Blue" target="_blank" rel="noopener noreferrer">'
+    );
+    expect(out).toContain('<a href="https://www.juanmamoreno.com/artwork/134">');
+  });
+
+  it('does not double up when a target is already set', () => {
+    const html = `<a href='https://x.test/' target='_blank'>x</a>`;
+    expect(externalizeLinks(html)).toBe(html);
   });
 });

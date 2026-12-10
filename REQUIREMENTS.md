@@ -1624,12 +1624,27 @@ address. Resting the pointer on one of those links shows that painting beside
 the pointer, with its title, staying on screen and clear of the pointer itself,
 and going away when the pointer leaves. Links to anywhere else do nothing.
 
-Only the thumbnail is ever loaded, and only once the pointer has reached the
-link: the artwork itself is already in the session, so nothing else is fetched,
-and the full painting is what following the link is for.
-*Proven by:* `artwork-link.spec.ts` (10 tests, including that a host merely
-containing our name is not ours), `artwork-critic.component.spec.ts`
-("previewing a painting the essay cites", 3 tests)
+The web-sized copy is loaded, and only once the pointer has reached the link:
+the artwork is already in the session, so the ~1000px copy (under a hundred
+kilobytes) is all that is fetched — the on-chain thumbnail alone looked like big
+pixels at the preview's size, and the multi-megabyte original is what following
+the link is for, never a hover.
+*Proven by:* `artwork-link.spec.ts` (`isExternalLink`/`externalizeLinks` tests
+included), `artwork-critic.component.spec.ts`
+("previewing a painting the essay cites", 4 tests, including that the preview
+uses the web copy and that a citation leaving the site opens in a new tab)
+
+### R279 — A link in an essay that leaves the site opens in a new tab · met
+The essays are handed over as markup and cite outside sources — museums,
+Wikipedia, galleries. A link to another host opens in a new tab (`target="_blank"`,
+`rel="noopener noreferrer"`), so following a citation does not navigate the
+reader off the painting; a link to one of our own pages, however it is spelled,
+is left to navigate in place, which is also what keeps the hover preview and
+in-app navigation working on the cited paintings.
+*Proven by:* `artwork-link.spec.ts` ("opening essay citations that leave the
+site in a new tab", and the `isExternalLink` tests), and
+`artwork-critic.component.spec.ts` ("opens a citation that leaves the site in a
+new tab, but not a link to our own work")
 
 ### R35 — Where a painting has been found is grouped by site · met
 The list of pages a painting appears on is gathered by site: one row per site,

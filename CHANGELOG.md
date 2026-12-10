@@ -5,6 +5,12 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.116.0
+
+feat: a link in an essay that leaves the site now opens in a new tab (`target="_blank"`, `rel="noopener noreferrer"`), so following a citation to a museum or gallery no longer navigates the reader off the painting; links to our own pages still navigate in place.
+
+fix: the hover preview of a painting an essay cites now loads the ~1000px web copy instead of the tiny on-chain thumbnail, which looked like big pixels blown up to the preview's size — still never the multi-megabyte original.
+
 ## 2.115.2
 
 fix: internal links now render GitHub Pages' trailing-slash address (a custom `UrlSerializer`), the one it serves without a 301 and the one the canonical already names — so a crawler no longer follows every internal link into a redirect, which is why Search Console filed pages like `/es/artwork/74` under "Page with redirect".

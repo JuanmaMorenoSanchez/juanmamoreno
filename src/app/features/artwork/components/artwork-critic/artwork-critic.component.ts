@@ -10,7 +10,7 @@ import {
   untracked,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { artworkTokenIdFrom } from '@domain/artwork/artwork-link';
+import { artworkTokenIdFrom, externalizeLinks } from '@domain/artwork/artwork-link';
 import { ARTWORK_PORT } from '@domain/artwork/artwork.token';
 import { ArtCritic } from '@domain/artwork/critic.entity';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -85,9 +85,10 @@ export class ArtworkCriticComponent {
     }
 
     const nft = this.artworks().find((candidate) => candidate.tokenId === tokenId);
-    // Only the thumbnail. A preview that arrives after the reader has moved on
-    // is not a preview, and the full painting is what the link itself is for.
-    const src = nft ? this.artworkService.getNftOptimalUrl(nft.image) : '';
+    // The ~1000px web copy, not the tiny on-chain thumbnail that looked like big
+    // pixels at the preview's size — and never the multi-MB original, which the
+    // link itself is for once the reader opens it.
+    const src = nft ? this.artworkService.getNftPreviewUrl(nft.image) : '';
     if (!src) {
       this.hidePeek();
       return;
@@ -196,6 +197,14 @@ export class ArtworkCriticComponent {
     const language = this.language.contentLanguage();
     return translations.find((entry) => entry.lang === language) ?? translations[0] ?? null;
   });
+
+  /**
+   * The essay's markup with links that leave the site set to open in a new tab,
+   * so following a citation to a museum does not take the reader off the
+   * painting. Links to our own pages (including the cited artworks) are left as
+   * they are, so the hover preview and in-app navigation keep working.
+   */
+  protected readonly essayHtml = computed(() => externalizeLinks(this.translated()?.html ?? ''));
 
   constructor() {
     // Nothing written about one painting survives into the next.

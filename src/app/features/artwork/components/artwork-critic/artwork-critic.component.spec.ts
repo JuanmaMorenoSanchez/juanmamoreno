@@ -31,7 +31,11 @@ const CATALOGUE = [
   {
     tokenId: '134',
     name: 'Another painting',
-    image: { thumbnailUrl: 'https://cdn.test/thumb/134', originalUrl: 'https://cdn.test/full/134' },
+    image: {
+      thumbnailUrl: 'https://cdn.test/thumb/134',
+      cachedUrl: 'https://cdn.test/cached/134',
+      originalUrl: 'https://cdn.test/full/134',
+    },
   },
 ];
 
@@ -50,9 +54,10 @@ async function setup(options: {
       .mockReturnValue(of({ ...(options.critic ?? CRITIC), edited: options.edited ?? false })),
     editArtPieceCritic: vi.fn().mockReturnValue(of(asArtist(true))),
     getArtPiecesObservable: vi.fn().mockReturnValue(of(CATALOGUE)),
-    // Thumbnail first: the preview must never reach for the full painting.
-    getNftOptimalUrl: (image: { thumbnailUrl?: string; originalUrl?: string }) =>
-      image?.thumbnailUrl ?? image?.originalUrl ?? '',
+    // The web copy first, then the thumbnail — never the full painting, which
+    // is what the link itself is for.
+    getNftPreviewUrl: (image: { cachedUrl?: string; thumbnailUrl?: string }) =>
+      image?.cachedUrl ?? image?.thumbnailUrl ?? '',
   };
 
   const auth = {
@@ -310,7 +315,8 @@ describe('ArtworkCriticComponent — previewing a painting the essay cites', () 
 
     const peek = fixture.nativeElement.querySelector('.artwork-peek');
     expect(peek).toBeTruthy();
-    expect(peek.querySelector('img').getAttribute('src')).toBe('https://cdn.test/thumb/134');
+    // The web copy, not the tiny on-chain thumbnail, and not the full original.
+    expect(peek.querySelector('img').getAttribute('src')).toBe('https://cdn.test/cached/134');
     expect(peek.textContent).toContain('Another painting');
   });
 
@@ -333,6 +339,16 @@ describe('ArtworkCriticComponent — previewing a painting the essay cites', () 
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.artwork-peek')).toBeNull();
+  });
+
+  it('opens a citation that leaves the site in a new tab, but not a link to our own work', async () => {
+    const { fixture } = await setup({ signedIn: false, critic: withOwnLink });
+
+    const away = fixture.nativeElement.querySelector('a[href*="wikipedia"]');
+    const own = fixture.nativeElement.querySelector('a[href*="artwork/134"]');
+    expect(away.getAttribute('target')).toBe('_blank');
+    expect(away.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(own.getAttribute('target')).toBeNull();
   });
 });
 

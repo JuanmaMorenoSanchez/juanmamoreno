@@ -40,3 +40,37 @@ function pathOfOwnLink(href: string): string | null {
     return null;
   }
 }
+
+/**
+ * Whether a link leaves the site, so it should open in a new tab. Our own
+ * pages — relative, or absolute on one of our hosts — are not external, and
+ * neither are mailto:/tel: links, which are left to the browser. Anything else
+ * on another http(s) host is.
+ */
+export function isExternalLink(href: string): boolean {
+  if (!href || href.startsWith('/') || href.startsWith('#')) return false;
+  try {
+    const url = new URL(href);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+    return !OWN_HOSTS.includes(url.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Rewrites essay html so links that leave the site open in a new tab. The essay
+ * is handed over whole as markup (innerHTML), so there are no elements to bind
+ * to — the anchors are rewritten in the string. Our own links, and any already
+ * given a target, are left as they are.
+ */
+export function externalizeLinks(html: string): string {
+  return html.replace(/<a\b[^>]*>/gi, (tag) => {
+    if (/\btarget\s*=/i.test(tag)) return tag;
+    const href = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag);
+    const value = href?.[1] ?? href?.[2] ?? '';
+    return isExternalLink(value)
+      ? tag.replace(/>$/, ' target="_blank" rel="noopener noreferrer">')
+      : tag;
+  });
+}
