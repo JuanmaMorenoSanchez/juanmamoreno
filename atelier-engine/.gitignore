@@ -11,5 +11,10 @@ __pycache__/
 references/
 llama/
 
+# LoRA training sets (his paintings, captioned) and the LoRAs they produce.
+# Same reasoning as references/ and models/: downloaded from the public
+# catalogue or gigabytes of weights, his to keep, not git's.
+training/
+
 # What he wants the work to lean towards. His, not the repository's.
 local/
