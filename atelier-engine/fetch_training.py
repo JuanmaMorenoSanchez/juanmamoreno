@@ -1,5 +1,6 @@
 """
-His own paintings, as a LoRA training set for Z-Image.
+His own paintings, as a LoRA training set (trained in the cloud on Qwen-Image —
+see TRAINING.md; the captioned set is the same whatever trains on it).
 
 **Why this exists, and how it differs from `fetch_references.py`.** The references
 file downloads eight paintings per style to *show* an edit model his hand at

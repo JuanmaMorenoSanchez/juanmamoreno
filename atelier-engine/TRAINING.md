@@ -1,24 +1,26 @@
 # Training the style LoRAs
 
-Two LoRAs, one for the oil hand and one for the watercolour, on **Z-Image** —
-the step [`engine/style.py`](engine/style.py) names as "the next step." They are
-trained on this 8 GB card and run on it; nothing here reaches a paid API, and
-Z-Image is Apache-2.0, so there is no licence to re-read before a painting is
-sold beside the output.
+Two LoRAs, one for the oil hand and one for the watercolour, trained **in the
+cloud on a rented A100** and run **locally on the engine's own
+Qwen-Image-Edit-2509** — the model already resident. Nothing here reaches a paid
+API; the one paid thing is the rented GPU, asked for each time and torn down the
+moment the files exist.
 
-Qwen-Image-Edit stays the editor. These LoRAs are a **second, smaller model**
-(Z-Image, 6B) for generating and restyling in his own hand — a 20B Qwen LoRA
-wants 24 GB to train and this card has 8, which is the whole reason for the
-switch.
+## Why cloud, and why Qwen (not Z-Image)
 
-## The one thing to get right first
+Z-Image was the *local* workaround: a 20B Qwen LoRA won't train in this card's
+8 GB, Z-Image's 6B will. Renting a 40 GB A100 removes that wall, so the LoRAs
+can be trained on the Qwen family the engine **already runs** — no second model,
+no de-distill, no img2img/ControlNet restyle workaround.
 
-**Train on Z-Image _base_, not Turbo.** Turbo is distilled and cannot be
-fine-tuned. ai-toolkit trains on base with a "de-distill" adapter loaded during
-training and removed at inference, so the finished LoRA still runs on **Turbo**
-at its fast 8-step speed. So: base to train, Turbo to run.
+**Train on Qwen-Image (the text-to-image base), run on Qwen-Image-Edit-2509.**
+An edit model learns from input→output pairs; a *style* LoRA learns from loose
+captioned images, which is a text-to-image job. Qwen-Image-Edit-2509 is built on
+Qwen-Image and shares its DiT, so a LoRA trained on the base loads on the edit
+model. Confirmed on first load (step 4) — if it ever refused, musubi-tuner also
+trains Qwen-Image-Edit-2509 directly.
 
-## 1 · Build the datasets  *(done by script)*
+## 1 · Build the datasets  *(done by script, local)*
 
 ```
 python fetch_training.py
@@ -27,74 +29,101 @@ python fetch_training.py
 Pulls every oil and every watercolour from the public catalogue into
 `training/oil/` and `training/watercolour/`, resized to 1024, each image beside
 a `.txt` caption holding its trigger token and the painting's name. Triggers:
-**`jmsoil`** and **`jmswc`** — the words you put in a prompt to ask for the hand.
+**`jmsoil`** and **`jmswc`**. ~62 watercolours; oils as many as the catalogue
+has. 30+ per style is plenty for a style LoRA.
 
-- ~62 watercolours exist; oils as many as the catalogue has. 30+ per style is
-  plenty for a style LoRA.
-- Want richer captions? Let ai-toolkit's Florence-2 auto-caption the folder, then
-  keep the trigger word at the front of each line. Optional.
+Then push the two folders to the VM in step 3 (they're a few hundred MB).
 
-## 2 · Install ai-toolkit  *(yours to run)*
+## 2 · Rent the GPU  *(the spend step — asked for each time)*
 
-ai-toolkit (Ostris) is a standalone tool, like ComfyUI — it lives **outside**
-both repos in its own venv and is **not** added to the engine's `requirements.txt`.
-It pulls `diffusers` from source for Z-Image support; that stays in its venv, not
-the engine's.
+Needs the A100 quota from the README's step 1 granted first. Spot A100, deleted
+on preemption, driver auto-installed, 200 GB disk (Qwen-Image weights are large):
 
 ```
-git clone https://github.com/ostris/ai-toolkit
-cd ai-toolkit && python -m venv venv && venv\Scripts\pip install -r requirements.txt
+gcloud compute instances create jm-lora \
+  --project=juanmamoreno --zone=us-central1-a \
+  --machine-type=a2-highgpu-1g \
+  --provisioning-model=SPOT --instance-termination-action=DELETE \
+  --image-family=common-cu124-debian-11 \
+  --image-project=deeplearning-platform-release \
+  --boot-disk-size=200GB --boot-disk-type=pd-balanced \
+  --metadata=install-nvidia-driver=True
 ```
 
-It has a UI with a **Z-Image template** and per-GPU presets (8 / 12 / 24 GB).
-Start from the 8 GB preset — don't hand-write the YAML, the exact keys move with
-the version. Set the values below into it.
+~$1.1–1.7/hr on spot. `gcloud compute ssh jm-lora --zone=us-central1-a` to get on.
+Copy the datasets up: `gcloud compute scp --recurse training jm-lora:~/ --zone=us-central1-a`.
 
-## 3 · The values, for an 8 GB card
+## 3 · Train  *(on the VM, twice — oil then watercolour)*
 
-Run it **twice**, once per style — same settings, different dataset, trigger and
-output name.
+[musubi-tuner](https://github.com/kohya-ss/musubi-tuner) is the reference trainer
+for the Qwen-Image family. Clone it, install its requirements, and follow its
+**Qwen-Image LoRA** doc to fetch the base DiT, VAE and Qwen2.5-VL text encoder
+(exact filenames move with the version — take them from the doc, don't hand-copy
+from here).
 
-| setting | value | why |
-|---|---|---|
-| base model | **Z-Image base** (`Tongyi-MAI/Z-Image`) | Turbo can't be trained |
-| de-distill adapter | **on** | lets the LoRA run on Turbo afterwards |
-| dataset path | `…/atelier-engine/training/oil` (then `/watercolour`) | from step 1 |
-| trigger word | `jmsoil` (then `jmswc`) | matches the captions |
-| resolution | 1024, bucketing on | the set is already 1024 |
-| network rank | 32 linear / 16 conv | known-good for Z-Image style |
-| learning rate | 1e-4, FlowMatch | — |
-| steps | ~3000 | style converges well before a face would |
-| **quantize** | **fp8 scaled (or uint4) + low-VRAM / layer offload on** | the whole point — what makes 8 GB fit |
-| sampling (previews) | 8 steps, guidance 0 | Turbo's regime |
-| sample prompts | `jmsoil, a seated woman by a window` etc. | so you can watch the hand appear |
+Dataset config (`oil.toml`, then a `watercolour.toml` with the other path):
 
-Expect **hours per LoRA** on this card (a 24 GB 3090 does it in ~1.5 h; fp8 on
-8 GB is slower). Run one overnight. It writes a `.safetensors` LoRA of tens of MB.
+```toml
+[general]
+resolution = [1024, 1024]
+caption_extension = ".txt"
+[[datasets]]
+image_directory = "/home/USER/training/oil"
+num_repeats = 1
+```
 
-## 4 · Check it
+Train (the shape; let musubi's Qwen-Image example supply the exact weight flags):
 
-In ai-toolkit (or ComfyUI) load **Z-Image Turbo + your new LoRA** and prompt with
-the trigger: `jmsoil, a still life of lemons on a dark table`. If it reads as his
-hand, the LoRA is good. If it's "close but not his," more/cleaner images and more
-steps before anything else.
+```
+python qwen_image_train_network.py \
+  --dataset_config oil.toml \
+  --output_dir ~/out --output_name jmsoil \
+  --network_module networks.lora_qwen_image \
+  --network_dim 32 --network_alpha 16 \
+  --learning_rate 1e-4 --optimizer_type adamw8bit \
+  --max_train_steps 3000 --mixed_precision bf16 \
+  --cache_text_encoder_outputs --cache_latents \
+  --sdpa --gradient_checkpointing
+```
 
-## 5 · Then tell me
+A 40 GB A100 fits this with no block swap. **~1–1.5 h per LoRA**, so both plus
+setup and the weight download is an afternoon. Each writes a `.safetensors` of
+tens of MB.
 
-Once both `.safetensors` exist, I wire Z-Image into the engine:
+- Rank 32/16 is a known-good style setting. If the hand is faint, more steps or
+  a higher rank before anything else; if it overfits onto one subject, fewer.
 
-1. **Generate first** — a node that makes new work from a prompt in the chosen
-   hand (Turbo + LoRA), one model resident at a time like the rest.
-2. **Restyle after** — repaint an existing painting via img2img or a ControlNet
-   (canny/depth to hold the composition) + the LoRA, since Z-Image has no edit
-   model yet.
+## 4 · Download and check
 
-Put the finished LoRAs somewhere under `training/` (it's gitignored) and say
-where.
+Pull both files off the VM, then load **Qwen-Image-Edit-2509 + the LoRA** and
+prompt with the trigger (`jmsoil, a still life of lemons on a dark table`). If it
+reads as his hand, good. This is also where the base→edit compatibility is
+confirmed.
+
+```
+gcloud compute scp "jm-lora:~/out/*.safetensors" ./ --zone=us-central1-a
+```
+
+## 5 · Tear down  *(what actually stops the bill)*
+
+```
+gcloud compute instances delete jm-lora --project=juanmamoreno --zone=us-central1-a
+```
+
+A deleted VM costs nothing — this is the step that matters, not the quota.
+Zeroing the A100 quota afterward is optional belt-and-suspenders (a separate,
+non-instant request to Google); the delete is the one that stops billing.
+
+## 6 · Then tell me
+
+Put the two `.safetensors` under `training/` (gitignored) and say where. I load
+them onto the engine's existing Qwen pipeline — one node to **generate** in the
+chosen hand, and the **restyle** path uses them natively, since Qwen-Image-Edit
+is already an edit model. No new model to install.
 
 ---
 
-Sources: [Z-Image (Tongyi-MAI)](https://github.com/Tongyi-MAI/Z-Image) ·
-[ai-toolkit](https://github.com/ostris/ai-toolkit) ·
-[Z-Image LoRA training guide](https://localaimaster.com/blog/ai-toolkit-lora-training-guide) ·
-[diffusers ZImagePipeline](https://github.com/huggingface/diffusers)
+Sources: [musubi-tuner](https://github.com/kohya-ss/musubi-tuner) ·
+[Qwen-Image-Edit-2509](https://huggingface.co/Qwen/Qwen-Image-Edit-2509) ·
+[GCP A100 (a2) machine types](https://cloud.google.com/compute/docs/gpus#a100-gpus) ·
+[GCP GPU quotas](https://console.cloud.google.com/iam-admin/quotas)
