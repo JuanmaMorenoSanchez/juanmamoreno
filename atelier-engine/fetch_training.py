@@ -57,14 +57,16 @@ STYLES = {
 ALL = 500
 
 
-def caption(trigger: str, name: str) -> str:
-    """The text file beside an image: the trigger, then the painting's name.
+def caption(trigger: str) -> str:
+    """The text file beside an image: the trigger, and nothing else.
 
-    The name is content, not style — the style is what the trigger is being
-    taught to mean, so it must not also be spelled out in words or the token
-    learns nothing of its own.
+    A style LoRA learns the trigger to *mean* the hand. The first run also wrote
+    the painting's title, which is neither style nor a description of the
+    content — just noise tokens that spend capacity. Trigger-only concentrates
+    everything the set has in common, which is the hand, onto the one token; the
+    base model supplies the content from the prompt at generation.
     """
-    return f"{trigger}, {name.strip().lower()}"
+    return trigger
 
 
 def _retry(fn, tries: int = 3, backoff: float = 2.0):
@@ -114,7 +116,7 @@ def fetch(style: str, medium: str, trigger: str, limit: int) -> int:
 
             stem = f"{painting['id']}-{named(painting['name'])}"
             image.save(into / f"{stem}.jpg", quality=92)
-            (into / f"{stem}.txt").write_text(caption(trigger, painting["name"]), encoding="utf-8")
+            (into / f"{stem}.txt").write_text(caption(trigger), encoding="utf-8")
             kept += 1
             print(f"  {stem}.jpg {image.width}x{image.height}", flush=True)
         except Exception as error:
@@ -125,8 +127,8 @@ def fetch(style: str, medium: str, trigger: str, limit: int) -> int:
 
 def _check() -> None:
     """Offline: the one piece of logic worth pinning, the caption shape."""
-    assert caption("jmsoil", "The Red Room") == "jmsoil, the red room"
-    assert caption("jmswc", "  Study  ") == "jmswc, study"
+    assert caption("jmsoil") == "jmsoil"
+    assert caption("jmswc") == "jmswc"
 
     calls = []
 

@@ -114,6 +114,12 @@ def _remembering(encode: Callable[..., Any]) -> Callable[..., Any]:
     held: dict[tuple[Any, ...], Any] = {}
 
     def encoding(prompt=None, image=None, **rest):  # noqa: ANN001 - diffusers' shape
+        # `image` is only forwarded when there is one: the edit pipeline's
+        # encoder takes it, the text-to-image base's (make.py) does not, and
+        # passing `image=None` to the base raises "unexpected keyword 'image'".
+        passing = {"prompt": prompt, **rest}
+        if image is not None:
+            passing["image"] = image
         shown = image if isinstance(image, list) else [image] if image is not None else []
         try:
             seen = tuple(
@@ -121,13 +127,13 @@ def _remembering(encode: Callable[..., Any]) -> Callable[..., Any]:
             )
         except AttributeError:
             # Not pictures we can fingerprint. Encode it and remember nothing.
-            return encode(prompt=prompt, image=image, **rest)
+            return encode(**passing)
 
         key = (prompt if isinstance(prompt, str) else tuple(prompt or ()), seen)
         if key not in held:
             if len(held) >= 4:
                 held.clear()
-            held[key] = encode(prompt=prompt, image=image, **rest)
+            held[key] = encode(**passing)
         embeds, mask = held[key]
         # Handed out as copies: what the pipeline does with them afterwards is
         # its own business, and the point of keeping them is that they stay as
@@ -140,16 +146,25 @@ def _remembering(encode: Callable[..., Any]) -> Callable[..., Any]:
 
 
 @lru_cache(maxsize=1)
-def _pipeline():
-    """Built once and kept. Setting it up costs about twenty seconds."""
+def _pipeline(lora: str | None = None, scale: float = 1.0):
+    """Built once and kept. Setting it up costs about twenty seconds.
+
+    `lora` is a path to a style LoRA (the trained hands, `make.py`). It is loaded
+    **before** the offloading below so its adapter layers sit inside each
+    transformer block and ride the same onload/offload and the `_resident`
+    pinning — loaded afterwards they would stay wherever peft put them while
+    their block moved, which is the device-mismatch this pipeline is built to
+    avoid. `scale` is the LoRA strength: 1.0 is as trained, higher pushes the
+    hand harder when the edit model's own look is winning. `maxsize=1` means a
+    change of LoRA or strength (or back to none, for an edit) rebuilds, which is
+    wanted: only one hand belongs on the card at a time.
+    """
     import torch
     from diffusers import (
         GGUFQuantizationConfig,
         QwenImageEditPlusPipeline,
         QwenImageTransformer2DModel,
     )
-    from diffusers.hooks import apply_group_offloading
-    from diffusers.hooks.layerwise_casting import apply_layerwise_casting
 
     if not GGUF.exists():
         raise FileNotFoundError(f"Qwen-Image-Edit is not downloaded. Expected {GGUF}")
@@ -164,6 +179,28 @@ def _pipeline():
     pipeline = QwenImageEditPlusPipeline.from_pretrained(
         REPO, transformer=transformer, torch_dtype=torch.bfloat16, cache_dir=MODELS
     )
+
+    if lora:
+        pipeline.load_lora_weights(lora, adapter_name="hand")
+        pipeline.set_adapters("hand", scale)
+
+    _offload(pipeline)
+    return pipeline
+
+
+def _offload(pipeline) -> None:  # noqa: ANN001 - diffusers' shape
+    """Stream a Qwen-Image pipeline that is larger than the card.
+
+    Extracted so the generate path (`make.py`, on the text-to-image base) streams
+    exactly as the edit path does — same text-encoder spill, same block-level
+    transformer offload, same `_resident` pinning, same resident vae, same
+    `_remembering` encode cache. The components are the same types in both
+    pipelines, so the one rig fits both. Everything here is explained at length
+    below because every line of it cost a measurement; see `PERFORMANCE.md`.
+    """
+    import torch
+    from diffusers.hooks import apply_group_offloading
+    from diffusers.hooks.layerwise_casting import apply_layerwise_casting
 
     onload, offload = torch.device("cuda"), torch.device("cpu")
 
@@ -297,8 +334,6 @@ def _pipeline():
         pipeline.vae.to(onload)
 
     pipeline.encode_prompt = _remembering(pipeline.encode_prompt)
-
-    return pipeline
 
 
 def _soft(mask: np.ndarray, size: tuple[int, int]) -> Image.Image:
@@ -491,6 +526,8 @@ def edit(
     size: tuple[int, int] | None = None,
     reuse: float = 0.0,
     seed: int = 7,
+    lora: str | None = None,
+    scale: float = 1.0,
     watching: Callable[[int, int], None] | None = None,
     stopped: Callable[[], bool] | None = None,
     saying: Callable[[str | None], None] | None = None,
@@ -515,7 +552,7 @@ def edit(
     """
     import torch
 
-    pipeline = _pipeline()
+    pipeline = _pipeline(lora, scale)
     _reusing(pipeline.transformer, reuse)
 
     def each_step(pipe, index: int, timestep, kwargs):  # noqa: ANN001 - diffusers' shape

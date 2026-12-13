@@ -37,21 +37,22 @@ Then push the two folders to the VM in step 3 (they're a few hundred MB).
 ## 2 · Rent the GPU  *(the spend step — asked for each time)*
 
 Needs the A100 quota from the README's step 1 granted first. Spot A100, deleted
-on preemption, driver auto-installed, 200 GB disk (Qwen-Image weights are large):
+on preemption, 200 GB disk (Qwen-Image weights are large). The `cu129` image has
+the 580 driver and CUDA pre-installed, so no driver metadata is needed:
 
 ```
 gcloud compute instances create jm-lora \
   --project=juanmamoreno --zone=us-central1-a \
   --machine-type=a2-highgpu-1g \
   --provisioning-model=SPOT --instance-termination-action=DELETE \
-  --image-family=common-cu124-debian-11 \
+  --image-family=common-cu129-ubuntu-2204-nvidia-580 \
   --image-project=deeplearning-platform-release \
-  --boot-disk-size=200GB --boot-disk-type=pd-balanced \
-  --metadata=install-nvidia-driver=True
+  --boot-disk-size=200GB --boot-disk-type=pd-balanced
 ```
 
 ~$1.1–1.7/hr on spot. `gcloud compute ssh jm-lora --zone=us-central1-a` to get on.
-Copy the datasets up: `gcloud compute scp --recurse training jm-lora:~/ --zone=us-central1-a`.
+Copy the datasets up — the remote user is `User`, and pscp won't expand `~`, so
+spell the path out: `gcloud compute scp --recurse training jm-lora:/home/User/ --zone=us-central1-a`.
 
 ## 3 · Train  *(on the VM, twice — oil then watercolour)*
 
@@ -59,7 +60,11 @@ Copy the datasets up: `gcloud compute scp --recurse training jm-lora:~/ --zone=u
 for the Qwen-Image family. Clone it, install its requirements, and follow its
 **Qwen-Image LoRA** doc to fetch the base DiT, VAE and Qwen2.5-VL text encoder
 (exact filenames move with the version — take them from the doc, don't hand-copy
-from here).
+from here). All three weights are in the public `Comfy-Org/Qwen-Image_ComfyUI`
+repo — the VAE too, despite its name hinting at an Edit repo that 404s.
+
+The image ships no venv/pip, so before the venv: `sudo apt-get install -y
+python3-venv python3-pip`.
 
 Dataset config (`oil.toml`, then a `watercolour.toml` with the other path):
 
