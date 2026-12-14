@@ -23,7 +23,6 @@ import { SoldToggleComponent } from './components/sold-toggle/sold-toggle.compon
 import { AvailabilityService } from '@shared/services/availability.service';
 import { Nft, NftFilters } from '@domain/artwork/artwork.entity';
 import { ARTWORK_PORT } from '@domain/artwork/artwork.token';
-import { metaDescription } from '@domain/seo/meta-description';
 import { Descriptions } from '@domain/artwork/descriptions.entity';
 import { ArtPiecesListComponent } from '@features/artworks/art-pieces-list.component';
 import { BackButtonComponent } from '@shared/components/back-button/back-button.component';
@@ -169,6 +168,30 @@ export class ArtPieceComponent {
   readonly description = computed(() => {
     const descriptions = this.descriptions();
     return this.shortDescription(descriptions, this.language.contentLanguage());
+  });
+
+  /**
+   * The literal things in the painting, for search: "a deer, a swimming pool".
+   *
+   * Written by the vision model at mint and kept beside the description. Empty
+   * for anything described before this existed, or that the model found nothing
+   * nameable in.
+   */
+  readonly subjects = computed(() => {
+    const descriptions = this.descriptions();
+    return this.subjectsOf(descriptions, this.language.contentLanguage());
+  });
+
+  /**
+   * What the image announces to a screen reader, and offers search as its words.
+   *
+   * The literal subjects when there are any — a reader who cannot see the canvas
+   * is better served by "a deer, a swimming pool, a girl" than by the exhibition
+   * prose — and the written description otherwise, which is what it always was.
+   */
+  readonly altText = computed(() => {
+    const subjects = this.subjects();
+    return subjects.length ? subjects.join(', ') : this.description();
   });
 
   /**
@@ -478,10 +501,13 @@ export class ArtPieceComponent {
       if (!nft?.name) return;
       const description = this.seoDescription(nft);
       const image = nft.image?.cachedUrl || nft.image?.thumbnailUrl;
-      // The tag gets what a search result has room for; the structured data
-      // below gets the whole thing, where there is no such limit and where a
-      // machine reading about the painting benefits from all of it.
-      this.seo.setPageTitle(nft.name, metaDescription(description), image, 'article');
+      // The snippet under the title in a search result is the painting's own
+      // facts — title, medium, size, year — rather than the opening of its
+      // prose: a line that is the same shape for every work and says what the
+      // thing is. The written description stays the `alt` words and the
+      // structured data below, where the whole of it belongs and a machine
+      // reading about the painting benefits from all of it.
+      this.seo.setPageTitle(nft.name, this.metaSheet(nft), image, 'article');
       // Several photographs of one painting mean several token ids opening the
       // same page. Whichever is asked for, the painting's own page is named as
       // the original, so search has one address for one work rather than up to
@@ -507,6 +533,9 @@ export class ArtPieceComponent {
         sold: this.sold(),
         // Its certificate carries the same number.
         tokenId: nft.tokenId,
+        // The literal things in it, so a machine reading the page can match a
+        // search for what is in the painting and not only for its title.
+        keywords: this.subjects(),
       });
     });
   }
@@ -522,6 +551,25 @@ export class ArtPieceComponent {
     return details ? `${nft.name} — ${details}. ${by}` : `${nft.name}. ${by}`;
   }
 
+  /**
+   * The painting's own facts as one line, for the meta/og/twitter description.
+   *
+   * Title, medium, size, year — the technical sheet, which is the same shape
+   * for every work and says what the thing is, rather than the opening of its
+   * prose cut off at whatever a search result had room for.
+   */
+  private metaSheet(nft: Nft): string {
+    const year = this.getTraitValue(nft, VALIDTRAITS.YEAR);
+    const medium = this.translateService.instant(this.getTraitValue(nft, VALIDTRAITS.MEDIUM));
+    const width = this.getTraitValue(nft, VALIDTRAITS.WIDTH);
+    const height = this.getTraitValue(nft, VALIDTRAITS.HEIGHT);
+    const unit = this.getTraitValue(nft, VALIDTRAITS.UNIT);
+    const size = width && height ? `${width} × ${height}${unit ? ` ${unit}` : ''}` : '';
+    const details = [medium, size, year].filter(Boolean).join(', ');
+    const by = this.translateService.instant('seo.artworkBy');
+    return details ? `${nft.name} — ${details}. ${by}` : `${nft.name}. ${by}`;
+  }
+
   private getTraitValue(nft: Nft, trait: VALIDTRAITS): string {
     return this.artworkService.getTraitValue(nft, trait);
   }
@@ -529,6 +577,11 @@ export class ArtPieceComponent {
   private shortDescription(descriptions: Descriptions | null, language: string): string {
     const match = descriptions?.translated.find((entry) => entry.lang === language);
     return match?.shortDesc || NO_DESCRIPTION;
+  }
+
+  private subjectsOf(descriptions: Descriptions | null, language: string): string[] {
+    const match = descriptions?.translated.find((entry) => entry.lang === language);
+    return match?.subjects ?? [];
   }
 
   // Advances to the next artwork in the year sequence; at the last piece of a

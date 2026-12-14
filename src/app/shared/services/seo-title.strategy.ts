@@ -43,6 +43,8 @@ export interface ArtworkStructuredData {
   sold: boolean;
   /** Its certificate, which is the token of the same number. */
   tokenId: string;
+  /** The literal things in the painting, for search. May be empty. */
+  keywords?: string[];
 }
 
 /**
@@ -209,7 +211,7 @@ export class SeoTitleStrategy extends TitleStrategy {
    * all. Putting a number here would undo that.
    */
   setArtworkStructuredData(artwork: ArtworkStructuredData): void {
-    const { name, url, image, description, year, medium, width, height, unit, sold, tokenId } =
+    const { name, url, image, description, year, medium, width, height, unit, sold, tokenId, keywords } =
       artwork;
     const distance = (value: string) =>
       value && unit ? { '@type': 'Distance', name: `${value} ${unit}` } : undefined;
@@ -223,6 +225,10 @@ export class SeoTitleStrategy extends TitleStrategy {
       url,
       image,
       description: description || undefined,
+      // The literal things in the painting, as schema.org keywords — a
+      // comma-separated string, which is the form it most widely reads as.
+      // Dropped when there are none rather than written empty.
+      keywords: keywords?.length ? keywords.join(', ') : undefined,
       artform: 'Painting',
       artMedium: medium || undefined,
       dateCreated: year || undefined,

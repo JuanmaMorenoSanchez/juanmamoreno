@@ -1523,15 +1523,61 @@ spread across the days the writing actually happened.
 *Proven by:* the built sitemap, whose lastmod values span eight distinct dates
 where they were previously one
 
-### R40 — A search result shows a whole sentence · met
-The description tag ends where a sentence ends, within the hundred and
-fifty-five characters a result has room for, rather than being cut mid-word by
-the search engine. Where no sentence ends early enough it stops at a word and
-says it was cut. The full written description still goes to the structured data,
-which has no such limit and where a machine reading about the painting benefits
-from all of it.
-*Proven by:* `meta-description.spec.ts` (9 tests), and the built pages, whose
-descriptions run 95 to 142 characters where they ran 408 to 539
+### R44 — A painting's subjects are written at mint, on his machine · met
+The literal things in a painting — *a deer, a swimming pool* — are listed by the
+same kind of local vision model that writes its description, from the same
+frontal view, on his own machine rather than by a billed call. The backend owns
+the instruction, served at `GET /descriptions/:tokenId/subjects-brief` — the two
+prompts, the painting's frontal view and whatever description is already stored —
+so the two languages have one home and the writer cannot drift from it, the same
+arrangement the essay brief has. The stored description is read there, never
+generated, so a pass over the whole catalogue cannot bill a Gemini call per
+painting that has none yet. The catalogue page's **Write missing subjects** runs
+the model over the frontal view and posts the result back beside the description,
+where it is cleaned of the bullets, numbers and duplicates a model leaves around
+a list and capped at eight. The browser does it because the model is on his
+machine and the store is Cloud Run's, and only the page reaches both — the same
+reason the essay is written there. The route that stores them is behind his own
+account, because they become the `alt` of a public page.
+
+**One button catches up the catalogue and keeps up with it.** It writes the
+subjects of every painting shown that has none, skipping those already done; run
+over the whole catalogue once it backfills the paintings minted before this, and
+run again after a mint — a number searched first narrows it to that one painting —
+it writes only the new one. Free, because the model is local. A painting with no
+description yet is left for its page to write one first, and reported, not guessed
+at.
+*Proven by:* `subjects-backfill.component.spec.ts` (both stored languages written,
+a painting whose subjects are already there skipped with no model call, a language
+that had subjects kept while only the empty one is filled, a painting with no
+description left alone, and a failure recorded while the run carries on) and
+`descriptions.controller.spec.ts` in the backend (the subjects kept beside the
+description, cleaned of a model's bullets and numbers and capped, an entry without
+them left the shape it was, and the per-painting brief handed to the service)
+*Checked by:* the backfill run over the catalogue, and #153 reading *a deer, a
+swimming pool* in its alt text and keywords afterward
+
+### R40 — A painting's snippet is its facts, and what is in it is searchable · met
+The meta / Open Graph / Twitter description of an artwork page is its technical
+sheet — *title — medium, size, year. Painting by Juanma Moreno Sánchez* — rather
+than the opening of its prose cut off at whatever a search result had room for.
+It is the same shape for every work and says what the thing is; the written
+description was a snippet that got truncated mid-thought by somebody else's rule,
+and it belongs where it is read whole: the page, and the structured data.
+
+**What is in the painting is written where search can read it.** The literal
+subjects — *a deer, a swimming pool, a girl* — are the image's `alt` (so a
+screen reader names the canvas rather than reciting an exhibition label, and so
+the page can be found by what is in it), and the artwork's schema.org
+`keywords`. They are written by the vision model on his machine beside the
+description (see [R44](#r44)) and are absent only for paintings described before
+this existed; where there are none the `alt` falls back to the written
+description, as it always was.
+*Proven by:* `art-piece.component.spec.ts` (the meta description built from the
+traits, the subjects used as the alt and passed to the structured data as
+keywords, and the fall back to the description when a painting has none) and
+`seo-title.strategy.spec.ts` (the `keywords` written into the artwork's
+JSON-LD), with the generation and storage proved in the backend (see [R44](#r44))
 
 ### R41 — The paintings are findable as pictures · met
 The sitemap carries the image on each page and what it is called, so the

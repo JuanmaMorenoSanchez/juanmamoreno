@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { provideRouter } from '@angular/router';
 import { VALIDTRAITS, VIEW_TYPES } from '@domain/artwork/artwork.constants';
@@ -31,11 +32,11 @@ function makeNft(tokenId: string, name: string): Nft {
   };
 }
 
-const describedAs = (tokenId: string, text: string): Descriptions => ({
+const describedAs = (tokenId: string, text: string, subjects?: string[]): Descriptions => ({
   tokenId,
   translated: [
-    { lang: 'en', shortDesc: text },
-    { lang: 'es', shortDesc: text },
+    { lang: 'en', shortDesc: text, ...(subjects ? { subjects } : {}) },
+    { lang: 'es', shortDesc: text, ...(subjects ? { subjects } : {}) },
   ],
 });
 
@@ -114,8 +115,8 @@ function setup() {
   fixture.detectChanges();
 
   /** The backend answering about one painting, whenever the test chooses. */
-  const answerAbout = (tokenId: string, text: string) => {
-    channelFor(tokenId).next(describedAs(tokenId, text));
+  const answerAbout = (tokenId: string, text: string, subjects?: string[]) => {
+    channelFor(tokenId).next(describedAs(tokenId, text, subjects));
     fixture.detectChanges();
   };
 
@@ -597,5 +598,66 @@ describe('ArtPieceComponent — the paintings offered under the painting', () =>
     const showing = page(reading, [reading]);
 
     expect(showing.hasMoreArtworks()).toBe(false);
+  });
+});
+
+/**
+ * How search and a screen reader see a painting.
+ *
+ * The snippet is the painting's facts, not the opening of its prose; the alt
+ * words and the schema.org keywords are the literal things in it, so the page
+ * can be found by what is in it and a reader who cannot see it is told what is.
+ */
+describe('ArtPieceComponent — what search and a screen reader are told', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const structuredData = (): Record<string, unknown> => {
+    const script = document.querySelector('#artwork-structured-data');
+    return script ? (JSON.parse(script.textContent ?? '{}') as Record<string, unknown>) : {};
+  };
+
+  it('uses the literal subjects as the alt words when there are any', () => {
+    const { fixture, answerAbout } = setup();
+
+    answerAbout('5', 'A garden of quiet bewilderment.', ['a deer', 'a swimming pool']);
+
+    expect(fixture.componentInstance.altText()).toBe('a deer, a swimming pool');
+  });
+
+  it('falls back to the written description for the alt when there are no subjects', () => {
+    const { fixture, answerAbout } = setup();
+
+    answerAbout('5', 'A garden of quiet bewilderment.');
+
+    expect(fixture.componentInstance.altText()).toBe('A garden of quiet bewilderment.');
+  });
+
+  it('makes the meta description the technical sheet, not the prose', () => {
+    const { answerAbout } = setup();
+    const meta = TestBed.inject(Meta);
+
+    answerAbout('5', 'A garden of quiet bewilderment.', ['a deer']);
+
+    const description = meta.getTag("name='description'")?.content ?? '';
+    expect(description).toContain('Oil on canvas');
+    expect(description).toContain('80 × 100');
+    expect(description).toContain('2024');
+    expect(description).not.toContain('quiet bewilderment');
+  });
+
+  it('writes the subjects into the artwork structured data as keywords', () => {
+    const { answerAbout } = setup();
+
+    answerAbout('5', 'A garden of quiet bewilderment.', ['a deer', 'a swimming pool']);
+
+    expect(structuredData()['keywords']).toBe('a deer, a swimming pool');
+  });
+
+  it('leaves out the keywords when a painting has no subjects', () => {
+    const { answerAbout } = setup();
+
+    answerAbout('5', 'A garden of quiet bewilderment.');
+
+    expect(structuredData()).not.toHaveProperty('keywords');
   });
 });

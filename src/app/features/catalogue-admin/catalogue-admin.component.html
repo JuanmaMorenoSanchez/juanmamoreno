@@ -90,6 +90,14 @@
     </span>
   </div>
 
+  <!--
+    Writes the searchable things in each painting shown — "a deer", "a swimming
+    pool" — on his machine, for the ones that have none yet. Over what is shown,
+    so searching a number first writes just that painting, which is how a newly
+    minted one gets its subjects.
+  -->
+  <app-subjects-backfill [paintings]="rows()"></app-subjects-backfill>
+
   @if (order() === 'posted' && nothingPosted()) {
     <p class="cat-empty" role="status">Nothing has been posted to Instagram yet.</p>
   }

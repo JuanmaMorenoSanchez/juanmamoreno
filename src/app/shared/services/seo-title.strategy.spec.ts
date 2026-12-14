@@ -158,6 +158,16 @@ describe('SeoTitleStrategy', () => {
       expect(data.creator.name).toBe('Juanma Moreno Sánchez');
     });
 
+    it('lists the painting\'s subjects as keywords, and omits them when there are none', async () => {
+      await navigateTo('/about');
+
+      strategy.setArtworkStructuredData({ ...artwork, keywords: ['a deer', 'a swimming pool'] });
+      expect(jsonLd('artwork-structured-data').keywords).toBe('a deer, a swimming pool');
+
+      strategy.setArtworkStructuredData(artwork);
+      expect(jsonLd('artwork-structured-data')).not.toHaveProperty('keywords');
+    });
+
     it('places the artwork in a trail from the home page', async () => {
       await navigateTo('/about');
       strategy.setArtworkStructuredData(artwork);
