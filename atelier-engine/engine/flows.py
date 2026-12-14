@@ -231,11 +231,9 @@ REPAINT_IT = Flow(
         "passage you never asked it to touch comes back changed. When only one "
         "part should move, *Change one part* holds the rest still and is the "
         "better flow by a distance.\n\n"
-        "Say what should be different, not what the painting is. **How "
-        "literally** is the dial worth turning: low lets it wander, high holds "
-        "it to the sentence and to the canvas. It takes minutes rather than "
-        "seconds, because the model is larger than the card and is streamed "
-        "through it."
+        "Say what should be different, not what the painting is. It takes "
+        "minutes rather than seconds, because the model is larger than the card "
+        "and is streamed through it."
     ),
     nodes=(
         Placed(at="painting", type="painting", column=0, row=0),
@@ -266,14 +264,13 @@ IN_MY_STYLE = Flow(
         "and not a collage.\n\n"
         "**In my style** is oil or watercolour, and they are not "
         "interchangeable: a watercolour reference thins an oil painting out. "
-        "Which pair of his paintings it is shown follows the **seed**, so "
-        "rolling the seed is the cheapest thing to change when the hand comes "
-        "out wrong — worth two or three goes before any dial is touched.\n\n"
+        "Which pair of his paintings it is shown changes each run now there is "
+        "no seed to hold it, so the cheapest thing to try when the hand comes "
+        "out wrong is simply pressing Run again.\n\n"
         "Leave **and also change** empty for a straight restyle. Anything "
         "typed there happens in the same pass.\n\n"
         "A figure walking in from one of the references is the failure to "
-        "watch for. Lower **boring to fun** and it holds closer to the canvas "
-        "it was given. As slow as any edit: minutes, not seconds."
+        "watch for. As slow as any edit: minutes, not seconds."
     ),
     nodes=(
         Placed(at="painting", type="painting", column=0, row=0),
@@ -320,6 +317,32 @@ FILM_SEVERAL_SCENES = Flow(
     edges=(("painting", "image", "film", "image"),),
 )
 
+GENERATE = Flow(
+    key="generate",
+    label="Generate in a hand",
+    blurb="A new picture from a sentence, in a trained hand.",
+    about=(
+        "Not an edit of a painting but a picture made from nothing: his own oil "
+        "or watercolour LoRA on the Qwen-Image base it was trained against, or "
+        "the base alone with no hand. The base is a separate twelve-gigabyte "
+        "model — download it once with `python -m engine.make --download`.\n\n"
+        "**Weird is on because it is the point.** Pushed hard the hand breaks the "
+        "model's realism into something strange, which is what these LoRAs are "
+        "for; turn it off for a plain coherent picture in the hand.\n\n"
+        "**Fast finds it, Quality keeps it.** Fast is a small quick preview; "
+        "Quality upscales and, on a weird piece in a trained hand, adds the "
+        "img2img refine that polishes the paint without taming it — the best part "
+        "of an hour. Find the picture on Fast and then raise it.\n\n"
+        "No seed and nothing to wrangle: pressed twice it explores. Keep what "
+        "comes out."
+    ),
+    nodes=(
+        Placed(at="generate", type="generate", column=0, row=0),
+        Placed(at="keep", type="save", params={"name": "generated"}, column=1, row=0),
+    ),
+    edges=(("generate", "image", "keep", "image"),),
+)
+
 WRITE_A_PIECE = Flow(
     key="write-a-piece",
     label="Write a piece",
@@ -354,6 +377,7 @@ FLOWS: dict[str, Flow] = {
         CHANGE_A_PART,
         REPAINT_IT,
         IN_MY_STYLE,
+        GENERATE,
         TAKE_A_FIGURE_OUT,
         FILM_IT,
         FILM_SEVERAL_SCENES,

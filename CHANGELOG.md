@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.117.0
+
+feat: the atelier's generation is cut back to a painter's three questions. A new Generate node makes a picture from a prompt and a hand (Oil, Watercolour, or Default — no LoRA; Oil to begin with), a *weird* toggle on by default, and a Fast/Quality switch — weird and quality together being his favourite recipe, a loose generate refined back over itself on the engine's trained LoRAs. The Edit and clip nodes lose the fine-tuning they used to carry (raw guidance, steps and denoise, a seed to type, the shape and draft dials) and the field for painters' names; those are applied now at one fixed setting the engine chooses rather than offered as a question. The name-judging, the `/hand` endpoints, and the style switch go with them. Dead code, tests, docs and requirements cleaned to match (REQUIREMENTS R173, R197, R204 rewritten; R178, R183, R189 removed).
+
 ## 2.116.0
 
 feat: a link in an essay that leaves the site now opens in a new tab (`target="_blank"`, `rel="noopener noreferrer"`), so following a citation to a museum or gallery no longer navigates the reader off the painting; links to our own pages still navigate in place.

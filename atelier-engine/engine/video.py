@@ -595,12 +595,13 @@ def afford(frames: int, width: int, height: int) -> None:
         "this card has been measured to hold. Half as much again took eight hours and came "
         "back without a scene in it — the decode stops fitting, and the model is trained near "
         "480p and stops composing one far past it.\n\n"
-        "**Choose a shape first.** What costs here is frames times pixels, and a painting "
-        "kept at its own proportions is often the widest and tallest it can be. A near-square "
-        "one at 832 is 1.58 of the budget at four seconds and 0.95 at nine to sixteen — so "
-        "the same four seconds that is refused here fits as a reel, which is the shape it was "
-        "going to be posted in. Lower the seconds only after that: the model works on the "
-        "whole clip at once, so they cost more than the size does."
+        "**Turn on The painting in a scene first.** What costs here is frames times pixels, "
+        "and a painting kept at its own proportions is often the widest and tallest it can "
+        "be. Standing it in a scene generates at a fixed upright frame that is a fraction of "
+        "that — a near-square painting at 832 is 1.58 of the budget at four seconds and 0.95 "
+        "in a scene, so the same four seconds that is refused here fits. Lower the seconds "
+        "only after that: the model works on the whole clip at once, so they cost more than "
+        "the size does."
     )
 
 
@@ -658,36 +659,24 @@ NOT_IN_A_CLIP = (
 
 #: The four words that forbid paint itself, asked for only when nothing else is.
 #:
-#: **This is why a clip asked for a painter's manner came back photographic.**
-#: They are in Wan's recommended negative and they earn their place when
-#: nothing has been asked of the manner: left alone the model imitates
-#: brushwork it cannot do, and invented impasto is worse than a clip that
-#: simply moves what it was given.
-#:
-#: But a hand is a request for exactly the thing these forbid. With
-#: "In the manner of Goya, Neo Rauch" in the positive and "style, artwork,
-#: painting, picture" in the negative, the two cancel — and the negative wins,
-#: being longer and more specific — so the names cost the prompt and bought
-#: nothing. They are dropped for as long as a manner is asked for.
+#: They are in Wan's recommended negative and they earn their place: left alone
+#: the model imitates brushwork it cannot do, and invented impasto is worse than
+#: a clip that simply moves what it was given.
 NOT_A_PAINTING = "style, artwork, painting, picture"
 
 
-def unwanted(styling: bool, avoid: str = "") -> str:
-    """The negative prompt for a clip, with or without the words that forbid paint.
+def unwanted(avoid: str = "") -> str:
+    """The negative prompt for a clip, forbidding photographic paint and more.
 
-    `styling` is whether a hand has been asked for. Pure, and separate from
-    the generating, so that what the model is told can be read in a test
-    rather than inferred from a clip four hours later.
+    Pure, and separate from the generating, so that what the model is told can
+    be read in a test rather than inferred from a clip four hours later.
 
     `avoid` is this clip's own, and goes last. The rest of this is about what a
     clip should never be; what one particular painting must not turn into is
     not a thing to keep in a constant — a nude that comes back in a dress is
     about that canvas, and the next clip wants nothing to do with it.
     """
-    parts = [NOT_IN_A_CLIP[0]]
-    if not styling:
-        parts.append(NOT_A_PAINTING)
-    parts.append(NOT_IN_A_CLIP[1])
+    parts = [NOT_IN_A_CLIP[0], NOT_A_PAINTING, NOT_IN_A_CLIP[1]]
     said = (avoid or "").strip().strip(",")
     if said:
         parts.append(said)
@@ -771,10 +760,10 @@ def animate(
             raise StoppedEarly("stopped between steps")
         return kwargs
 
-    negative = unwanted(bool(house.applied()), avoid)
+    negative = unwanted(avoid)
     # Encoded here rather than by the pipeline, which cannot do it without
     # `ftfy`. See `embed`.
-    said = embed(pipeline, [house.asked(prompt), negative]).to(
+    said = embed(pipeline, [prompt, negative]).to(
         device="cuda", dtype=pipeline.transformer.dtype
     )
 

@@ -12,8 +12,6 @@ the part that can be checked.
 
 from __future__ import annotations
 
-from PIL import Image
-
 #: The ends of the Fun dial.
 #:
 #: Named by him: boring is a predictable result, fun is an unexpected or lossy
@@ -58,61 +56,3 @@ def fun(dial: float) -> tuple[float, float]:
         min(1.0, 0.25 + at * 0.125),
         2.0 + at * 0.5,
     )
-
-
-#: What shape to end up in, and what Instagram does with it.
-#:
-#: `keep` is the painting's own proportions. The other two crop to the shapes
-#: that survive being posted: 1.91 to one is the widest the feed will show
-#: without letterboxing it, four to five is the tallest a feed picture may be
-#: and so the most of the screen a still can occupy, and nine to sixteen is a
-#: reel.
-#:
-#: A still and a clip do not want the same tall shape, which is why there are
-#: two of them: a picture goes to the feed and a clip goes to reels.
-KEEP = "keep"
-SHAPES = (KEEP, "horizontal", "vertical")
-
-WIDE = 1.91
-TALL_STILL = 4 / 5
-TALL_CLIP = 9 / 16
-
-
-def shape_of(want: str, moving: bool) -> float | None:
-    """The proportion to crop to, or `None` to leave the painting alone."""
-    if want == "horizontal":
-        return WIDE
-    if want == "vertical":
-        return TALL_CLIP if moving else TALL_STILL
-    return None
-
-
-def cropped(painting: Image.Image, want: str, moving: bool = False) -> Image.Image:
-    """The painting cut to the shape asked for, from the middle.
-
-    **Cut, not stood in a frame.** The other way was offered and he chose this
-    one: a painting that does not fit the shape loses its edges rather than
-    gaining a surround. It is worth knowing what that means at the extremes —
-    his 1999x447 landscape cropped to a reel keeps a strip 251 pixels wide,
-    about an eighth of it. That is not a fault, it is what cropping a panorama
-    to a tall frame is; crop it himself first if he wants a different part of
-    it.
-
-    It is also what keeps the model drawing. A shape too far from square comes
-    back as colour tearing — see `video.DRAWABLE` — and cropping to a posted
-    shape lands inside what it can draw, so choosing one is the way past that
-    refusal as well as a way to frame a picture.
-    """
-    aspect = shape_of(want, moving)
-    if aspect is None:
-        return painting
-
-    wide, high = painting.size
-    if wide / high > aspect:
-        cut = int(round(high * aspect))
-        left = (wide - cut) // 2
-        return painting.crop((left, 0, left + cut, high))
-
-    cut = int(round(wide / aspect))
-    top = (high - cut) // 2
-    return painting.crop((0, top, wide, top + cut))

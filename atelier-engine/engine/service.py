@@ -32,7 +32,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from PIL import Image
 
-from . import house
 from .catalogue import CATALOGUE
 from .images import bounds, coverage, reduced, remainder, to_layer
 from .inpaint import fill
@@ -63,11 +62,10 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
-    # PUT is here because `/hand` is one, and a method left out of this list is
-    # not a 405 from the route: the preflight is refused before the request is
-    # ever made, so the page says "Failed to fetch" and the engine's log is
-    # empty. Every verb any route answers to has to be named here.
-    allow_methods=["GET", "POST", "PUT", "OPTIONS"],
+    # Every verb any route answers to has to be named here: a method left out is
+    # not a 405 from the route, it is a refused preflight before the request is
+    # ever made, so the page says "Failed to fetch" and the engine's log is empty.
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -545,62 +543,6 @@ def nodes() -> JSONResponse:
     whole reason the list lives here rather than in a template.
     """
     return JSONResponse({"nodes": [node.published() for node in CATALOGUE.values()]})
-
-
-@app.get("/hand")
-def hand() -> JSONResponse:
-    """The painters the work leans towards, if he has named any.
-
-    Not in git and never sent anywhere: the file sits in `local/`, which the
-    repository ignores, and this is the only route that reads it. An engine
-    that has never been told answers with an empty string, which is also what
-    a fresh clone does.
-    """
-    return JSONResponse(
-        {"hand": house.hand(), "known": house.verdicts(), "using": house.using()}
-    )
-
-
-@app.put("/hand")
-def set_hand(
-    # Both optional, and each written only when it is given: the names and the
-    # switch are saved by two different gestures on the page, and neither
-    # should reset the other by being left out.
-    #
-    # `hand` defaulted to "" and was written unconditionally, so a request that
-    # carried only the switch erased the names — in silence, with the answer
-    # looking perfectly ordinary. The page always sent both, so nothing on it
-    # ever showed the fault; anything else asking this engine lost them.
-    hand: str | None = Body(None, embed=True),
-    using: bool | None = Body(None, embed=True),
-) -> JSONResponse:
-    """Writes it down, and says which of the names mean anything.
-
-    Editing a file on disk to change a prompt is a thing nobody does twice.
-    Empty puts it back to nothing.
-
-    **The judging happens here rather than at the start of a run.** It costs
-    a model load, and the moment to spend that is while he is typing names
-    and waiting on the answer — not half an hour into an edit. Each name is
-    asked about once ever and written down; a run then only reads the
-    verdicts, which is free, and refuses if any of them is a no.
-    """
-    written = house.set_hand(hand) if hand is not None else house.hand()
-    if using is not None:
-        house.set_using(using)
-
-    decided = house.verdicts()
-    for name in house.names(written):
-        if name in decided:
-            continue
-        try:
-            house.judge(name, lambda asking: write_text(asking, most_tokens=120, temperature=0))
-        except Exception:  # noqa: BLE001 — a name nobody could ask about stays unjudged
-            break
-
-    return JSONResponse(
-        {"hand": written, "known": house.verdicts(), "using": house.using()}
-    )
 
 
 @app.get("/flows")

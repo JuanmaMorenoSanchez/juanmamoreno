@@ -249,55 +249,8 @@ export class AtelierComponent implements OnDestroy {
   /** The two lines to paste when the engine has to be started by hand. */
   protected readonly startByHand = START_BY_HAND;
 
-  /**
-   * The painters the work leans towards, as the engine has them.
-   *
-   * Read from the engine rather than held here, and written back when it is
-   * changed, because the names are his and this repository does not have
-   * them: they live in a file the engine keeps and git ignores. An engine
-   * that has never been told answers with nothing and the field is empty,
-   * which is what a fresh clone does.
-   */
-  protected readonly hand = signal('');
-  /**
-   * What the model makes of each name, by name.
-   *
-   * Asked once per name when the hand is saved and written down on the
-   * engine, because asking costs eighteen gigabytes of model load. Shown as
-   * a mark against each name, because five of the seven he first wrote meant
-   * nothing to it and nothing on the page said so.
-   */
-  protected readonly known = signal<Record<string, boolean>>({});
-
-  /** The hand as the separate names it is, each with what is known of it. */
-  protected readonly handNames = computed(() =>
-    this.hand()
-      .split(',')
-      .map((name) => name.trim())
-      .filter(Boolean)
-      .map((name) => ({ name, known: this.known()[name] }))
-  );
-  protected readonly handSaving = signal(false);
-  protected readonly handSaved = signal(false);
-
-  /**
-   * Whether the names are being asked for at all.
-   *
-   * Off is the engine's default, and off is what every clip made before this
-   * switch existed actually looked like: the names went into the prompt while
-   * the clip's own negative forbade *style, artwork, painting, picture*, so
-   * the two cancelled and the paint lost. Turning it on takes those four words
-   * out of the negative, which is what lets a manner through.
-   */
-  protected readonly styling = signal(false);
-
   constructor() {
     void this.wake();
-    void this.engine.hand().then((said) => {
-      this.hand.set(said.hand);
-      this.known.set(said.known);
-      this.styling.set(said.using);
-    });
     this.recall();
     void this.kept.refresh();
 
@@ -325,54 +278,6 @@ export class AtelierComponent implements OnDestroy {
     // and nothing has been scrolled to here, so nothing has fetched them.
     await this.kept.show(id);
     await this.workFrom(piece);
-  }
-
-  protected handTyped(event: Event): void {
-    this.hand.set((event.target as HTMLInputElement).value);
-    this.handSaved.set(false);
-  }
-
-  /** Writes them back to the engine. Empty puts the prompts back as they were. */
-  protected async saveHand(): Promise<void> {
-    if (this.handSaving()) return;
-    this.handSaving.set(true);
-    this.failure.set(null);
-    try {
-      const said = await this.engine.setHand(this.hand());
-      this.hand.set(said.hand);
-      this.known.set(said.known);
-      this.styling.set(said.using);
-      this.handSaved.set(true);
-    } catch (error) {
-      this.failure.set(error instanceof Error ? error.message : 'that could not be written');
-    } finally {
-      this.handSaving.set(false);
-    }
-  }
-
-  /**
-   * Turns the style on or off, and writes it down at once.
-   *
-   * Saved on the press rather than waiting for Save: it is one bit, there is
-   * nothing to type, and a switch that needed confirming elsewhere would be
-   * the one control here that did not do what it said when pressed.
-   */
-  protected async toggleStyling(): Promise<void> {
-    if (this.handSaving()) return;
-    const wanted = !this.styling();
-    this.handSaving.set(true);
-    this.failure.set(null);
-    try {
-      const said = await this.engine.setHand(this.hand(), wanted);
-      this.hand.set(said.hand);
-      this.known.set(said.known);
-      this.styling.set(said.using);
-      this.handSaved.set(true);
-    } catch (error) {
-      this.failure.set(error instanceof Error ? error.message : 'that could not be written');
-    } finally {
-      this.handSaving.set(false);
-    }
   }
 
   /**

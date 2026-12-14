@@ -356,54 +356,6 @@
   padding-top: tokens.$spacing-sm;
 }
 
-/* The hand, and the one thing on this page that is not in the repository. */
-.atelier-hand {
-  display: flex;
-  align-items: center;
-  gap: tokens.$spacing-sm;
-  flex-wrap: wrap;
-  margin: tokens.$spacing-md 0 0;
-}
-
-.atelier-hand-says {
-  display: flex;
-  align-items: center;
-  gap: tokens.$spacing-sm;
-  flex: 1 1 24rem;
-  min-width: 0;
-
-  span {
-    font-size: 0.8rem;
-    opacity: 0.75;
-    white-space: nowrap;
-  }
-
-  input {
-    flex: 1 1 auto;
-    min-width: 0;
-    font: inherit;
-    font-size: 0.82rem;
-    padding: tokens.$spacing-xs tokens.$spacing-sm;
-    border: 1px solid currentColor;
-    border-radius: 3px;
-    background: transparent;
-    color: inherit;
-  }
-
-  /* Switched off the names are kept and not asked for, so the box has to look
-     like what it is: still readable, because they are worth seeing, and
-     plainly not in use. */
-  input:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-}
-
-.atelier-hand .atelier-caveat {
-  flex: 1 1 100%;
-  margin: 0;
-}
-
 /* The thumbnail is a box of its own so the Full size button can find it. */
 .atelier-shelf-media {
   display: contents;
@@ -436,35 +388,3 @@
   }
 }
 
-/* The names in the hand, each with what the model makes of it. */
-.atelier-hand-names {
-  display: flex;
-  flex-wrap: wrap;
-  gap: tokens.$spacing-xs;
-  flex: 1 1 100%;
-}
-
-.atelier-name {
-  padding: tokens.$spacing-xs tokens.$spacing-sm;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  font-size: 0.74rem;
-  /* Faint until it has been asked about: not known is not the same as not
-     knowable, and marking an unasked name would be a lie. */
-  opacity: 0.55;
-  cursor: help;
-
-  /* One green for both themes rather than a pair and a media query: it reads
-     on white and on near-black, and this stylesheet has a size to keep. */
-  &.is-known {
-    opacity: 1;
-    color: #2e9e63;
-  }
-}
-
-/* A name that stops a run wears what a cancel wears, which already has its
-   own colour in each theme. Struck through, because it is doing nothing. */
-.atelier-name.is-unknown {
-  opacity: 1;
-  text-decoration: line-through;
-}

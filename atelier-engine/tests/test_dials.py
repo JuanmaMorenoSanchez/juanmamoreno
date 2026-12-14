@@ -13,8 +13,6 @@ instead of generated and looked at.
 
 import unittest
 
-from PIL import Image
-
 from engine import dials
 
 
@@ -73,69 +71,6 @@ class FunTest(unittest.TestCase):
             with self.subTest(at=at):
                 self.assertTrue(0.1 <= far <= 1.0)
                 self.assertTrue(1.0 <= push <= 10.0)
-
-
-class ShapeTest(unittest.TestCase):
-    def a_painting(self, size):
-        return Image.new("RGB", size, (120, 110, 100))
-
-    def test_keeping_it_changes_nothing(self) -> None:
-        painting = self.a_painting((1000, 1060))
-
-        self.assertIs(dials.cropped(painting, dials.KEEP), painting)
-
-    def test_horizontal_is_the_widest_the_feed_shows_whole(self) -> None:
-        cut = dials.cropped(self.a_painting((1000, 1060)), "horizontal")
-        wide, high = cut.size
-
-        self.assertAlmostEqual(wide / high, dials.WIDE, places=1)
-
-    def test_a_still_goes_tall_for_the_feed_and_a_clip_for_reels(self) -> None:
-        # Four to five is the tallest a feed picture may be; a reel is nine to
-        # sixteen. They are different shapes and both are "vertical".
-        still = dials.cropped(self.a_painting((1000, 1060)), "vertical", moving=False)
-        clip = dials.cropped(self.a_painting((1000, 1060)), "vertical", moving=True)
-
-        self.assertAlmostEqual(still.size[0] / still.size[1], dials.TALL_STILL, places=1)
-        self.assertAlmostEqual(clip.size[0] / clip.size[1], dials.TALL_CLIP, places=1)
-        self.assertNotEqual(still.size, clip.size)
-
-
-    def test_nothing_is_ever_added(self) -> None:
-        # Cropping, not framing. Neither side may grow.
-        painting = self.a_painting((1000, 1060))
-        for want in dials.SHAPES:
-            for moving in (False, True):
-                with self.subTest(want=want, moving=moving):
-                    cut = dials.cropped(painting, want, moving)
-                    self.assertLessEqual(cut.size[0], painting.size[0])
-                    self.assertLessEqual(cut.size[1], painting.size[1])
-
-    def test_a_panorama_keeps_a_strip_of_itself(self) -> None:
-        # His 1999x447 landscape, to a reel. About an eighth of the width, and
-        # it is worth a test because it is the surprising one.
-        cut = dials.cropped(self.a_painting((1999, 447)), "vertical", moving=True)
-
-        self.assertEqual(cut.size[1], 447)
-        self.assertAlmostEqual(cut.size[0], 447 * dials.TALL_CLIP, delta=2)
-
-    def test_every_shape_it_offers_can_be_asked_for(self) -> None:
-        painting = self.a_painting((1000, 1060))
-        for want in dials.SHAPES:
-            with self.subTest(want=want):
-                self.assertIsNotNone(dials.cropped(painting, want))
-
-    def test_a_cropped_painting_is_one_the_model_will_draw(self) -> None:
-        # Choosing a shape is the way past the refusal as well as a way to
-        # frame, so every shape on offer has to land inside what it can draw.
-        from engine.video import DRAWABLE, lopsidedness
-
-        for size in ((1999, 447), (447, 1999), (1000, 1060)):
-            for want in ("horizontal", "vertical"):
-                for moving in (False, True):
-                    with self.subTest(size=size, want=want, moving=moving):
-                        cut = dials.cropped(self.a_painting(size), want, moving)
-                        self.assertLessEqual(lopsidedness(cut.size), DRAWABLE)
 
 
 if __name__ == "__main__":

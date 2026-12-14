@@ -25,9 +25,8 @@ from PIL import Image
 
 from .coder import write_sketch
 from .depth import as_image as depth_image, measure as measure_depth
-from . import house
 from . import dials
-from .draft import size as draft_size, steps as draft_steps
+from . import make
 from .edit import (
     available as edit_available,
     edit as edit_painting,
@@ -160,8 +159,25 @@ def _make_room(context: dict[str, Any], keeping: str) -> None:
         forget_editor()
     if keeping != "video":
         forget_clips()
+    # Generate keeps a 12 GiB base pipeline in a cache of its own, invisible to
+    # the registry — the same trap the editor and clips were, reached from the
+    # third direction. Dropped unless this is the box that is about to use it.
+    if keeping != "generate":
+        make._release()
     if registry is not None:
         registry.release()
+
+
+def _fresh_seed() -> int:
+    """A new seed each run.
+
+    The seed field is gone from every box, so a run pressed twice should explore
+    rather than repeat — which is what a random seed gives, and what rolling the
+    seed by hand used to be for.
+    """
+    import random
+
+    return random.randrange(100000)
 
 
 def _find(inputs, params, context) -> dict[str, Any]:
@@ -257,9 +273,8 @@ def _fill(inputs, params, context) -> dict[str, Any]:
 
 #: How many steps an edit takes when it is not drafting.
 #:
-#: Held rather than offered. It was a field from four to fifty, and the only
-#: two answers anybody needs are "enough" and "this is a draft" — which is what
-#: the switch beside it already says.
+#: Held rather than offered. It was a field from four to fifty, and "enough" is
+#: the only answer anybody needs.
 EDIT_STEPS = 20
 
 #: The same, for a clip.
@@ -295,8 +310,6 @@ def _edit(inputs, params, context) -> dict[str, Any]:
     around — the registry holds one model at a time and this is the moment
     that rule earns itself.
     """
-    house.refuse_unknown()
-
     hand = str(params.get("style") or STYLE_OFF)
     if hand != STYLE_OFF and not style_available(hand):
         raise GraphError(
@@ -318,40 +331,78 @@ def _edit(inputs, params, context) -> dict[str, Any]:
         saying("preparing the model — the first edit of a session takes a few minutes before it starts")
 
     mask = inputs.get("mask")
-    seed = int(params["seed"])
-    drafting = bool(params.get("draft"))
-    far, guidance = dials.fun(float(params.get("fun", dials.FUN_USUALLY)))
-
-    # Cut to shape before anything else, so what the model is shown is what
-    # comes back. A mask belongs to the painting it was drawn on, so cropping
-    # is refused rather than silently moving it out from under one.
-    painting = dials.cropped(inputs["image"], str(params.get("shape") or dials.KEEP))
-    if mask is not None and painting is not inputs["image"]:
-        raise GraphError(
-            "a shape cannot be chosen for a painting that has a mask on it — the mask was "
-            "drawn on the whole picture and cropping would move it. Crop first, then mask."
-        )
+    seed = _fresh_seed()
+    far, guidance = dials.fun(dials.FUN_USUALLY)
+    painting = inputs["image"]
 
     return {
         "image": edit_painting(
             painting,
             style_instruction(hand, str(params["instruction"])),
             mask=np.asarray(mask, dtype=bool) if mask is not None else None,
-            # Which pair of his paintings, from the seed. It used to be a
-            # setting of its own, 0 to 20, of which only 0 to 3 did anything.
-            # Tied here instead, so the same seed is the same picture all the
-            # way through.
+            # Which pair of his paintings, from the seed — which changes each
+            # run now the seed field is gone, so a restyle explores the pairs.
             references=(
                 style_references(hand, seed % 4) if hand != STYLE_OFF else None
             ),
-            steps=draft_steps(EDIT_STEPS, drafting),
-            size=draft_size(painting.size, drafting),
+            steps=EDIT_STEPS,
+            size=painting.size,
             guidance=guidance,
             far=far,
             seed=seed,
             saying=saying,
             # Passed down rather than reported by the node, because the node
             # finishes once and the steps are what take the eighteen minutes.
+            watching=context.get("watching_steps"),
+            stopped=context.get("stopped"),
+        )
+    }
+
+
+#: The three hands the Generate node offers, as shown to as `make` knows them.
+#:
+#: The labels are the choice values themselves, because a choice has no separate
+#: label; "none" is spelled out as the trained-hand it is the absence of.
+GENERATE_HANDS = {"Oil": "oil", "Watercolour": "watercolour", "Default (no LoRA)": "none"}
+
+
+def _generate(inputs, params, context) -> dict[str, Any]:
+    """A new picture in a trained hand, from a sentence — his LoRAs on the base.
+
+    Three controls and no more: which hand, whether to push it weird, and whether
+    to spend the time on a polished render. The one slow case — a weird, quality
+    piece in a trained hand — is the img2img refine that produced his ranked
+    favourite; everything else is a single pass. Its pipeline is a twelve-gigabyte
+    base model with a cache of its own, so the card is cleared of the editor and
+    the clip model first, exactly as the other heavy boxes do.
+    """
+    hand = GENERATE_HANDS[str(params["hand"])]
+    weird = bool(params["weird"])
+    quality = str(params["mode"]) == "Quality"
+
+    if hand in make.HANDS and not make.available(hand):
+        raise GraphError(f"there is no {hand} LoRA on this machine — see atelier-engine/TRAINING.md.")
+    if not make.base_available():
+        raise GraphError(
+            "the base model is not downloaded. Run "
+            r"`.venv\Scripts\python -m engine.make --download` in atelier-engine."
+        )
+
+    _make_room(context, keeping="generate")
+
+    saying = context.get("saying")
+    if saying is not None:
+        if weird and quality and hand in make.HANDS:
+            saying("refining at high resolution — this pass takes the best part of an hour")
+        else:
+            saying("generating in the trained hand — a few minutes")
+
+    return {
+        "image": make.atelier(
+            str(params["prompt"]),
+            hand,
+            weird,
+            quality,
             watching=context.get("watching_steps"),
             stopped=context.get("stopped"),
         )
@@ -416,8 +467,6 @@ def _video(inputs, params, context) -> dict[str, Any]:
     """
     _make_room(context, keeping="video")
 
-    house.refuse_unknown()
-
     if not clips_ready():
         _alone_on_the_card(context, "the clip model")
 
@@ -425,20 +474,16 @@ def _video(inputs, params, context) -> dict[str, Any]:
     if saying is not None and not clips_ready():
         saying("preparing the model — the first clip of a session spends minutes before a step runs")
 
-    # A clip is cut to shape before it moves, so the model composes inside the
-    # frame it will be posted in rather than having it taken off afterwards.
-    painting = dials.cropped(
-        inputs["image"], str(params.get("shape") or dials.KEEP), moving=True
-    )
-    _, guidance = dials.fun(float(params.get("fun", dials.FUN_USUALLY)))
+    painting = inputs["image"]
+    _, guidance = dials.fun(dials.FUN_USUALLY)
 
     frames = animate_painting(
         painting,
         params["prompt"],
         seconds=float(params["seconds"]),
-        steps=draft_steps(CLIP_STEPS, bool(params.get("draft"))),
+        steps=CLIP_STEPS,
         guidance=guidance,
-        seed=int(params["seed"]),
+        seed=_fresh_seed(),
         longest=CLIP_LONGEST,
         in_a_scene=bool(params["in_a_scene"]),
         room=CLIP_ROOM,
@@ -458,9 +503,8 @@ def _video(inputs, params, context) -> dict[str, Any]:
     name = f"{context.get('batch') or uuid.uuid4().hex[:8]}-clip.mp4"
 
     # The shape he painted, not the multiple of sixteen the model needed. The
-    # frames are generated at the model's size and written at the painting's —
-    # which is the cropped one when a shape was chosen, so the file comes out
-    # at the proportions it will be posted at.
+    # frames are generated at the model's size and written at the painting's, so
+    # the file comes out at the proportions it was painted in.
     size = shown_size(
         painting,
         frames[0].shape[1::-1],
@@ -495,10 +539,8 @@ def _scenes(inputs, params, context) -> dict[str, Any]:
     if saying is not None and not clips_ready():
         saying("preparing the model — the first clip of a session spends minutes before a step runs")
 
-    painting = dials.cropped(
-        inputs["image"], str(params.get("shape") or dials.KEEP), moving=True
-    )
-    _, guidance = dials.fun(float(params.get("fun", dials.FUN_USUALLY)))
+    painting = inputs["image"]
+    _, guidance = dials.fun(dials.FUN_USUALLY)
 
     frames = scene_by_scene(
         painting,
@@ -506,7 +548,7 @@ def _scenes(inputs, params, context) -> dict[str, Any]:
         seconds=float(params["seconds"]),
         steps=CLIP_STEPS,
         guidance=guidance,
-        seed=int(params["seed"]),
+        seed=_fresh_seed(),
         longest=CLIP_LONGEST,
         in_a_scene=bool(params["in_a_scene"]),
         room=CLIP_ROOM,
@@ -699,28 +741,33 @@ CATALOGUE: dict[str, NodeType] = {
                     label="In my style",
                     choices=(STYLE_OFF, *STYLES),
                 ),
-                # One dial over two of the model's numbers. See `dials.fun`.
-                Param(
-                    "fun",
-                    "slider",
-                    dials.FUN_USUALLY,
-                    label="Boring to fun",
-                    minimum=dials.FUN_LEAST,
-                    maximum=dials.FUN_MOST,
-                    step=0.5,
-                ),
-                Param(
-                    "shape",
-                    "choice",
-                    dials.KEEP,
-                    label="Shape",
-                    choices=dials.SHAPES,
-                ),
-                Param("seed", "number", 7, label="Seed", minimum=0, maximum=99999, step=1),
-                # Four steps instead of twenty, at a quarter of the pixels.
-                Param("draft", "toggle", False, label="Draft first"),
             ],
             run=_edit,
+        ),
+        NodeType(
+            key="generate",
+            label="Generate",
+            category="paint",
+            summary=(
+                "A new picture from a sentence, in a trained hand. Oil or watercolour "
+                "from his own LoRAs, or neither. Weird pushes it past coherence; "
+                "Quality trades the best part of an hour for a polished, upscaled render."
+            ),
+            inputs=[],
+            outputs=[Port("image", "image")],
+            params=[
+                Param("prompt", "text", "a girl holding a branch, goats, sunset", label="What to paint"),
+                Param(
+                    "hand",
+                    "choice",
+                    "Oil",
+                    label="Hand",
+                    choices=("Oil", "Watercolour", "Default (no LoRA)"),
+                ),
+                Param("weird", "toggle", True, label="Weird"),
+                Param("mode", "choice", "Fast", label="Fast or quality", choices=("Fast", "Quality")),
+            ],
+            run=_generate,
         ),
         NodeType(
             key="video",
@@ -747,24 +794,6 @@ CATALOGUE: dict[str, NodeType] = {
                 # canvas, and the next clip wants nothing to do with it.
                 Param("avoid", "text", "", label="Not this"),
                 Param("seconds", "number", 3.0, label="How long", minimum=3.0, maximum=5.0, step=0.5),
-                Param(
-                    "fun",
-                    "slider",
-                    dials.FUN_USUALLY,
-                    label="Boring to fun",
-                    minimum=dials.FUN_LEAST,
-                    maximum=dials.FUN_MOST,
-                    step=0.5,
-                ),
-                Param(
-                    "shape",
-                    "choice",
-                    dials.KEEP,
-                    label="Shape",
-                    choices=dials.SHAPES,
-                ),
-                Param("seed", "number", 7, label="Seed", minimum=0, maximum=99999, step=1),
-                Param("draft", "toggle", False, label="Draft first"),
                 Param(
                     "in_a_scene",
                     "toggle",
@@ -815,23 +844,6 @@ CATALOGUE: dict[str, NodeType] = {
                 # As on a single clip: what this canvas must not turn into.
                 Param("avoid", "text", "", label="Not this"),
                 Param("seconds", "number", 3.0, label="Each scene", minimum=3.0, maximum=5.0, step=0.5),
-                Param(
-                    "fun",
-                    "slider",
-                    dials.FUN_USUALLY,
-                    label="Boring to fun",
-                    minimum=dials.FUN_LEAST,
-                    maximum=dials.FUN_MOST,
-                    step=0.5,
-                ),
-                Param(
-                    "shape",
-                    "choice",
-                    dials.KEEP,
-                    label="Shape",
-                    choices=dials.SHAPES,
-                ),
-                Param("seed", "number", 7, label="Seed", minimum=0, maximum=99999, step=1),
                 Param(
                     "in_a_scene",
                     "toggle",

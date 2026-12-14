@@ -133,15 +133,12 @@ class RunGraphTest(unittest.TestCase):
 
     def test_the_real_catalogue_refuses_the_numbers_that_broke_it(self) -> None:
         # Twelve seconds into a five-second field is the original failure, and
-        # it is still the shape of the check. Guidance and longest were the
-        # other two and are no longer settings at all: they are worked out
-        # from the Fun dial and from what the card was measured to hold, which
-        # is a better answer than refusing a number he should not have been
-        # offered. See `dials.fun`.
-        for setting, value in (("seconds", 12), ("fun", 900)):
-            with self.subTest(setting=setting):
-                with self.assertRaises(GraphError):
-                    settle(CATALOGUE["video"], {setting: value})
+        # it is still the shape of the check. Guidance, longest and the Fun dial
+        # were the other settings and are no longer offered at all: they are
+        # worked out from what the card was measured to hold, which is a better
+        # answer than refusing a number he should not have been shown.
+        with self.assertRaises(GraphError):
+            settle(CATALOGUE["video"], {"seconds": 12})
 
     def test_a_number_that_is_no_longer_offered_cannot_be_smuggled_in(self) -> None:
         # The page is not the only thing that posts a graph. A setting the box

@@ -161,24 +161,6 @@ export interface CutResult {
 }
 
 /**
- * The painters the work leans towards, and whether the model has read about
- * any of them.
- */
-export interface Hand {
-  hand: string;
-  /** By name: true if the model could place them, false if it could not. */
-  known: Record<string, boolean>;
-  /**
-   * Whether the names are being asked for at all.
-   *
-   * Off is the engine's own default and the state every engine behaved as
-   * before the switch existed. The names outlive it being turned off, which is
-   * the point of its being a switch rather than an empty field.
-   */
-  using: boolean;
-}
-
-/**
  * The browser's half of the conversation with the local engine.
  *
  * Plain `fetch` rather than `HttpClient`, for one reason: the request has to
@@ -399,49 +381,6 @@ export class AtelierEngineService {
     } catch {
       return [];
     }
-  }
-
-  /**
-   * The painters the work leans towards, as the engine has them.
-   *
-   * Nowhere near git and nowhere near the backend: the engine keeps them in a
-   * file this repository ignores, and this is the only way the page sees
-   * them. An engine that has never been told answers with nothing, which is
-   * also what a fresh clone does, and the prompts are then the prompts.
-   */
-  async hand(): Promise<Hand> {
-    try {
-      const response = await fetch(`${ENGINE}/hand`, toLocal({ cache: 'no-store' }));
-      if (!response.ok) return { hand: '', known: {}, using: false };
-      const said = (await response.json()) as Partial<Hand>;
-      return { hand: said.hand ?? '', known: said.known ?? {}, using: said.using ?? false };
-    } catch {
-      return { hand: '', known: {}, using: false };
-    }
-  }
-
-  /**
-   * Writes them down, and answers with what the model makes of each name.
-   *
-   * The judging happens here rather than at the start of a run: it costs a
-   * model load, and the moment to spend that is while he is typing names and
-   * waiting on the answer, not half an hour into an edit.
-   */
-  async setHand(hand: string, using?: boolean): Promise<Hand> {
-    const response = await fetch(
-      `${ENGINE}/hand`,
-      toLocal({
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        // The switch is left out rather than guessed when this is a save of
-        // the names alone: the engine only writes what it is given, so saving
-        // names cannot turn the style off underneath him.
-        body: JSON.stringify(using === undefined ? { hand } : { hand, using }),
-      })
-    );
-    if (!response.ok) throw new Error(await complaint(response));
-    const said = (await response.json()) as Partial<Hand>;
-    return { hand: said.hand ?? '', known: said.known ?? {}, using: said.using ?? false };
   }
 
   /**

@@ -88,15 +88,6 @@ class AdviceTest(unittest.TestCase):
 
         self.assertIn("seconds", advised)
 
-    def test_the_dials_need_no_warning_because_every_place_on_them_works(self) -> None:
-        # The test that would catch a dial being given a range nobody checked.
-        for key in ("edit", "video", "scenes"):
-            for name in ("fun", "shape"):
-                found = [p for p in CATALOGUE[key].params if p.name == name]
-                with self.subTest(node=key, param=name):
-                    self.assertTrue(found, f"{key} has no {name}")
-                    self.assertIsNone(found[0].advice)
-
 
 if __name__ == "__main__":
     unittest.main()

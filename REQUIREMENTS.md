@@ -4721,48 +4721,6 @@ Both now, on the way up, and both cleared on the way down.
 *Proven by:* `atelier.component.spec.ts` "arrive with the engine, rather than
 at the next reload"
 
-### R183 — A name the model has never read is not a style · met
-Asked which of the seven painters in his hand the model could actually place,
-the answer was two. Those two came back with their centuries and their
-handling of paint; the other five came back `KNOWN: no` — and so did his own
-name. Which names those are is his and is not written down here, for the same
-reason the hand itself is not: it lives in `local/`, which git ignores.
-
-A name it has never read about does not make the picture look like that
-painter. It makes it look like whatever the model associates with the shape
-of the name — the language it is written in, other painters called something
-similar — which is not a style and is worse than asking for nothing, because
-it spends the prompt on it.
-
-**So a run refuses rather than spending half an hour finding out.** Only
-names already judged and found wanting: a name nobody has asked about is let
-through, because refusing a run over a question never put is worse than the
-run. The message says which names and what to do instead.
-
-**Judged when the hand is saved, not when a run starts.** Asking costs
-eighteen gigabytes of model load, and the moment to spend that is while he is
-typing names and waiting on the answer. Each name is asked about once ever
-and written down beside the hand, in `local/`, which git ignores; a run then
-only reads verdicts, which is free. The page marks each name with what came
-back.
-
-**The question matters as much as the answer.** Asked plainly, a model writes
-a plausible paragraph about anyone, because that is what it does. "Guessing
-is worse than saying no" is what makes it refuse — and it is a proxy, said as
-one: this is the text model, and the image model has read *less* about any
-one person, so a name this cannot place is certainly beyond that one.
-
-**And it is why `In my style` is not redundant.** His own name means nothing
-to the model either. Showing it two of his paintings is the only thing that
-transfers a hand it has never read about, which is what that switch does.
-*Proven by:* `test_known_names.py` (13 tests: the hand split into names, a
-verdict written down so nothing is judged twice, the question carrying its
-refusal clause, a judged-unknown name stopping a run with both the name and
-the way out in the message, an unjudged name let through, and no hand
-stopping nothing); `atelier.component.spec.ts` "marks the ones the model has
-read about, and the ones it has not" and "says nothing about a name nobody
-has asked about yet"
-
 ### R184 — A save refused does not lose the piece · met
 Saving a finished piece sometimes answered 403, and the instinct on seeing an
 error after half an hour of rendering is to reload — which is the one thing
@@ -5064,48 +5022,35 @@ the painting being what it does unasked, turning it off generating the opening
 and cutting it, the length being the same either way, and a staged clip losing
 its opening regardless)
 
-### R197 — The boxes ask questions a painter has · met
-The Edit and Video boxes showed the model's own settings: guidance, denoise
-strength, step count, frame width, how much of the frame, which reference pair.
-Each is a real number with a real effect and **not one of them is a question a
-painter has**. Thirty settings across three boxes; nineteen now.
+### R197 — The atelier asks a painter's questions, not a model's · met
+The Edit and Video boxes once showed the model's own settings — guidance,
+denoise strength, step count, frame width, how much of the frame, which
+reference pair — and **not one of them is a question a painter has**. They were
+first folded into painter's dials (*boring to fun*, a *shape*, a *draft*); the
+dials in turn were cut, because even they were more than the work wanted.
 
-**One dial may move several numbers, in different directions, under a name he
-would say.** *Boring to fun* drives how much of the model's version survives and
-how hard the instruction is pushed. *Shape* crops to a proportion Instagram
-shows whole. *Draft first* was already right.
+**Generation is three controls.** A Generate node makes a picture from a prompt
+and a hand — *Oil*, *Watercolour*, or *Default (no LoRA)*, Oil to begin with —
+a *weird* toggle on by default, and a *Fast*/*Quality* switch. The hand is a
+trained LoRA on the engine's own base; weird and quality together are his
+favourite recipe, a loose generate refined back over itself.
 
-**The direction of Fun was found by generating, not by reasoning.** It was built
-with gentle at the fun end, on the assumption that forcing an instruction makes
-a model obedient and dull. Shown five results from one painting he ranked the
-**untouched painting last and the gentlest result second last**, and liked
-everything above the middle. So boring is not a softer edit, it is *no* edit:
-the bottom of the dial lands within a couple of counts of his own paint, and
-the top is forced — hard edges, flat speckled colour — which is the lossy look
-he asked for, and four times slower with it.
-
-It stops at a guidance of seven because seven is the highest that has been
-generated and looked at; the model would take ten.
-
-**Ten settings removed**, each for a reason:
-
-| gone | why |
-|---|---|
-| guidance, far | they *are* Fun |
-| steps ×3, longest | held at what works; **Draft first** is the only answer anybody needs |
-| reuse | measured to change nothing visible at any setting it offered |
-| pick | 0–20, of which only 0–3 did anything; follows the seed now |
-| width, height ×2 | two numbers that were Shape, badly |
-| room ×2 | its own note said both ends of it were wrong |
-
-*Proven by:* the engine's `test_dials.py` (15 tests: the boring end landing on
-his painting, the fun end taking all of the model, both numbers moving one way
-only, forced being the fun end and not the boring one, the dial stopping where
-the looking stopped, opening where he said he likes it, every shape on offer
-landing inside what the model will draw, and a panorama keeping a strip of
-itself), `test_style.py` "test_no_note_is_left_behind_for_a_setting_that_is_gone",
-and `test_advice.py`
-"test_the_dials_need_no_warning_because_every_place_on_them_works"
+**The other boxes keep only what a painter would say.** Edit takes an
+instruction and a style and nothing else; the clip nodes take a prompt, what
+this one painting must not become ([R204](#r204)), the seconds, and whether to
+stand the painting in a scene. The fine-tuning the boxes used to carry — raw
+guidance and steps and denoise, a seed to type, the shape and draft dials, and
+the field for painters' names — is gone, applied now at one fixed setting the
+engine chooses rather than offered as a question.
+*Proven by:* the engine's `test_flows.py` (the `GENERATE` flow validated node
+by node against the catalogue — the generate node exists, its settings are ones
+it takes, and its wire to Save joins ports that exist), `test_make.py`
+"AtelierTest" (8 tests: the three controls pick the right recipe — a weird
+quality piece in a hand is the refined two-stage one, no-LoRA never refines,
+and each other combination is one generate pass at the right strength, guidance,
+size and steps — plus a bad hand refused and a fresh seed each press),
+`test_style.py` "test_no_note_is_left_behind_for_a_setting_that_is_gone", and
+`atelier.component.spec.ts`
 
 ### R196 — A shape the model cannot draw is refused before it is generated · met
 `fit` takes the painting's own proportions, and `afford` checks the frame
@@ -5307,28 +5252,6 @@ from about forty-nine minutes to about thirteen.**
 *Proven by:* measured end to end in `PERFORMANCE.md`, both columns cold, three
 consecutive steps within 1.2 s of each other in each
 
-### R189 — A draft is quicker in both of the ways it can be · met
-Four steps of the twenty, **and** a quarter of the pixels. The second half was
-refused for a while on the reasoning that a step was fifty-four seconds of
-which fifty was the model arriving, so the pixels were the rounding error. The
-step was never fifty-four seconds; measured, with [R190] fixed, it is 33.4, and
-at a quarter of the pixels 26.3 — **a fifth off**, which is neither nothing nor
-the prize.
-
-The painting's shape is kept, both sides are a multiple of sixteen so the
-pipeline does not round them and warn, and the size he uploaded still decides
-nothing because the pipeline resizes to its own megapixel before it starts.
-What comes back is scaled to the painting either way, so a draft is the same
-picture softer and not a smaller one.
-
-**What it costs is a little honesty about the composition**, because a model
-given less canvas arranges things differently, and the note under the switch
-says so: a draft is a promise about the idea, not about the picture.
-*Proven by:* the engine's `test_draft.py` `SizeTest` (6 tests: a full run left
-to the pipeline, a square halved on each side, the uploaded size not changing
-the answer, the shape kept, both sides a multiple of sixteen, and a shape with
-no pixels in it left alone)
-
 ### R188 — A prompt is encoded once per picture · met
 The text encoder is Qwen2.5-VL at bf16, sixteen and a half gigabytes, streamed
 from disk like everything else, and it runs twice per generation — once for the
@@ -5336,9 +5259,9 @@ instruction and once for the negative prompt. Measured: **254 seconds** between
 the pipeline being ready and the first step reporting.
 
 It ran again, in full, on every run, and almost every run after the first asks
-it a question it has already answered. **Draft first** and then the same
-instruction at twenty steps is the same prompt on the same picture. So is
-re-rolling the seed, and so is moving guidance or how far.
+it a question it has already answered. Running the same instruction again — for
+the fresh seed every run now gets, or at *Quality* after a *Fast* look — is the
+same prompt on the same picture.
 
 The answer is kept now, keyed on the prompt **and on the bytes of the
 pictures** — this encoder sees the image, so the picture is part of the
@@ -5432,36 +5355,6 @@ thing that knows what a token id is.
 chosen", "is the only box that offers it", "shows the painting and what it
 is, in the same box", "grows to make room for it rather than drawing over the
 ports" and "hands the choosing back rather than doing it"
-
-### R178 — A draft before the half hour · met
-An edit takes about thirty minutes, and most of them are spent finding out
-whether the idea was any good. **Draft first** runs the same thing in four
-steps instead of twenty: same prompt, same seed, same references, same mask,
-same size. Nothing that decides what the picture *is* changes, so turning the
-switch off and running it again is the same picture arrived at finely rather
-than coarsely. **The composition holds and the detail moves**: four steps of a
-twenty-step schedule is the same path walked in bigger strides, not the same
-image at lower quality, and saying otherwise would promise something a sampler
-does not.
-
-**Fewer steps and not fewer pixels, which is the part worth knowing.** The
-obvious way to make a slow generator fast is to make the picture smaller, and
-here it does almost nothing. The edit model is twelve gigabytes against eight
-of card, so it is never resident: every step streams the whole transformer in
-from disk, one block at a time. The recorded measurement is eighteen minutes
-for twenty steps at 768 px — fifty-four seconds a step — and twelve gigabytes
-off an SSD is about fifty of them. The pixels are the rounding error. Halving
-the longest side would save seconds; halving the steps halves the run.
-
-It is on the two nodes that take minutes and off until it is asked for: a run
-nobody asked to be rough should not be. And a draft never takes *longer* than
-the run it drafts — a graph set to three steps is already quicker than a
-draft, and slowing it down to call it one would be absurd.
-*Proven by:* `test_draft.py` (7 tests: a draft is four steps however many were
-asked for, an ordinary run is what it was asked for, a draft never exceeds the
-run it drafts, nonsense is still a step, both slow nodes offer it, it is off by
-default, and its note says both what it does and why it is steps rather than
-pixels)
 
 ### R177 — A component's stylesheet stays inside its budget · met
 The build errors at six kilobytes of compiled CSS for one component, and the
@@ -5562,39 +5455,22 @@ one of them ever got corrected.
 *Proven by:* `atelier.component.spec.ts` "names all three reasons it could be
 unreachable, including the one Chrome causes"
 
-### R173 — Every picture is told the same two things · met
-Two things are added to every image and every clip the atelier makes, whoever
-asked for them, and they are different in kind.
+### R173 — Every picture is told not to be an illustration · met
+One thing is added to every image and every clip the atelier makes, whoever
+asked for it: the negative *Cartoonish, Illustration, Comic*, which lives in
+the repository because it is a fact about the models rather than about him —
+left alone they drift towards the flat, outlined, evenly lit look of an
+illustration, and his painting is none of those things. Each model keeps
+whatever else it needs after those three: Wan's own long list of don'ts, and
+the editor, which used to be given a single space because a pipeline with no
+negative prompt quietly stops guiding at all.
 
-**The negative is in the repository**: *Cartoonish, Illustration, Comic*. It
-is a fact about the models rather than about him — left alone they drift
-towards the flat, outlined, evenly lit look of an illustration, and his
-painting is none of those things. Each model keeps whatever else it needs
-after those three: Wan's own long list of don'ts, and the editor, which used
-to be given a single space because a pipeline with no negative prompt quietly
-stops guiding at all.
-
-**The hand is not in the repository.** Which painters he wants the work to
-lean towards is his and nobody else's, so it lives in `local/style.txt`,
-which git ignores, and a clone of this project has no idea. It is read on
-every call rather than at startup, so an edit lands on the next run; it is
-added at the end of a prompt and named as the manner of the thing, because a
-prompt that opens with painters' names is a prompt about painters; and an
-engine that has never been told answers with an empty string and changes
-nothing at all.
-
-**And it is editable from the page**, over `GET /hand` and `PUT /hand`,
-because editing a file on disk to change a prompt is a thing nobody does
-twice.
-
-**The hand is switched on, not merely written** — see [R204](#r204), which is
-the requirement that makes it do anything.
-*Proven by:* `test_house.py` (18 tests: the negative says those three things
-and carries a model's own as well without a dangling comma; a hand that was
-never written is nothing and leaves a prompt alone; a hand that was written and
-switched on says whose manner at the end; it is read again every time, so an
-edit lands on the next run rather than the next restart; emptying it puts the
-prompts back as they were; and it makes the folder it needs)
+The painters'-names machinery that once stood beside this — a hand kept in
+`local/`, editable over `GET`/`PUT /hand`, switched on from the page — went
+when the atelier's controls were cut back to three; see [R197](#r197).
+*Proven by:* `test_house.py` "NeverTest" (4 tests: the negative says those
+three things, carries a model's own as well without a dangling comma, and is
+left as it was when nothing extra is asked)
 
 ### R206 — What the nights cut has a page, and it says what is left · met
 Every picture the nightly run keeps is listed under the painting it came out
@@ -5710,79 +5586,33 @@ cup, a white railing, a tree shadow and a kiss; the railing refused at iou
 0.48, the shadow at 85.6% of the canvas, the man and the kiss as copies of the
 woman; three layers cut at 2500×2500.
 
-### R204 — A clip is photographic unless a manner is asked for · met
-A switch beside the painters' names, **off until he presses it**, and a clip
-asked for a manner stops being told not to be a painting.
+### R204 — A clip is told not to be a painting, and what this one must not become · met
+Every clip carries a negative forbidding photographic paint — *style, artwork,
+painting, picture* — because left alone the model imitates brushwork it cannot
+do, and invented impasto is worse than a clip that simply moves what it was
+given.
 
-It exists because a clip asked for "Goya, Neo Rauch" came back photographic,
-and nothing was wrong with the hand: the names were in the positive prompt
-exactly as written. They were cancelled by the clip's own negative, which said
-*style, artwork, painting, picture* in **every** clip whatever had been asked
-for. Longer and more specific than the manner sentence, so the negative won and
-the paint lost — the names cost the prompt and bought nothing, which is the same
-failure the unreadable-name check already exists to prevent, arriving by a
-different road.
+It was once dropped whenever a painter's manner was asked for, on a switch
+beside a field of names: a clip asked for "Goya, Neo Rauch" came back
+photographic because those four words, longer and more specific than the manner
+sentence, cancelled the names in the positive prompt. That field and that
+switch went when the atelier's controls were cut back ([R197](#r197)), so the
+four words are now in every clip's negative without exception.
 
-Those four words earn their place when nothing has been asked of the manner:
-left alone the model imitates brushwork it cannot do, and invented impasto is
-worse than a clip that simply moves what it was given. So they are **dropped
-for exactly as long as a manner is asked for**, and a clip made with the switch
-off has byte-for-byte the negative every clip had before the switch existed.
-
-**A switch and not an empty field.** The names and whether to use them are two
-different questions — he wants photographic clips and clips in somebody's
-manner — and emptying the field to get the first loses the names. The switch has
-a file of its own in `local/`, is written the moment it is pressed, and the
-page's Save sends no switch at all, so saving a name cannot turn the style off
-underneath him: that is a mistake which costs four hours of generating to
-notice.
-
-**It is drawn as a switch, and the box beside it is dead while it is off.** It
-was a button reading "Style: off" — a control that describes a state rather
-than one that shows it — next to a field that still took typing, so nothing on
-the page said the names were being ignored. It is the same switch the engine
-has at the top of the page, and while it is off the names are visible, faded
-and not editable.
-
-**Neither half can be erased by saving the other.** The page always sent both,
-so this never showed there, but `PUT /hand` defaulted the names to empty and
-wrote them whether or not they were sent: a request carrying only the switch
-wiped them, in silence, answering as though nothing had happened. Both fields
-are optional now and each is written only when it is given. An empty one that
-*is* sent still clears the names, which is how they are taken back.
-
-**A clip can say what this painting must not become.** The standing negative
-is about what a clip should never be — grey, static, six-fingered — and that is
-the same for every canvas. What one painting must not turn into is not: asked
-to film *Stolen pic II*, a nude, the model dressed her, and there was nowhere
-to say otherwise without editing a constant that every other clip reads. **Not
-this** sits under the sentence on both clip nodes, goes last in the negative,
-and is empty unless he types in it. Every scene of a chained clip gets it, since
-what a painting must not become does not stop being true at the second sentence.
-
-**The manner names what a style is.** Not "in the manner of Goya", which reads
-as licence to paint Goya's subjects, but his colour, his brushwork, his
-composition and his mood. A style decides how the thing looks and never what is
-in it.
-
-**A hand switched off refuses nothing.** The unreadable-name check stops a run
-before it starts, which is right when the names are in the prompt and wrong
-when they are not.
-*Proven by:* `test_unwanted.py` "UnwantedTest" (9 tests, including "test_a_clip_can_say_what_this_painting_must_not_become", "test_saying_nothing_leaves_the_negative_as_it_was" and "test_a_stray_comma_does_not_double_up": the four words are
-there when no manner was asked for and gone when one was; everything that is
-not about paint survives either way; an illustration is still refused either
-way; and the style-off negative is asserted as the whole string, so a clip made
-with the switch off is the clip this made before); `test_house.py` "SwitchTest"
-(8 tests: off on an engine never told; names written but not switched on reach
-no prompt; switched on they do; switching off keeps the names; the manner names
-the colour, the brushwork, the composition and the mood; and a hand switched off
-refuses nothing while a hand switched on still refuses an unreadable name);
-`test_hand_route.py` "HandRouteTest" (6 tests, of which the one that matters is
-that a save of the names alone leaves the switch where it was); and
-`atelier.component.spec.ts` "the style switch" (5 tests); `atelier.component.spec.ts` "the style switch" (7 tests, including "will not
-let the names be typed while the style is off" and "lets them be typed once the
-style is on"); `test_hand_route.py` "test_flipping_the_switch_alone_does_not_erase_the_names"
-and "test_an_empty_hand_still_clears_it"
+**A clip can still say what this one painting must not become.** The standing
+negative is about what a clip should never be — grey, static, six-fingered —
+and that is the same for every canvas. What one painting must not turn into is
+not: asked to film *Stolen pic II*, a nude, the model dressed her, and there
+was nowhere to say otherwise without editing a constant every other clip reads.
+**Not this** sits under the sentence on both clip nodes, goes last in the
+negative, and is empty unless he types in it. Every scene of a chained clip
+gets it, since what a painting must not become does not stop being true at the
+second sentence.
+*Proven by:* the engine's `test_unwanted.py` "UnwantedTest" (8 tests: the four
+words are there, the quality and motion terms kept, an illustration still
+refused, the whole string asserted so it is the clip this always made, no
+doubled comma, one painting's *not this* appended and ending the negative,
+saying nothing leaving it unchanged, and a stray trailing comma not doubling up)
 
 ### R174 — What the atelier makes is the next thing it works from · met
 A kept piece has a **Work from this** button, which makes it the painting

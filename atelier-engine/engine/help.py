@@ -212,13 +212,30 @@ HELP: dict[str, str] = {
         "two reference images and a sentence in front — same model, same mask, same "
         "settings. Two boxes for one operation is a choice to be made before you know "
         "which you want.\n\n"
-        "Which two references matters more than any number here. **Which references** "
-        "steps through the pairs and wraps, and is the first thing to change when the "
-        "hand comes out wrong. A figure walking in from one of them is the failure to "
-        "watch for: raise **how literally** and it holds closer to the canvas it was "
-        "given. The references are his own paintings, by medium, downloaded from the "
-        "catalogue by fetch_references.py — a hundred and four oils and sixty-two "
-        "watercolours, eight of each kept here."
+        "Which two references matters more than any setting, and they change each run "
+        "now there is no seed to hold them, so a hand that comes out wrong is often "
+        "right on the next press. A figure walking in from one of them is the failure "
+        "to watch for. The references are his own paintings, by medium, downloaded "
+        "from the catalogue by fetch_references.py — a hundred and four oils and "
+        "sixty-two watercolours, eight of each kept here."
+    ),
+    "generate": (
+        "A new picture from a sentence, painted in a trained hand — the other way "
+        "to make one, beside Edit's repaint and Sketch's code.\n\n"
+        "Oil and Watercolour are his own LoRAs, trained in the cloud and run here on "
+        "the Qwen-Image base they were trained against; Default is that base with no "
+        "LoRA, for the subject without the hand. The base is a separate twelve-gigabyte "
+        "model, streamed through the card like the editor; download it once with "
+        "`python -m engine.make --download`.\n\n"
+        "**Weird is the point of these LoRAs.** Pushed hard, the hand breaks the "
+        "model's realism into something strange and dreamlike — which is what he asked "
+        "them for. Off, it paints a plain coherent picture in the hand.\n\n"
+        "**Fast finds it, Quality keeps it.** Fast is a small quick preview, a few "
+        "minutes. Quality upscales and, on a weird piece in a trained hand, adds an "
+        "img2img refine that polishes the paint surface without taming the strangeness "
+        "— the best part of an hour, so find the picture on Fast and then raise it.\n\n"
+        "There is no seed and no prompt-wrangling: pressed twice it explores. Join a "
+        "Keep to save what comes out."
     ),
     "save": (
         "Writes the picture out so it can be seen, and nothing more.\n\n"
@@ -231,25 +248,6 @@ HELP: dict[str, str] = {
 """One entry per node. A node without one still works; its ? is simply quiet."""
 
 
-#: The draft switch, which both of the slow nodes carry and which says the
-#: same thing on each: the same picture, fewer steps.
-_FUN = (
-        "Boring is your painting barely touched. Fun is the model's own version of it, taken whole and pushed hard. One dial, over two of the model's settings."
-        "\n\n"
-        "It was built the other way round first. Shown five results from one painting you ranked the untouched painting last and the gentlest result second last, and liked everything above the middle — so boring is not a softer edit, it is no edit, and the bottom of this lands within a couple of counts of your own paint. Keep it low for a precise change like a roof going grey; push it up when you want the model to have the idea."
-        "\n\n"
-        "The top end is forced rather than obedient: edges harden, colour goes flat and speckles, the brushwork reads as plastic. That is the lossy look, and it is also four times slower — the gentle end measured ninety seconds against four hundred and twenty-nine, because anything forced runs the model a second time for the negative prompt. It stops where the looking stopped; the model would go further and nobody has watched it."
-)
-
-_SHAPE = (
-        "What proportions to end up in. **Keep** leaves the painting as you painted it; the other two crop it, from the middle, to a shape Instagram shows whole — 1.91 to one across, and down the page four to five for a picture or nine to sixteen for a clip, because a feed and a reel do not want the same tall shape."
-        "\n\n"
-        "Cropping means cropping. A panorama taken to a reel keeps a strip of itself and loses the rest — 1999 across by 447 down keeps about an eighth of its width. Crop it yourself first if you want a different part of it."
-        "\n\n"
-        "It is also how a painting too far from square gets animated at all. The model tears a frame it was never trained to draw, so a shape that is refused for being lopsided will go through once a posted shape is chosen."
-)
-
-
 _FROM_THE_PAINTING = (
         "On, a clip opens on your painting and then begins to move. Off, it opens where the moving has already started — the first second and a quarter is generated and then cut off."
         "\n\n"
@@ -259,38 +257,30 @@ _FROM_THE_PAINTING = (
     )
 
 
-_DRAFT = (
-        "Four steps instead of all of them, at a quarter of the pixels: same "
-        "prompt, same seed, same references, same mask. Expect the composition "
-        "to hold and the detail to move — four steps of a twenty-step schedule "
-        "is the same path walked in bigger strides, not the same image at lower "
-        "quality — and expect a little of the composition to move too, because "
-        "a model given less canvas arranges things a little differently. A "
-        "draft is a promise about the idea, not about the picture."
-        "\n\n"
-        "Both, because both were measured. A step at the size the pipeline "
-        "picks for itself is 33.4 seconds; at a quarter of the pixels it is "
-        "26.3, which is a fifth off. Four steps instead of twenty is the other "
-        "five times. A four-step draft that was fourteen minutes is a hundred "
-        "and seven seconds."
-        "\n\n"
-        "What a step still mostly costs is the model arriving: twelve "
-        "gigabytes of transformer, twice over — once for the instruction and "
-        "once for the negative prompt — and dequantised on the way through. "
-        "Neither cares how big the picture is, which is why the pixels are "
-        "worth a fifth and not more. Turning guidance down to one is worth the "
-        "other pass."
-)
-
 PARAM_HELP: dict[tuple[str, str], str] = {
     ("video", "from_the_painting"): _FROM_THE_PAINTING,
     ("scenes", "from_the_painting"): _FROM_THE_PAINTING,
-    ("edit", "fun"): _FUN,
-    ("video", "fun"): _FUN,
-    ("scenes", "fun"): _FUN,
-    ("edit", "shape"): _SHAPE,
-    ("video", "shape"): _SHAPE,
-    ("scenes", "shape"): _SHAPE,
+    ("generate", "prompt"): (
+        "What to paint, as a subject. A girl holding a branch, goats, a sunset — "
+        "concrete things, not a mood. The hand supplies the manner; this supplies "
+        "what is in the frame."
+    ),
+    ("generate", "hand"): (
+        "Whose hand to paint in. Oil and Watercolour are his own trained LoRAs; "
+        "Default is the base model with no LoRA at all, for when you want the "
+        "subject without the hand."
+    ),
+    ("generate", "weird"): (
+        "On, the hand is pushed past coherence: strange, dreamlike, unexpected — "
+        "the thing a model is trained not to do, and the reason to have trained "
+        "these. Off, a plain coherent picture in the hand."
+    ),
+    ("generate", "mode"): (
+        "Fast is a small quick preview — a few minutes — for finding a picture "
+        "worth keeping. Quality upscales and, on a weird piece in a trained hand, "
+        "adds the img2img refine that polishes the surface without taming it: the "
+        "best part of an hour, so find it on Fast first."
+    ),
     ("compose", "arrangement"): (
         "The arrangement itself: which cuts, where, how big, and what they "
         "stand on. Press Arrange to lay it out. It is stored on the node, so "
@@ -317,13 +307,6 @@ PARAM_HELP: dict[tuple[str, str], str] = {
         "reel shorter than that, and it refuses it at the point of publishing "
         "— after the twenty-odd minutes of making it."
     ),
-    ("edit", "draft"): _DRAFT,
-    ("video", "draft"): _DRAFT,
-    ("video", "seed"): (
-        "Which random start to use. The same seed, sentence and painting give "
-        "the same clip, so change it to roll again and keep it when something "
-        "nearly worked."
-    ),
     ("scenes", "asking"): (
         "One scene per line. Each starts from the last frame of the one above it, so "
         "they read as a sequence: what happens first, then what happens next."
@@ -331,10 +314,6 @@ PARAM_HELP: dict[tuple[str, str], str] = {
     ("scenes", "seconds"): (
         "How long each scene runs, not the whole clip. Six scenes at three seconds is "
         "eighteen seconds of film and six times the wait of one."
-    ),
-    ("scenes", "seed"): (
-        "The random start for the first scene; the others walk up from it. Changing a "
-        "later sentence does not reroll the scenes before it."
     ),
     ("video", "in_a_scene"): (
         "What the painting is to the model. Off, it is the whole frame and the sentence "
@@ -388,11 +367,6 @@ PARAM_HELP: dict[tuple[str, str], str] = {
         "What to change, as an instruction rather than a description. Make the jumper "
         "deep red works; a red jumper is weaker. Say what should stay the same too, if "
         "it matters."
-    ),
-    ("edit", "seed"): (
-        "Which random start to use. The same seed and instruction give the same "
-        "picture, so change it to roll again and keep it to reproduce something you "
-        "liked."
     ),
     ("edit", "style"): (
         "Oil or watercolour. Each is a different set of his paintings, and the two "
