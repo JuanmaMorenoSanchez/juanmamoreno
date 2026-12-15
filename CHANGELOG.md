@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.122.1
+
+fix(atelier): the engine on loopback was in `connect-src` but not `img-src`, so a run's layer preview came up broken on the live site (only there — dev has no policy) while Save and Download, which fetch, still worked. `img-src` now names it.
+
 ## 2.122.0
 
 feat(atelier): no more Keep node — a graph's terminal pictures are kept to the engine automatically, and each result tile now offers both Save (to the bucket) and Download (to this computer). The Keep node is gone from the palette and the flows that used it.

@@ -4395,13 +4395,22 @@ used a bare `fetch` on a url — enough for an `img`, which the browser
 annotates itself, and refused for a `fetch`. Chrome has gated a public page
 reaching 127.0.0.1 since 142 and cannot be made not to from 156.
 
+**And the preview image needs the policy too.** The result tiles show a run's
+layer with a bare `<img>` pointing at the engine on loopback — governed by
+`img-src`, which `connect-src` (Save and Download's fetch) does not cover. The
+engine origin was in `connect-src` alone, so Save worked while the preview came
+up broken on the live site and only there, dev having no policy. `img-src` now
+names it too.
+
 **And the real error goes to the console** as well as a sentence to the page. A
 minified message was the whole of what a failure here left behind, and it
 named neither the stage nor the value.
 *Proven by:* `kept.service.spec.ts` (9 tests, including "an answer that is not
 a list" — not held, and does not break the next save — across six shapes that
 are not lists) and `atelier.component.spec.ts` "offers to keep it, and keeps
-nothing without being asked"
+nothing without being asked". The preview's loopback origin is pinned by
+`csp.test.mjs` ("lets the admin pages reach the local programs on loopback",
+which checks `img-src` as well as `connect-src`).
 
 ### R158 — A duration is said the way a person says it · met
 A run shows `47s`, `20m 47s`, `2h 04m`. Seconds were the only unit, which was

@@ -152,6 +152,12 @@ describe('the content security policy', () => {
     assert.match(connect, /http:\/\/127\.0\.0\.1:11434/, 'Ollama is not allowed, so /code cannot reach it');
     assert.match(connect, /http:\/\/127\.0\.0\.1:4319/, 'the code engine is not allowed');
     assert.match(connect, /http:\/\/127\.0\.0\.1:7860/, 'the atelier engine is not allowed');
+
+    // The atelier previews a run's layers with a bare `<img>`, which `img-src`
+    // governs — connect-src only covers Save/Download's fetch. Omit it and the
+    // preview is blocked on the live site while Save still works.
+    const img = html.match(/img-src ([^;"]*)/)?.[1] ?? '';
+    assert.match(img, /http:\/\/127\.0\.0\.1:7860/, 'the atelier preview image is not allowed');
   });
 
   it('is in the file that answers the routes with no file of their own', async () => {

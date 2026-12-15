@@ -62,6 +62,12 @@ const SOURCES = {
     'https://storage.googleapis.com',
     'https://arweave.net',
     'https://*.arweave.net',
+
+    // The atelier previews a run's layers with a bare `<img>` pointing at the
+    // engine on loopback. That is governed by `img-src`, not `connect-src`, so
+    // naming it in connect-src alone (which Save/Download's fetch uses) left the
+    // preview blocked on the live site while Save still worked.
+    'http://127.0.0.1:7860',
   ],
 
   // Archivo and the material icons ship with the site.
