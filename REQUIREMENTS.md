@@ -3486,11 +3486,20 @@ meant to be optional and warning about it would teach the warning to be
 ignored.
 
 **And whenever Run is disabled it says why, in that same red line** — not only
-for a missing wire. A graph runs *on* a painting, so a wired graph with none
-loaded (a Generate→Keep graph, say) left Run dead with nothing said; now the
-line reads *No painting loaded*, or that the engine is unreachable, or that the
-canvas is empty, as the case is. The reasons are checked in the order a person
-would fix them.
+for a missing wire, but also that the engine is unreachable, or the canvas is
+empty, as the case is. The reasons are checked in the order a person would fix
+them.
+
+**A painting is required only by a graph that uses one.** The painting enters a
+graph through the **Painting** box, and only a graph with that box needs one
+loaded; a bare **Generate** (text to image) has no inputs and paints from its
+prompt alone, so it runs with no painting at all. The canvas used to demand a
+painting for every run, which left a Generate→Keep graph unrunnable with Run
+dead and nothing said. Now Run asks for a painting only when a Painting box is
+on the canvas, and says *The Painting box has no painting* when it is. (The
+engine's `/graph` still wants an image field even when no box reads it, so a
+1×1 stands in for the painting-less run — a `shortcut:` until that field is made
+optional.)
 
 **A painting can be chosen by typing its token id**, as well as by finding the
 file. He knows his own paintings by number, and the file for one is several
@@ -3549,10 +3558,11 @@ mark in the pixels of the painting, not of the screen", "places marks by percent
 so resizing the window does not move them", "ignores a click before the painting
 has said how big it is" and "survives a node written by an older version, or by
 nothing at all"); `atelier.component.spec.ts` "says which box is short of a wire,
-before anything is sent", "says a painting is needed when a graph is drawn but
-none is loaded", "will not run while a required port is empty",
-"stops complaining once every required port is joined" and "ignores an optional
-port that is left alone"; `catalogue-painting.service.spec.ts` (11 tests, including "takes
+before anything is sent", "says the Painting box needs a painting when none is
+loaded", "runs a Generate graph with no painting, because it uses none", "will
+not run while a required port is empty", "stops complaining once every required
+port is joined" and "ignores an optional port that is left alone";
+`catalogue-painting.service.spec.ts` (11 tests, including "takes
 the original when the big copy is asked for", "steps down to a worse copy when
 the best one is refused", "names what it tried when every copy is refused" and
 "takes the title from where the rest of the site takes it"),

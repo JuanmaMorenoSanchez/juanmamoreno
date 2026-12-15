@@ -59,6 +59,18 @@ const SOURCE: NodeTypeDef = {
   params: [],
 };
 
+/** Text to image: no inputs, so a graph of it alone uses no painting. */
+const GENERATE: NodeTypeDef = {
+  key: 'generate',
+  label: 'Generate',
+  category: 'paint',
+  summary: 'a new picture from a sentence',
+  help: 'Paints from a prompt, in a trained hand.',
+  inputs: [],
+  outputs: [{ name: 'image', kind: 'image', optional: false }],
+  params: [],
+};
+
 /** A run that is already over, which is what most of these tests need. */
 const done = (result: GraphRun): JobState => ({
   job: 'j1',
@@ -433,14 +445,6 @@ describe('AtelierComponent', () => {
     expect((at(host, 'run') as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('will not run before a painting has been chosen', () => {
-    const { fixture, host } = build();
-    guts(fixture).redraw({ nodes: [{ id: 'a', type: 'find', x: 0, y: 0, params: {} }], edges: [] });
-    fixture.detectChanges();
-
-    expect((at(host, 'run') as HTMLButtonElement).disabled).toBe(true);
-  });
-
   it('sends the graph in the shape the engine reads', async () => {
     // Nodes keyed by id, edges flattened to quadruples. Getting this wrong is
     // a 400 that names a node that does not exist.
@@ -629,19 +633,38 @@ describe('AtelierComponent', () => {
     expect(at(host, 'blocker')?.textContent).toContain('Isolate needs image and box');
   });
 
-  it('says a painting is needed when a graph is drawn but none is loaded', async () => {
-    // The screenshot case: a Generate→Keep graph, wired, but no painting on the
-    // canvas. A graph runs on a painting, so Run stays dead — and must say why.
-    const { fixture, host } = build({ catalogue: [ISOLATE] });
+  it('says the Painting box needs a painting when none is loaded', async () => {
+    // A graph that does use the painting — it has a Painting box — still
+    // requires one, and says so rather than leaving Run dead.
+    const { fixture, host } = build({ catalogue: [SOURCE] });
     await new Promise((settle) => setTimeout(settle, 0));
     guts(fixture).redraw({
-      nodes: [{ id: 'iso', type: 'isolate', x: 0, y: 0, params: {} }],
+      nodes: [{ id: 'src', type: 'painting', x: 0, y: 0, params: {} }],
       edges: [],
     });
     fixture.detectChanges();
 
-    expect(at(host, 'blocker')?.textContent).toContain('No painting loaded');
+    expect(at(host, 'blocker')?.textContent).toContain('The Painting box has no painting');
     expect((at(host, 'run') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('runs a Generate graph with no painting, because it uses none', async () => {
+    // The screenshot case: a bare Generate (text to image) has no Painting box,
+    // so it needs no painting loaded. Run must be live, and the graph sent.
+    const { fixture, host, sent } = build({ catalogue: [GENERATE] });
+    await new Promise((settle) => setTimeout(settle, 0));
+    const parts = guts(fixture);
+    parts.redraw({
+      nodes: [{ id: 'g', type: 'generate', x: 0, y: 0, params: {} }],
+      edges: [],
+    });
+    fixture.detectChanges();
+
+    expect(at(host, 'blocker')).toBeNull();
+    expect((at(host, 'run') as HTMLButtonElement).disabled).toBe(false);
+
+    await parts.run();
+    expect(sent).toHaveLength(1);
   });
 
   it('will not run while a required port is empty', async () => {

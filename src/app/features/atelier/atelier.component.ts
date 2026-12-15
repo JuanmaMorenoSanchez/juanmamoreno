@@ -47,6 +47,18 @@ import {
 const SAVED = 'juanmamoreno.atelier.graph';
 
 /**
+ * A 1×1 PNG, sent as the painting for a graph that uses none — a bare Generate.
+ *
+ * shortcut: the engine's `/graph` still requires an image field even when no
+ * box reads it. Drop this and send nothing once `/graph` makes image optional.
+ */
+const blankPainting = (): Blob => {
+  const png =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  return new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], { type: 'image/png' });
+};
+
+/**
  * How long the run has been going, for the line that says so.
  *
  * The engine's clock only moves when a node does. Fill behind spent forty
@@ -232,11 +244,21 @@ export class AtelierComponent implements OnDestroy {
     return wanted;
   });
 
+  /**
+   * Whether the graph uses the uploaded painting at all. Only the Painting box
+   * does; a bare Generate (text to image) needs none, so Run must not demand
+   * one. Keyed off the box being present, which is how the painting enters a
+   * graph in the first place.
+   */
+  protected readonly needsPainting = computed(() =>
+    this.nodes().some((node) => node.type === 'painting')
+  );
+
   protected readonly ready = computed(
     () =>
       !this.busy() &&
       !this.engine.unreachable() &&
-      this.painting() !== null &&
+      (!this.needsPainting() || this.painting() !== null) &&
       this.nodes().length > 0 &&
       this.unjoined().length === 0
   );
@@ -251,8 +273,8 @@ export class AtelierComponent implements OnDestroy {
     if (this.busy()) return null;
     if (this.engine.unreachable()) return 'The engine is not reachable — start it to run.';
     if (this.nodes().length === 0) return 'The canvas is empty — drop a flow or node onto it.';
-    if (this.painting() === null)
-      return 'No painting loaded — a graph runs on one; pick one from the catalogue or open a file.';
+    if (this.needsPainting() && this.painting() === null)
+      return 'The Painting box has no painting — pick one from the catalogue or open a file.';
     const missing = this.unjoined();
     if (missing.length)
       return `${missing.join('; ')}. A port outlined in red has nothing joined to it — the painting usually feeds more than one box.`;
@@ -973,8 +995,11 @@ export class AtelierComponent implements OnDestroy {
       if (this.failure()) return;
     }
 
-    const painting = this.painting();
-    if (!painting) return;
+    const loaded = this.painting();
+    if (this.needsPainting() && !loaded) return;
+    // A graph with no Painting box uses no painting, but the engine's field is
+    // still required; a 1×1 stands in (see blankPainting).
+    const painting = loaded ?? blankPainting();
 
     this.busy.set(true);
     this.failure.set(null);

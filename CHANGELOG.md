@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.119.1
+
+fix(atelier): a Generate (text-to-image) graph runs with no painting loaded — a painting is now required only when the graph has a Painting box, not for every run.
+
 ## 2.119.0
 
 feat(atelier): when Run is disabled it says why in red — not only for a missing wire, but also when no painting is loaded (a graph runs on one), when the engine is unreachable, or when the canvas is empty.
