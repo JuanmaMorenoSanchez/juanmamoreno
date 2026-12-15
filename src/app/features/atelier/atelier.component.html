@@ -1,10 +1,5 @@
 <article class="atelier">
   <h1 class="catalog-heading">Atelier</h1>
-  <p class="atelier-lead">
-    Draw what should happen to a painting, then run it. The boxes come from the engine, so whatever
-    it has learned to do is in the list. Every model runs on this machine, and nothing is saved
-    anywhere until you say so.
-  </p>
 
   <!-- First, whether there is anything to talk to. Everything below depends on it. -->
   @if (engine.unreachable()) {
@@ -293,16 +288,6 @@
     <p class="atelier-wanting" data-testid="blocker">Not ready to run: {{ why }}</p>
   }
 
-  <p class="atelier-hint">
-    <!-- Said because a dropped flow arrives zoomed out to fit, and the first
-         thing anybody wants then is to get closer to one box. -->
-    Drag the background to move about, and the wheel to come closer. Drag from a port on the right
-    of a box to one on the left of another. Ports only join when they carry the same kind of thing.
-    A dashed port can be left alone — joining a mask to
-    <strong>Edit</strong> changes only that part of the painting; leaving it empty repaints the
-    whole canvas and the brushwork drifts.
-  </p>
-
   @if (failure(); as why) {
     <p class="atelier-failure" data-testid="failure">{{ why }}</p>
   }
@@ -432,9 +417,6 @@
   @if (kept.pieces().length) {
     <section class="atelier-shelf" data-testid="shelf">
       <h2 class="catalog-subheading">Kept</h2>
-      <p class="atelier-caveat">
-        These are in the bucket, not on this machine, so they are still here when the engine is not.
-      </p>
       <!--
         Joining, which only appears once two clips are picked. The model cannot
         make a long clip in one go — it holds every frame in memory at once —

@@ -23,6 +23,10 @@ export class FlowRowComponent {
   readonly flows = input.required<FlowDef[]>();
   readonly chosen = output<FlowDef>();
 
+  /** Whether the list is shown. Collapsed by default: the canvas is the work,
+   *  and the ready-made flows are a drawer opened when one is wanted. */
+  protected readonly open = signal(false);
+
   /** Which flow's long explanation is open, if any. */
   protected readonly explaining = signal<FlowDef | null>(null);
 

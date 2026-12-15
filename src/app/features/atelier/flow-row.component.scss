@@ -9,11 +9,34 @@
 
 .flow-head {
   margin: 0 0 tokens.$spacing-sm;
+}
+
+/* The heading is the control: clicking it opens the drawer. It carries the
+   heading's own look, now that a button sits where the text was. */
+.flow-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: tokens.$spacing-xs;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
   font-size: 0.82rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   opacity: 0.6;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+}
+
+.flow-caret {
+  font-size: 0.7rem;
+  letter-spacing: 0;
 }
 
 .flow-list {

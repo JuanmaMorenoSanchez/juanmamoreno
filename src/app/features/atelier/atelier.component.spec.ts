@@ -1921,6 +1921,22 @@ describe('AtelierComponent', () => {
       expect(at(host, 'flow-change-a-part')?.textContent).toContain('Change one part');
     });
 
+    it('keeps the ready-made flows collapsed until the heading is clicked', async () => {
+      // The canvas is the work; the flows are a drawer opened when one is wanted.
+      const { fixture, host } = build({ flows: [A_FLOW] });
+      await drained();
+      fixture.detectChanges();
+
+      expect((at(host, 'flow-body') as HTMLElement).hidden).toBe(true);
+      expect(at(host, 'flows-toggle')?.getAttribute('aria-expanded')).toBe('false');
+
+      at(host, 'flows-toggle')?.click();
+      fixture.detectChanges();
+
+      expect((at(host, 'flow-body') as HTMLElement).hidden).toBe(false);
+      expect(at(host, 'flows-toggle')?.getAttribute('aria-expanded')).toBe('true');
+    });
+
     it('shows no flows at all against an engine that has none', async () => {
       // An older engine on the machine he happens to be at. Not an error.
       const { fixture, host } = build({ flows: [] });

@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.120.0
+
+feat(atelier): the ready-made flows ("Start from something") collapse by default, opened by a caret on the heading; removed the lead paragraph, the canvas hint, and the bucket note from the page.
+
 ## 2.119.1
 
 fix(atelier): a Generate (text-to-image) graph runs with no painting loaded — a painting is now required only when the graph has a Painting box, not for every run.

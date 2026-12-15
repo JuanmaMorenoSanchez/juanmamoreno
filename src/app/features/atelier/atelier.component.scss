@@ -21,17 +21,6 @@
   }
 }
 
-/* Read once and then never again, so it takes as little room as it can —
-   but at the size the other pages open at, under a heading the same size as
-   theirs. */
-.atelier-lead {
-  max-width: 44rem;
-  margin: tokens.$spacing-xs 0 0;
-  font-size: 0.85rem;
-  line-height: 1.45;
-  opacity: 0.7;
-}
-
 /* The engine is not answering: the only thing worth reading when it happens.
 
    A rule down its left rather than a box around it, which is how the other
@@ -99,13 +88,6 @@
 
 .atelier-spacer {
   flex: 1 1 auto;
-}
-
-.atelier-hint {
-  max-width: 70ch;
-  margin: tokens.$spacing-sm-md 0 0;
-  font-size: 0.8rem;
-  color: var(--catalog-soft);
 }
 
 /* What the run produced, which is what the page is for. It had no rule of
@@ -387,4 +369,3 @@
     cursor: not-allowed;
   }
 }
-
