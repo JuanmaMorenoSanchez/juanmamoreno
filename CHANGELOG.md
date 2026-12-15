@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.120.1
+
+fix(atelier): the "Start from something" collapse caret was barely visible — made it larger.
+
 ## 2.120.0
 
 feat(atelier): the ready-made flows ("Start from something") collapse by default, opened by a caret on the heading; removed the lead paragraph, the canvas hint, and the bucket note from the page.
