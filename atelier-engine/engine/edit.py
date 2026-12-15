@@ -515,34 +515,25 @@ def pulled_back(painting: Image.Image, produced: Image.Image, far: float) -> Ima
     return Image.blend(painting.convert("RGB"), produced.convert("RGB"), carried)
 
 
-#: The resolution the editor is safe at, in pixels — about a megapixel.
+#: The resolution above which the editor is handed no size and left to resize
+#: itself, in pixels — about a megapixel.
 #:
-#: Handed no size, the pipeline picks roughly this for itself, and it is the
-#: operating point everything here was measured at. Handed the full resolution
-#: of a catalogue painting instead — up to three thousand pixels on a side,
-#: five times this — the activations outgrow the eight-gigabyte card, the
-#: Windows driver oversubscribes into system memory rather than failing the
-#: allocation, and a step that takes twenty seconds takes an hour at nought per
-#: cent on the card. That is the stall. So a larger size is scaled back into
-#: this before the run; what comes back is resized to the painting either way
-#: (below), so nothing is lost but the hang. It is the same cliff `LEAVE` and
-#: `_make_room` guard, reached by a third road: the size asked for.
+#: Handed no size, the pipeline resizes the painting to roughly this for itself,
+#: aspect kept, and it is the operating point everything here was measured at.
+#: Handed the full resolution of a catalogue painting instead — up to 4.7
+#: megapixels — the activations outgrow the eight-gigabyte card, the Windows
+#: driver oversubscribes into system memory rather than failing the allocation,
+#: and a step that takes twenty seconds takes an hour at nought per cent on the
+#: card. That is the stall.
+#:
+#: **The size is not clamped to a number we compute.** Handing the edit pipeline
+#: an explicit width and height that is not the painting's own leaves the sample
+#: latents misaligned with the image being edited, and the denoise diverges to a
+#: near-uniform dark — measured: a 1000×1261 painting forced to 896×1136 came
+#: back a navy rectangle, while the same painting at its own size is a real
+#: edit. So above this the editor is given no size and resizes itself, which
+#: keeps the two aligned; what comes back is scaled to the painting either way.
 SAFE_PIXELS = 1024 * 1024
-
-
-def within_the_card(size: tuple[int, int]) -> tuple[int, int]:
-    """A working size no larger than the card's safe megapixel, aspect kept.
-
-    A size already within it is returned untouched — a small painting is edited
-    at its own resolution. Only an oversized one is scaled down, floored to a
-    multiple of 16 (the vae's factor-of-8 and the patch of 2) so the product
-    never creeps back over the budget.
-    """
-    width, height = size
-    if width * height <= SAFE_PIXELS:
-        return size
-    scale = (SAFE_PIXELS / (width * height)) ** 0.5
-    return (max(16, int(width * scale) // 16 * 16), max(16, int(height * scale) // 16 * 16))
 
 
 def edit(
@@ -582,13 +573,15 @@ def edit(
     """
     import torch
 
-    # The size asked for is where the card is spent. A catalogue painting runs
-    # to three thousand pixels, and edited at that it fills the card and pages
-    # into system memory — the run then sits at nought per cent for the best
-    # part of an hour. Held to the megapixel the pipeline is measured at; the
-    # result is scaled back to the painting below, so the only loss is the stall.
-    if size is not None:
-        size = within_the_card(size)
+    # Where the card is spent. A catalogue painting runs to 4.7 megapixels, and
+    # edited at that it fills the card and pages into system memory — the run
+    # then sits at nought per cent for the best part of an hour. Above the safe
+    # megapixel the pipeline is handed NO size and left to resize itself: an
+    # explicit size that is not the painting's own leaves the sample latents
+    # misaligned with the image and the edit comes back a near-uniform dark.
+    # What comes back is scaled to the painting below either way (see SAFE_PIXELS).
+    if size is not None and size[0] * size[1] > SAFE_PIXELS:
+        size = None
 
     pipeline = _pipeline(lora, scale)
     _reusing(pipeline.transformer, reuse)
@@ -648,19 +641,3 @@ def unload() -> None:
             torch.cuda.empty_cache()
     except ImportError:  # pragma: no cover
         pass
-
-
-def _check() -> None:
-    """Pure-maths guards for the size cap; no model, no card."""
-    assert within_the_card((800, 600)) == (800, 600), "under a megapixel must pass through"
-    assert within_the_card((1024, 1024)) == (1024, 1024), "exactly a megapixel must pass through"
-    for size in ((3000, 2000), (2500, 1875), (1600, 1200), (1365, 1024)):
-        capped = within_the_card(size)
-        assert capped[0] * capped[1] <= SAFE_PIXELS, (size, capped)
-        assert capped[0] % 16 == 0 and capped[1] % 16 == 0, (size, capped)
-        assert abs(capped[0] / capped[1] - size[0] / size[1]) < 0.03, (size, capped)
-    print("edit: checks pass", flush=True)
-
-
-if __name__ == "__main__":
-    _check()
