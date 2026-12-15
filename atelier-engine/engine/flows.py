@@ -1,11 +1,12 @@
 """
 Graphs already wired up, for the things he does over and over.
 
-A node graph is honest about what it is doing and tedious to build. Three of
-these are built most times the page is opened — the painting, a depth map and
-a save, every time, before anything interesting starts — and getting one wire
-wrong produces an error that reads like a model failing rather than a missing
-join. So the common ones arrive ready.
+A node graph is honest about what it is doing and tedious to build. The same
+few boxes are wired most times the page is opened — a painting, a depth map —
+before anything interesting starts, and getting one wire wrong produces an
+error that reads like a model failing rather than a missing join. So the common
+ones arrive ready. What a flow ends on is kept automatically; none of them
+carries a box whose only job is to say "and save this".
 
 **They live here rather than in the page**, for the same reason the catalogue
 does: the page is not allowed to know the name of a node. A flow added to this
@@ -76,7 +77,6 @@ MOVE = Flow(
     nodes=(
         Placed(at="painting", type="painting", column=0, row=0),
         Placed(at="depth", type="depth", column=1, row=0),
-        Placed(at="keep", type="save", params={"name": "depth"}, column=2, row=0),
         Placed(at="find", type="find", params={"phrase": "a girl"}, column=1, row=1),
         Placed(at="isolate", type="isolate", column=2, row=1),
         # Grown before the fill, as in Take a figure out: the ring of pixels
@@ -85,18 +85,15 @@ MOVE = Flow(
         # the very thing that was removed.
         Placed(at="grow", type="grow", params={"pixels": 12}, column=3, row=1),
         Placed(at="behind", type="fill", column=4, row=1),
-        Placed(at="background", type="save", params={"name": "background"}, column=5, row=1),
     ),
     edges=(
         ("painting", "image", "depth", "image"),
-        ("depth", "image", "keep", "image"),
         ("painting", "image", "find", "image"),
         ("painting", "image", "isolate", "image"),
         ("find", "box", "isolate", "box"),
         ("isolate", "mask", "grow", "mask"),
         ("painting", "image", "behind", "image"),
         ("grow", "mask", "behind", "mask"),
-        ("behind", "image", "background", "image"),
     ),
 )
 
@@ -130,7 +127,6 @@ CHANGE_A_PART = Flow(
             column=4,
             row=0,
         ),
-        Placed(at="keep", type="save", params={"name": "edit"}, column=5, row=0),
     ),
     edges=(
         ("painting", "image", "find", "image"),
@@ -139,7 +135,6 @@ CHANGE_A_PART = Flow(
         ("isolate", "mask", "grow", "mask"),
         ("painting", "image", "change", "image"),
         ("grow", "mask", "change", "mask"),
-        ("change", "image", "keep", "image"),
     ),
 )
 
@@ -166,10 +161,8 @@ TAKE_A_FIGURE_OUT = Flow(
         Placed(at="find", type="find", params={"phrase": "a girl"}, column=1, row=0),
         Placed(at="isolate", type="isolate", column=2, row=0),
         Placed(at="cut", type="cut", column=3, row=0),
-        Placed(at="figure", type="save", params={"name": "figure"}, column=4, row=0),
         Placed(at="grow", type="grow", params={"pixels": 12}, column=3, row=1),
         Placed(at="behind", type="fill", column=4, row=1),
-        Placed(at="background", type="save", params={"name": "background"}, column=5, row=1),
     ),
     edges=(
         ("painting", "image", "find", "image"),
@@ -177,11 +170,9 @@ TAKE_A_FIGURE_OUT = Flow(
         ("find", "box", "isolate", "box"),
         ("painting", "image", "cut", "image"),
         ("isolate", "mask", "cut", "mask"),
-        ("cut", "image", "figure", "image"),
         ("isolate", "mask", "grow", "mask"),
         ("painting", "image", "behind", "image"),
         ("grow", "mask", "behind", "mask"),
-        ("behind", "image", "background", "image"),
     ),
 )
 
@@ -202,8 +193,8 @@ FILM_IT = Flow(
         "supplies the look. Three seconds at 832 is the place to start; seconds "
         "and size are what cost the time and they multiply, so find the "
         "motion small and raise it once.\n\n"
-        "It writes an mp4 into the engine's folder. No Keep is needed, and "
-        "none would help: Keep takes a picture, not a film."
+        "It writes an mp4 into the engine's folder, and the page finds it and "
+        "offers to keep it, the same as any other result."
     ),
     nodes=(
         Placed(at="painting", type="painting", column=0, row=0),
@@ -244,12 +235,8 @@ REPAINT_IT = Flow(
             column=1,
             row=0,
         ),
-        Placed(at="keep", type="save", params={"name": "repainted"}, column=2, row=0),
     ),
-    edges=(
-        ("painting", "image", "edit", "image"),
-        ("edit", "image", "keep", "image"),
-    ),
+    edges=(("painting", "image", "edit", "image"),),
 )
 
 IN_MY_STYLE = Flow(
@@ -281,12 +268,8 @@ IN_MY_STYLE = Flow(
             column=1,
             row=0,
         ),
-        Placed(at="keep", type="save", params={"name": "in-my-style"}, column=2, row=0),
     ),
-    edges=(
-        ("painting", "image", "style", "image"),
-        ("style", "image", "keep", "image"),
-    ),
+    edges=(("painting", "image", "style", "image"),),
 )
 
 FILM_SEVERAL_SCENES = Flow(
@@ -333,14 +316,11 @@ GENERATE = Flow(
         "Quality upscales and, on a weird piece in a trained hand, adds the "
         "img2img refine that polishes the paint without taming it — the best part "
         "of an hour. Find the picture on Fast and then raise it.\n\n"
-        "No seed and nothing to wrangle: pressed twice it explores. Keep what "
-        "comes out."
+        "No seed and nothing to wrangle: pressed twice it explores. What it "
+        "makes is kept automatically."
     ),
-    nodes=(
-        Placed(at="generate", type="generate", column=0, row=0),
-        Placed(at="keep", type="save", params={"name": "generated"}, column=1, row=0),
-    ),
-    edges=(("generate", "image", "keep", "image"),),
+    nodes=(Placed(at="generate", type="generate", column=0, row=0),),
+    edges=(),
 )
 
 WRITE_A_PIECE = Flow(

@@ -545,7 +545,7 @@ describe('AtelierComponent', () => {
     expect(at(host, 'result')?.textContent).toContain('not evidence');
   });
 
-  it('says so when a run kept nothing, rather than showing an empty box', async () => {
+  it('says so when a run produced nothing, rather than showing an empty box', async () => {
     const { fixture, host } = build({
       states: [done({ batch: 'a', seconds: 1, produced: {}, saved: [] })],
     });
@@ -555,7 +555,7 @@ describe('AtelierComponent', () => {
     await parts.run();
     fixture.detectChanges();
 
-    expect(at(host, 'result')?.textContent).toContain('Keep');
+    expect(at(host, 'result')?.textContent).toContain('nothing to keep');
   });
 
   it('offers a switch whether the engine is up or down', () => {
@@ -1222,6 +1222,10 @@ describe('AtelierComponent', () => {
 
     expect(keptCalls).toHaveLength(0);
     expect(at(host, 'save-a-girl.png')).not.toBeNull();
+    // Download sits beside Save: a result can be taken to this machine without
+    // being sent to the bucket, now the Keep node is gone and results arrive on
+    // their own.
+    expect(at(host, 'download-a-girl.png')).not.toBeNull();
   });
 
   it('shows what has already been kept, which outlives the engine', () => {

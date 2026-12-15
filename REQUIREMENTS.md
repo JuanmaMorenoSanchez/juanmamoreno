@@ -3494,7 +3494,7 @@ them.
 graph through the **Painting** box, and only a graph with that box needs one
 loaded; a bare **Generate** (text to image) has no inputs and paints from its
 prompt alone, so it runs with no painting at all. The canvas used to demand a
-painting for every run, which left a Generate→Keep graph unrunnable with Run
+painting for every run, which left a bare Generate graph unrunnable with Run
 dead and nothing said. Now Run asks for a painting only when a Painting box is
 on the canvas, and says *The Painting box has no painting* when it is. (The
 engine's `/graph` still wants an image field even when no box reads it, so a
@@ -3588,15 +3588,23 @@ is inside stays, a folder is never taken, a missing folder is not an error,
 and the cutoff is the month and not a day either side. `npm test` does not run
 any of them; `npm run test:engine` does, and until today nothing did.
 
-### R141 — Nothing the atelier makes is kept until he presses save · met
+### R141 — Nothing the atelier makes reaches the bucket until he presses save · met
 Everything the atelier makes lives in the engine's own folder on his machine
-and goes when the engine does. Most of it is a try, and a tool that kept all of
-it would fill a bucket with rejects.
+and goes when the engine does. Most of it is a try, and a tool that sent all of
+it to the bucket would fill one with rejects.
 
-**Each layer a run produced has a Save beside it, and nothing happens until it
-is pressed.** What is saved goes to the bucket and Firestore through the
-backend's admin-guarded routes, tagged with the painting's token id when the
-painting came from the catalogue.
+**A run's results appear on their own, with no Keep box on the graph.** What a
+graph ends on — an image nothing downstream uses — is written to the engine's
+folder and listed automatically; a box whose only job was to say "and save
+this" is gone from the palette and from every ready-made flow. Results are named
+by the run and a number. A node that writes its own named output (Depth, Video,
+Scenes, the sketch) still does, and a source box is not a result.
+
+**Each result has a Save and a Download beside it, and nothing happens until one
+is pressed.** Save sends it to the bucket and Firestore through the backend's
+admin-guarded routes, tagged with the painting's token id when the painting came
+from the catalogue. Download writes it to this computer without the bucket. A
+result worth nothing is left untouched; the bucket is never written without Save.
 
 **What has been kept is shown on the page**, under everything else, so it can
 be found again when the engine is not running — which is the point of keeping
@@ -5107,8 +5115,9 @@ guidance and steps and denoise, a seed to type, the shape and draft dials, and
 the field for painters' names — is gone, applied now at one fixed setting the
 engine chooses rather than offered as a question.
 *Proven by:* the engine's `test_flows.py` (the `GENERATE` flow validated node
-by node against the catalogue — the generate node exists, its settings are ones
-it takes, and its wire to Save joins ports that exist), `test_make.py`
+by node against the catalogue — the generate node exists and its settings are
+ones it takes; it is a single box now, its result kept automatically with no
+Keep wired after it), `test_make.py`
 "AtelierTest" (8 tests: the three controls pick the right recipe — a weird
 quality piece in a hand is the refined two-stage one, no-LoRA never refines,
 and each other combination is one generate pass at the right strength, guidance,

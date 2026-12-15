@@ -435,10 +435,10 @@ def _generate(inputs, params, context) -> dict[str, Any]:
 def _depth(inputs, params, context) -> dict[str, Any]:
     """How far away each part of the painting is.
 
-    Writes the map out without being asked, unlike every other node. It is a
-    hundred kilobytes, and the page needs it by name to show the painting
-    moving — making that conditional on remembering to join a Keep would hide
-    the one thing this node is for.
+    Writes the map out under its own name, which the generic auto-keep does
+    not do. It is a hundred kilobytes, and the page needs it *by name* to show
+    the painting moving — a result called `<run>-1.png` is not something the
+    page can ask for, so this node still names its own.
     """
     depth = measure_depth(context["registry"], inputs["image"])
     picture = depth_image(depth)
@@ -608,16 +608,43 @@ def _scenes(inputs, params, context) -> dict[str, Any]:
     }
 
 
-def _save(inputs, params, context) -> dict[str, Any]:
+def keep_terminal_images(
+    nodes: dict[str, dict[str, Any]],
+    catalogue: dict[str, NodeType],
+    produced: dict[str, dict[str, Any]],
+    edges: list[tuple[str, str, str, str]],
+    batch: str,
+    saved: list[str],
+) -> None:
+    """Write every finished image nothing downstream uses, so a run's results
+    appear without a Keep box on the graph.
+
+    **This is what the Keep node was, made automatic.** A graph's results are
+    whatever it ends on: an image that feeds another box is a step on the way
+    and is left where it is; one that nothing consumes is what the run was for,
+    so it is written out and listed. Named by the run and a number, because the
+    only name a result needs is which run it came from.
+
+    Skipped: a node that writes its own output already (it carries a `file` —
+    Depth, Video, Scenes, the sketch), and a source box (category `in`), whose
+    image is the painting that went in rather than a result that came out.
+    Masks, boxes and numbers are not images and are passed over by type.
+    """
+    consumed = {(source, from_port) for source, from_port, _, _ in edges}
     OUT.mkdir(exist_ok=True)
-    stem = (params["name"] or "layer").strip().replace(" ", "-") or "layer"
-    name = f"{context.get('batch', uuid.uuid4().hex[:8])}-{stem}.png"
-    image: Image.Image = inputs["image"]
-    image.save(OUT / name)
-    # Collected rather than returned, so the service can list everything a run
-    # produced without walking the graph again.
-    context.setdefault("saved", []).append(name)
-    return {"file": name}
+    kept = 0
+    for node_id, outputs in produced.items():
+        kind = catalogue.get((nodes.get(node_id) or {}).get("type", ""))
+        if "file" in outputs or (kind is not None and kind.category == "in"):
+            continue
+        for port, value in outputs.items():
+            if (node_id, port) in consumed or not isinstance(value, Image.Image):
+                continue
+            kept += 1
+            name = f"{batch}-{kept}.png"
+            value.save(OUT / name)
+            if name not in saved:
+                saved.append(name)
 
 
 CATALOGUE: dict[str, NodeType] = {
@@ -899,16 +926,6 @@ CATALOGUE: dict[str, NodeType] = {
                 Param("most_tokens", "number", 900, label="At most", minimum=200, maximum=2000, step=50),
             ],
             run=_sketch,
-        ),
-        NodeType(
-            key="save",
-            label="Keep",
-            category="out",
-            summary="Write it out. Nothing leaves this machine until you do something else with it.",
-            inputs=[Port("image", "image")],
-            outputs=[Port("file", "text")],
-            params=[Param("name", "text", "layer", label="Call it")],
-            run=_save,
         ),
     ]
 }

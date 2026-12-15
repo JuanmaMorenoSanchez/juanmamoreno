@@ -383,6 +383,29 @@ export class AtelierComponent implements OnDestroy {
     }
   }
 
+  /**
+   * Writes one result to this computer, without sending it to the bucket.
+   *
+   * The other half of what the Keep node's removal left: Save sends a result to
+   * the bucket, this downloads it. Through the engine service, which annotates
+   * the request to 127.0.0.1 as loopback — a bare `<a download>` on the layer
+   * url would be refused by Chrome's local-network gate before it fetched.
+   */
+  protected async download(file: string): Promise<void> {
+    this.failure.set(null);
+    try {
+      const bytes = await this.engine.layerBytes(file);
+      const url = URL.createObjectURL(bytes);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = file;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      this.failure.set(error instanceof Error ? error.message : 'it could not be downloaded');
+    }
+  }
+
   /** The size of a picture, so the shelf can say how big each one is. */
   private sizeOf(picture: Blob): Promise<{ width: number; height: number }> {
     return new Promise((resolve) => {

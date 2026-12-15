@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.122.0
+
+feat(atelier): no more Keep node — a graph's terminal pictures are kept to the engine automatically, and each result tile now offers both Save (to the bucket) and Download (to this computer). The Keep node is gone from the palette and the flows that used it.
+
 ## 2.121.0
 
 feat(atelier): one control bar — the engine status, its switch and Hand the card back now share the row with Clear and Run instead of sitting on their own line above the flows. Hand the card back says "Handing it back…" while it works, and the "Which copy?" explanation paragraph is gone.

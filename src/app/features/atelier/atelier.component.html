@@ -375,20 +375,33 @@
             <li>
               <img [src]="layerUrl(file)" [alt]="file" loading="lazy" />
               <h3>{{ file }}</h3>
-              <!-- The only route by which anything here leaves this machine. -->
-              @if (alreadyKept().has(file)) {
-                <span class="atelier-kept">Kept</span>
-              } @else {
+              <!-- Two independent choices: Save sends it to the bucket, Download
+                   writes it to this computer. Neither, one, or both — a result
+                   worth nothing goes untouched, a quick look is a Download, a
+                   keeper is a Save. -->
+              <span class="atelier-result-does">
+                @if (alreadyKept().has(file)) {
+                  <span class="atelier-kept">Saved</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="atelier-minor"
+                    [disabled]="keeping() !== null"
+                    (click)="save(file)"
+                    [attr.data-testid]="'save-' + file"
+                  >
+                    {{ keeping() === file ? 'Saving…' : 'Save' }}
+                  </button>
+                }
                 <button
                   type="button"
                   class="atelier-minor"
-                  [disabled]="keeping() !== null"
-                  (click)="save(file)"
-                  [attr.data-testid]="'save-' + file"
+                  (click)="download(file)"
+                  [attr.data-testid]="'download-' + file"
                 >
-                  {{ keeping() === file ? 'Saving…' : 'Save' }}
+                  Download
                 </button>
-              }
+              </span>
             </li>
           }
         </ul>
@@ -397,12 +410,12 @@
       <!--
         Only when there is genuinely nothing. `saved` is pictures, and a clip
         is deliberately not in it — so a run that filmed for four and a half
-        hours ended on "Nothing was kept", with the clip and its Keep button
-        a few lines above. It read as a run that had produced nothing.
+        hours ended on "produced nothing", with the clip a few lines above. It
+        read as a run that had produced nothing.
       -->
       @if (!run.saved.length && !filmed().length && !written()) {
         <p class="atelier-caveat">
-          Nothing was kept. Join a <strong>Keep</strong> node to whatever you want written out.
+          This graph produced nothing to keep — it ends on a measurement rather than a picture.
         </p>
       }
     </section>

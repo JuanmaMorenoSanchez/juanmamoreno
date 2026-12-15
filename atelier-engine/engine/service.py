@@ -32,7 +32,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from PIL import Image
 
-from .catalogue import CATALOGUE
+from .catalogue import CATALOGUE, keep_terminal_images
 from .images import bounds, coverage, reduced, remainder, to_layer
 from .inpaint import fill
 from . import edit, video
@@ -607,14 +607,20 @@ def graph(
         context["watching_steps"] = watching_steps
         context["saying"] = saying
 
+        nodes = drawn.get("nodes") or {}
+        edges = [tuple(edge) for edge in (drawn.get("edges") or [])]
         produced = run_graph(
             CATALOGUE,
-            drawn.get("nodes") or {},
-            [tuple(edge) for edge in (drawn.get("edges") or [])],
+            nodes,
+            edges,
             context,
             watching=watching_nodes,
             stopped=lambda: stopping(job),
         )
+
+        # What the Keep node used to do, now automatic: every finished image
+        # nothing downstream used is written out and listed as a result.
+        keep_terminal_images(nodes, CATALOGUE, produced, edges, batch, context["saved"])
 
         plain: dict[str, dict[str, object]] = {}
         for node_id, outputs in produced.items():

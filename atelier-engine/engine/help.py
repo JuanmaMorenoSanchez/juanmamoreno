@@ -124,8 +124,8 @@ HELP: dict[str, str] = {
         "the time, and they multiply: four seconds at 1280 is not twice two "
         "seconds at 832, it is many times it. Find the motion you want at two "
         "seconds and 832, then raise it once.\n\n"
-        "It writes an mp4 into the engine's folder and nothing else. No Keep "
-        "is needed and none will help — Keep takes a picture, not a film.\n\n"
+        "It writes an mp4 into the engine's folder and nothing else; the page "
+        "finds the clip and offers to keep it, the same as any other result.\n\n"
         "The clip comes out the shape the painting is. The model needs both "
         "sides to be multiples of sixteen, which a painting almost never is, "
         "so it is generated at the model's size and written at the painting's. "
@@ -234,15 +234,8 @@ HELP: dict[str, str] = {
         "minutes. Quality upscales and, on a weird piece in a trained hand, adds an "
         "img2img refine that polishes the paint surface without taming the strangeness "
         "— the best part of an hour, so find the picture on Fast and then raise it.\n\n"
-        "There is no seed and no prompt-wrangling: pressed twice it explores. Join a "
-        "Keep to save what comes out."
-    ),
-    "save": (
-        "Writes the picture out so it can be seen, and nothing more.\n\n"
-        "It lands in the engine's folder on this machine. It does not go to the "
-        "bucket, to Firestore, or anywhere near the website.\n\n"
-        "Anything worth keeping from a run needs one of these joined to it. Anything "
-        "without one is computed, reported as a number, and thrown away."
+        "There is no seed and no prompt-wrangling: pressed twice it explores. What it "
+        "makes is kept automatically."
     ),
 }
 """One entry per node. A node without one still works; its ? is simply quiet."""
@@ -378,10 +371,6 @@ PARAM_HELP: dict[tuple[str, str], str] = {
         "little — a few minutes, for finding whether this is the right instruction. "
         "Quality takes every step, forces the change harder, and is the run worth "
         "keeping. Find the instruction on Fast, then switch to Quality."
-    ),
-    ("save", "name"): (
-        "What to call the file. A run can keep several things and they are told apart "
-        "by this."
     ),
 }
 """Keyed by node and parameter, because `steps` means different things elsewhere."""

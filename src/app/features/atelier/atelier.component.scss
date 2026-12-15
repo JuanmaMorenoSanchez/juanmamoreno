@@ -334,6 +334,17 @@
   }
 }
 
+/* Save beside Download on a result: two independent choices, so two buttons in
+   a row rather than one above the other. */
+.atelier-result-does {
+  display: flex;
+  flex-wrap: wrap;
+  gap: tokens.$spacing-sm;
+  align-items: center;
+  margin-top: auto;
+  padding-top: tokens.$spacing-sm;
+}
+
 /* Download beside Forget, and Forget in the colour a thing that cannot be
    undone wears. */
 .atelier-shelf-does {
