@@ -373,6 +373,12 @@ PARAM_HELP: dict[tuple[str, str], str] = {
         "hands are not interchangeable: a watercolour reference will thin an oil "
         "painting out."
     ),
+    ("edit", "mode"): (
+        "Fast runs fewer steps, in a single pass, and skips the steps that change "
+        "little — a few minutes, for finding whether this is the right instruction. "
+        "Quality takes every step, forces the change harder, and is the run worth "
+        "keeping. Find the instruction on Fast, then switch to Quality."
+    ),
     ("save", "name"): (
         "What to call the file. A run can keep several things and they are told apart "
         "by this."

@@ -208,6 +208,46 @@ class NodeTest(unittest.TestCase):
                          "make the jumper deep red")
         self.assertEqual(style.instruction("", "  spaced  "), "spaced")
 
+    def test_fast_and_quality_trade_speed_for_fidelity(self) -> None:
+        # The three speed trades, without loading twenty billion parameters:
+        # Fast runs fewer steps, in a single pass (gentler guidance), and reuses
+        # the quiet ones; Quality takes every step, forced, reusing nothing.
+        import engine.catalogue as cat
+
+        captured: dict = {}
+
+        def fake_edit(painting, instruction, **rest):  # noqa: ANN001
+            captured.clear()
+            captured.update(rest)
+            return painting
+
+        base = {p.name: p.default for p in self.node.params}
+        was, cat.edit_painting = cat.edit_painting, fake_edit
+        try:
+            self.node.run(
+                inputs={"image": Image.new("RGB", (8, 8))},
+                params={**base, "style": "none", "mode": "Quality"},
+                context={},
+            )
+            self.assertEqual(captured["steps"], cat.EDIT_STEPS)
+            self.assertEqual(captured["reuse"], 0.0)
+            quality_guidance = captured["guidance"]
+
+            self.node.run(
+                inputs={"image": Image.new("RGB", (8, 8))},
+                params={**base, "style": "none", "mode": "Fast"},
+                context={},
+            )
+            self.assertEqual(captured["steps"], cat.FAST_EDIT_STEPS)
+            self.assertLess(captured["steps"], cat.EDIT_STEPS)
+            self.assertEqual(captured["reuse"], cat.FAST_EDIT_REUSE)
+            self.assertEqual(captured["guidance"], cat.FAST_EDIT_GUIDANCE)
+            # A single pass: guidance drops to one, below the forced Quality run.
+            self.assertLessEqual(captured["guidance"], 1.0)
+            self.assertLess(captured["guidance"], quality_guidance)
+        finally:
+            cat.edit_painting = was
+
 
 if __name__ == "__main__":
     unittest.main()

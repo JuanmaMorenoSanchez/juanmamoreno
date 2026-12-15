@@ -271,11 +271,24 @@ def _fill(inputs, params, context) -> dict[str, Any]:
     return {"image": fill_behind(inputs["image"], np.asarray(inputs["mask"], dtype=bool))}
 
 
-#: How many steps an edit takes when it is not drafting.
+#: How many steps an edit takes on Quality.
 #:
 #: Held rather than offered. It was a field from four to fifty, and "enough" is
 #: the only answer anybody needs.
 EDIT_STEPS = 20
+
+#: The same, on Fast — and with the two speed trades Fast is: the model runs in
+#: a single pass (guidance 1.0, no negative prompt, so one forward per step
+#: rather than two) and a step that changes little is skipped and reused.
+#:
+#: Fewer steps, half the passes, and the skip together turn an eighteen-minute
+#: edit into a few minutes — a preview for deciding the instruction, not the
+#: keeper. Quality is every step, forced, with nothing reused.
+FAST_EDIT_STEPS = 12
+FAST_EDIT_GUIDANCE = 1.0
+#: How alike two steps must be for Fast to skip the second. Conservative: enough
+#: to drop the quiet tail of a run, not so much that the change asked for is lost.
+FAST_EDIT_REUSE = 0.08
 
 #: The same, for a clip.
 CLIP_STEPS = 30
@@ -335,6 +348,15 @@ def _edit(inputs, params, context) -> dict[str, Any]:
     far, guidance = dials.fun(dials.FUN_USUALLY)
     painting = inputs["image"]
 
+    # Fast trades fidelity for minutes three ways: fewer steps, a single pass
+    # (guidance 1.0 drops the negative prompt, so one forward per step not two),
+    # and skipping steps that change little. Quality keeps every one.
+    fast = str(params.get("mode", "Quality")) == "Fast"
+    steps = FAST_EDIT_STEPS if fast else EDIT_STEPS
+    if fast:
+        guidance = FAST_EDIT_GUIDANCE
+    reuse = FAST_EDIT_REUSE if fast else 0.0
+
     return {
         "image": edit_painting(
             painting,
@@ -345,10 +367,11 @@ def _edit(inputs, params, context) -> dict[str, Any]:
             references=(
                 style_references(hand, seed % 4) if hand != STYLE_OFF else None
             ),
-            steps=EDIT_STEPS,
+            steps=steps,
             size=painting.size,
             guidance=guidance,
             far=far,
+            reuse=reuse,
             seed=seed,
             saying=saying,
             # Passed down rather than reported by the node, because the node
@@ -741,6 +764,10 @@ CATALOGUE: dict[str, NodeType] = {
                     label="In my style",
                     choices=(STYLE_OFF, *STYLES),
                 ),
+                # Default Quality: an edit is more often a keeper than generation
+                # is, and after the black-image scare the safe, known-good run is
+                # the one a new box arrives on. Fast is the opt-in for iterating.
+                Param("mode", "choice", "Quality", label="Fast or quality", choices=("Fast", "Quality")),
             ],
             run=_edit,
         ),
