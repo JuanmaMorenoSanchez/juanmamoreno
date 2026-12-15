@@ -289,12 +289,8 @@
     </section>
   }
 
-  @if (unjoined().length) {
-    <p class="atelier-wanting" data-testid="unjoined">
-      Not ready to run:
-      {{ unjoined().join('; ') }}. A port outlined in red has nothing joined to it — the painting
-      usually feeds more than one box.
-    </p>
+  @if (blocker(); as why) {
+    <p class="atelier-wanting" data-testid="blocker">Not ready to run: {{ why }}</p>
   }
 
   <p class="atelier-hint">

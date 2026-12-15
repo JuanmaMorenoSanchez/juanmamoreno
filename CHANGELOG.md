@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.119.0
+
+feat(atelier): when Run is disabled it says why in red — not only for a missing wire, but also when no painting is loaded (a graph runs on one), when the engine is unreachable, or when the canvas is empty.
+
 ## 2.118.0
 
 feat: paintings are findable by what is in them — the meta/OG/Twitter snippet is now the technical sheet, and the literal subjects (a deer, a swimming pool) go in the image alt and the schema.org keywords; the catalogue page's "Write missing subjects" lists them with the local model and backfills the catalogue.

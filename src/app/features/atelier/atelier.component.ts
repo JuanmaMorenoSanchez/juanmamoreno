@@ -241,6 +241,24 @@ export class AtelierComponent implements OnDestroy {
       this.unjoined().length === 0
   );
 
+  /**
+   * Why Run is disabled, said in red before the click rather than leaving the
+   * button dead with no reason. Null when it is ready, or busy — the button
+   * already reads "Running…" then. The checks mirror `ready()` above, in the
+   * order a person would fix them.
+   */
+  protected readonly blocker = computed<string | null>(() => {
+    if (this.busy()) return null;
+    if (this.engine.unreachable()) return 'The engine is not reachable — start it to run.';
+    if (this.nodes().length === 0) return 'The canvas is empty — drop a flow or node onto it.';
+    if (this.painting() === null)
+      return 'No painting loaded — a graph runs on one; pick one from the catalogue or open a file.';
+    const missing = this.unjoined();
+    if (missing.length)
+      return `${missing.join('; ')}. A port outlined in red has nothing joined to it — the painting usually feeds more than one box.`;
+    return null;
+  });
+
   /** Which layer is on its way to the bucket, by filename. */
   protected readonly keeping = signal<string | null>(null);
   /** What has been kept out of this run, so the button can say so. */

@@ -618,13 +618,30 @@ describe('AtelierComponent', () => {
     // well as the box.
     const { fixture, host } = build({ catalogue: [ISOLATE] });
     await new Promise((settle) => setTimeout(settle, 0));
+    const parts = guts(fixture);
+    parts.painting.set(aPainting());
+    parts.redraw({
+      nodes: [{ id: 'iso', type: 'isolate', x: 0, y: 0, params: {} }],
+      edges: [],
+    });
+    fixture.detectChanges();
+
+    expect(at(host, 'blocker')?.textContent).toContain('Isolate needs image and box');
+  });
+
+  it('says a painting is needed when a graph is drawn but none is loaded', async () => {
+    // The screenshot case: a Generate→Keep graph, wired, but no painting on the
+    // canvas. A graph runs on a painting, so Run stays dead — and must say why.
+    const { fixture, host } = build({ catalogue: [ISOLATE] });
+    await new Promise((settle) => setTimeout(settle, 0));
     guts(fixture).redraw({
       nodes: [{ id: 'iso', type: 'isolate', x: 0, y: 0, params: {} }],
       edges: [],
     });
     fixture.detectChanges();
 
-    expect(at(host, 'unjoined')?.textContent).toContain('Isolate needs image and box');
+    expect(at(host, 'blocker')?.textContent).toContain('No painting loaded');
+    expect((at(host, 'run') as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('will not run while a required port is empty', async () => {
@@ -646,7 +663,9 @@ describe('AtelierComponent', () => {
     // missed: one output can and must go to more than one box.
     const { fixture, host } = build({ catalogue: [SOURCE, A_NODE, ISOLATE] });
     await new Promise((settle) => setTimeout(settle, 0));
-    guts(fixture).redraw({
+    const parts = guts(fixture);
+    parts.painting.set(aPainting());
+    parts.redraw({
       nodes: [
         { id: 'src', type: 'painting', x: 0, y: 0, params: {} },
         { id: 'f', type: 'find', x: 0, y: 0, params: {} },
@@ -660,7 +679,7 @@ describe('AtelierComponent', () => {
     });
     fixture.detectChanges();
 
-    expect(at(host, 'unjoined')).toBeNull();
+    expect(at(host, 'blocker')).toBeNull();
   });
 
   it('ignores an optional port that is left alone', async () => {
@@ -677,13 +696,15 @@ describe('AtelierComponent', () => {
     };
     const { fixture, host } = build({ catalogue: [optional] });
     await new Promise((settle) => setTimeout(settle, 0));
-    guts(fixture).redraw({
+    const parts = guts(fixture);
+    parts.painting.set(aPainting());
+    parts.redraw({
       nodes: [{ id: 'e', type: 'edit', x: 0, y: 0, params: {} }],
       edges: [{ from: ['e', 'mask'], to: ['e', 'image'] }],
     });
     fixture.detectChanges();
 
-    expect(at(host, 'unjoined')).toBeNull();
+    expect(at(host, 'blocker')).toBeNull();
   });
 
   /** A run still going, as the engine would describe it. */
@@ -1179,7 +1200,6 @@ describe('AtelierComponent', () => {
     expect(keptCalls).toHaveLength(0);
     expect(at(host, 'save-a-girl.png')).not.toBeNull();
   });
-
 
   it('shows what has already been kept, which outlives the engine', () => {
     const { host } = build({
