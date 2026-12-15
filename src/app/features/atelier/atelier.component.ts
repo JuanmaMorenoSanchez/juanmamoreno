@@ -289,6 +289,9 @@ export class AtelierComponent implements OnDestroy {
   /** The two lines to paste when the engine has to be started by hand. */
   protected readonly startByHand = START_BY_HAND;
 
+  /** True while the card is being handed back, so the button can say so. */
+  protected readonly evicting = signal(false);
+
   constructor() {
     void this.wake();
     this.recall();
@@ -892,6 +895,23 @@ export class AtelierComponent implements OnDestroy {
       }
     } catch (error) {
       this.failure.set(error instanceof Error ? error.message : 'the switch did not work');
+    }
+  }
+
+  /**
+   * Hands the card back, saying so while it happens.
+   *
+   * Dropping a model is not instant — Edit's weights are gigabytes — and the
+   * button looked dead until it finished. So it reads "Handing it back…" and
+   * refuses a second press.
+   */
+  protected async handBack(): Promise<void> {
+    if (this.evicting()) return;
+    this.evicting.set(true);
+    try {
+      await this.engine.evict();
+    } finally {
+      this.evicting.set(false);
     }
   }
 

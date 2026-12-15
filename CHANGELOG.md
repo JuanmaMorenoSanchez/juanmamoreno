@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.121.0
+
+feat(atelier): one control bar — the engine status, its switch and Hand the card back now share the row with Clear and Run instead of sitting on their own line above the flows. Hand the card back says "Handing it back…" while it works, and the "Which copy?" explanation paragraph is gone.
+
 ## 2.120.1
 
 fix(atelier): the "Start from something" collapse caret was barely visible — made it larger.

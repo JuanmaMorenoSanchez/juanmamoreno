@@ -4701,8 +4701,8 @@ destroying something, and this only declines to start.
 
 The third was drawn at the minor size and sat lower than the other two, which
 is the kind of thing that reads as a mistake before it reads as a hierarchy.
-The explanation above them is a note at 0.82rem rather than prose at full
-size.
+The panel is now the heading and the three presses alone — the explanatory
+paragraph was more words than the self-describing buttons needed.
 *Proven by:* nothing automatic — it is a stylesheet, and what it is about is
 how it looks. Checked by eye on the page.
 

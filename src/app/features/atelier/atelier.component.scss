@@ -77,13 +77,21 @@
   opacity: 0.75;
 }
 
-/* One row above the canvas: what to work on, and what to do with it. */
+/* One row above the canvas: the engine's state on the left, and what to do
+   with the graph on the right. The status strip used to sit on its own line
+   above the flows; it reads as one control bar down here beside Clear and Run. */
 .atelier-bar {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: tokens.$spacing-md;
   flex-wrap: wrap;
   margin: tokens.$spacing-lg 0 tokens.$spacing-sm-md;
+
+  /* Its own vertical margin is for when it stood alone; in the bar the bar
+     owns the spacing. */
+  .atelier-up {
+    margin: 0;
+  }
 }
 
 .atelier-spacer {

@@ -50,57 +50,7 @@
         to ask, and the engine has to be started from a terminal.
       </p>
     </app-local-engine-down>
-  } @else if (engine.health(); as health) {
-    <section class="atelier-up" data-testid="engine-up">
-      <span class="atelier-dot" aria-hidden="true"></span>
-      <span>
-        Running on <strong>{{ health.device }}</strong>
-      </span>
-      @if (health.vramFreeMib !== null) {
-        <span class="atelier-vram">
-          {{ health.vramFreeMib }} MiB free of {{ health.vramTotalMib }}
-        </span>
-      }
-      @if (health.resident) {
-        <span class="atelier-vram">holding {{ health.resident }}</span>
-      }
-      <button
-        type="button"
-        class="engine-switch"
-        role="switch"
-        [attr.aria-checked]="!engine.unreachable()"
-        [disabled]="engine.switching() !== 'idle'"
-        (click)="toggleEngine()"
-        data-testid="engine-switch"
-      >
-        <span class="engine-track" [class.engine-on]="!engine.unreachable()">
-          <span class="engine-knob"></span>
-        </span>
-        <span class="engine-word">
-          @switch (engine.switching()) {
-            @case ('starting') {
-              Switching on…
-            }
-            @case ('stopping') {
-              Switching off…
-            }
-            @default {
-              {{ engine.unreachable() ? 'Engine off' : 'Engine on' }}
-            }
-          }
-        </span>
-      </button>
-      <button
-        type="button"
-        class="atelier-minor"
-        (click)="engine.evict()"
-        [disabled]="engine.switching() !== 'idle'"
-        title="Drops whatever model is loaded, giving the graphics card back to everything else on this machine. The engine keeps running and the weights stay on disk — the next run simply loads them again, which costs seconds for the segmenter and minutes for Edit. It does not stop a run."
-      >
-        Hand the card back
-      </button>
-    </section>
-  } @else {
+  } @else if (!engine.health()) {
     <section class="atelier-up" data-testid="engine-asking">
       <span>Asking the engine…</span>
     </section>
@@ -132,6 +82,57 @@
        diagram saying "the painting goes here" while the painting went
        somewhere else, and then two places to change one thing. -->
   <section class="atelier-bar">
+    @if (engine.health(); as health) {
+      <span class="atelier-up" data-testid="engine-up">
+        <span class="atelier-dot" aria-hidden="true"></span>
+        <span>
+          Running on <strong>{{ health.device }}</strong>
+        </span>
+        @if (health.vramFreeMib !== null) {
+          <span class="atelier-vram">
+            {{ health.vramFreeMib }} MiB free of {{ health.vramTotalMib }}
+          </span>
+        }
+        @if (health.resident) {
+          <span class="atelier-vram">holding {{ health.resident }}</span>
+        }
+        <button
+          type="button"
+          class="engine-switch"
+          role="switch"
+          [attr.aria-checked]="!engine.unreachable()"
+          [disabled]="engine.switching() !== 'idle'"
+          (click)="toggleEngine()"
+          data-testid="engine-switch"
+        >
+          <span class="engine-track" [class.engine-on]="!engine.unreachable()">
+            <span class="engine-knob"></span>
+          </span>
+          <span class="engine-word">
+            @switch (engine.switching()) {
+              @case ('starting') {
+                Switching on…
+              }
+              @case ('stopping') {
+                Switching off…
+              }
+              @default {
+                {{ engine.unreachable() ? 'Engine off' : 'Engine on' }}
+              }
+            }
+          </span>
+        </button>
+        <button
+          type="button"
+          class="atelier-minor"
+          (click)="handBack()"
+          [disabled]="evicting() || engine.switching() !== 'idle'"
+          title="Drops whatever model is loaded, giving the graphics card back to everything else on this machine. The engine keeps running and the weights stay on disk — the next run simply loads them again, which costs seconds for the segmenter and minutes for Edit. It does not stop a run."
+        >
+          {{ evicting() ? 'Handing it back…' : 'Hand the card back' }}
+        </button>
+      </span>
+    }
     <span class="atelier-spacer"></span>
 
     <button type="button" class="atelier-minor" (click)="clear()" data-testid="clear">
@@ -159,12 +160,6 @@
   @if (choosing()) {
     <section class="atelier-down" data-testid="which-copy">
       <h2 class="catalog-subheading">Which copy?</h2>
-      <p>
-        The same graph on a bigger painting takes longer and gives a bigger picture. The small copy
-        is for finding out whether this is the right instruction; the big one is for the run you
-        mean to keep. The same seed at a different size is a different picture, so the last run is a
-        run and not a resize.
-      </p>
       <!-- One row of equals: three presses of the same weight, and the one
            that backs out wears the colour a cancel wears. -->
       <div class="atelier-choice">
