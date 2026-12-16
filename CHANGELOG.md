@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.126.0
+
+feat(atelier): a generated image is named by its recipe — `<run>-<hand>-<fast|quality>-<weird|notweird>-<n>.png` (`nostyle` when no LoRA) — so how each picture was made reads off its filename at a glance. Generic descriptors only, never the LoRA's private trigger token.
+
 ## 2.125.1
 
 fix(atelier): reel mp4s carried ffmpeg/libx264 version tags and an encode time; the encoder now writes them anonymous (bitexact + an SEI-stripping bitstream filter + cleared encoder tags), on both the single-clip and join paths. Generated PNGs already carry no metadata. Images/video produced by the atelier no longer embed tool-, machine- or time-identifying data.

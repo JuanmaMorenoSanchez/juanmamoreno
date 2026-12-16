@@ -92,6 +92,14 @@ class KeepingTest(unittest.TestCase):
         with Image.open(catalogue.OUT / "run1-1.png") as kept:
             self.assertEqual(kept.size, (4, 4))
 
+    def test_a_recipe_names_the_file_by_how_it_was_made(self) -> None:
+        # Generate carries a `recipe` out with its image; the kept file is named
+        # by it so the graph's results read oil-fast-weird at a glance.
+        produced = {"g": {"image": an_image(), "recipe": "oil-fast-weird"}}
+        saved = self.keep({"g": {"type": "edit"}}, produced, [])
+        self.assertEqual(saved, ["run1-oil-fast-weird-1.png"])
+        self.assertTrue((catalogue.OUT / "run1-oil-fast-weird-1.png").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -420,6 +420,13 @@ def _generate(inputs, params, context) -> dict[str, Any]:
         else:
             saying("generating in the trained hand — a few minutes")
 
+    # The recipe, carried out so the auto-keep can name the file by how it was
+    # made (oil-fast-weird). Generic words, not the LoRA trigger token.
+    recipe = (
+        f"{'nostyle' if hand == 'none' else hand}"
+        f"-{'quality' if quality else 'fast'}"
+        f"-{'weird' if weird else 'notweird'}"
+    )
     return {
         "image": make.atelier(
             str(params["prompt"]),
@@ -428,7 +435,8 @@ def _generate(inputs, params, context) -> dict[str, Any]:
             quality,
             watching=context.get("watching_steps"),
             stopped=context.get("stopped"),
-        )
+        ),
+        "recipe": recipe,
     }
 
 
@@ -663,7 +671,10 @@ def keep_terminal_images(
             if (node_id, port) in consumed or not isinstance(value, Image.Image):
                 continue
             kept += 1
-            name = f"{batch}-{kept}.png"
+            # A node may carry a `recipe` (Generate does) so its result is named
+            # by how it was made; the counter stays to keep names unique.
+            recipe = outputs.get("recipe")
+            name = f"{batch}-{recipe}-{kept}.png" if isinstance(recipe, str) else f"{batch}-{kept}.png"
             _trimmed(value).save(OUT / name)
             if name not in saved:
                 saved.append(name)

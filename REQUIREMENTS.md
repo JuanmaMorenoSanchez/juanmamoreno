@@ -5150,6 +5150,11 @@ a *weird* toggle on by default, and a *Fast*/*Quality* switch. The hand is a
 trained LoRA on the engine's own base; weird and quality together are his
 favourite recipe, a loose generate refined back over itself.
 
+**The recipe names the file.** A generate's result is written as
+`<run>-<hand>-<fast|quality>-<weird|notweird>-<n>.png` — `nostyle` when no LoRA
+— so how a picture was made reads off its name at a glance, for later reference.
+The words are generic descriptors, never the LoRA's private trigger token.
+
 **The other boxes keep only what a painter would say.** Edit takes an
 instruction and a style and nothing else; the clip nodes take a prompt, what
 this one painting must not become ([R204](#r204)), the seconds, and whether to
@@ -5165,7 +5170,8 @@ Keep wired after it), `test_make.py`
 quality piece in a hand is the refined two-stage one, no-LoRA never refines,
 and each other combination is one generate pass at the right strength, guidance,
 size and steps — plus a bad hand refused and a fresh seed each press),
-`test_style.py` "test_no_note_is_left_behind_for_a_setting_that_is_gone", and
+`test_style.py` "test_no_note_is_left_behind_for_a_setting_that_is_gone",
+`test_keeping.py` "test_a_recipe_names_the_file_by_how_it_was_made", and
 `atelier.component.spec.ts`
 
 ### R196 — A shape the model cannot draw is refused before it is generated · met
