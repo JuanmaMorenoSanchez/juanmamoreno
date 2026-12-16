@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.125.0
+
+feat(code-engine): `POST /agent` runs an agent loop over the repo — the coder model lists/reads files, runs an allowlisted command (test/lint/build/git status/diff), and proposes changes, answering with its steps, summary and proposals. It never writes (proposals apply through `/write` on approval) and never runs free-form shell. Not yet wired to the `/code` page.
+
 ## 2.124.0
 
 feat(catalogue-admin): a "Crop transparent padding off old pieces" button triggers the backend's one-shot pass that trims every kept picture saved before the engine cropped on the way in, and shows the tally.

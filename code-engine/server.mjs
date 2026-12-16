@@ -16,6 +16,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { resolve, sep, isAbsolute, basename, dirname } from 'node:path';
+import { agent } from './agent.mjs';
 
 const execFileP = promisify(execFile);
 
@@ -149,6 +150,22 @@ export function handlerFor(root) {
         await mkdir(dirname(abs), { recursive: true }); // a new file may need a new folder
         await writeFile(abs, content, 'utf8');
         return json(res, 200, { ok: true, path: rel });
+      }
+
+      if (url.pathname === '/agent' && req.method === 'POST') {
+        let task;
+        try {
+          task = JSON.parse(await readBody(req)).task;
+        } catch {
+          return json(res, 400, { error: 'send JSON { task }' });
+        }
+        if (typeof task !== 'string' || !task.trim()) {
+          return json(res, 400, { error: 'task must be a non-empty string' });
+        }
+        // The whole loop runs here and answers when it is done, which may be
+        // minutes if it runs the tests. Writes come back as proposals, applied
+        // only when he approves one through /write.
+        return json(res, 200, await agent({ root, task }));
       }
 
       return json(res, 404, { error: 'unknown endpoint' });

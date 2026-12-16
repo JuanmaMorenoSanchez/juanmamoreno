@@ -7293,6 +7293,23 @@ into a new folder, and refuses one that escapes"); `review.spec.ts` (parsing and
 the line diff); `chat.component.spec.ts` ("turns a path-tagged reply into a
 proposal, and writes it only on apply").
 
+### R280 — The code engine can run an agent over the repo, safely · met
+Beyond reading and writing one file at a time, the code engine's `POST /agent`
+runs a loop against the local coder model: it lists files, reads them, runs an
+allowed command, and proposes changes, until it is done, then answers with the
+steps it took, its summary, and its proposals as `{ path, content }`. Two limits
+make it safe to reach from a browser over loopback: it **never writes** — a
+change is a proposal that `/write` applies only on his approval — and it **never
+runs free-form shell**, only a fixed menu by name (`test`, `lint`, `build`, `git
+status`, `git diff`), so "run the tests" can never become "run anything". The
+loop stops at a step limit rather than looping for ever, and the model call is
+injected so it is tested without a running model. Not yet wired to the `/code`
+page — the endpoint and its guarantees come first.
+*Proven by:* `code-engine/engine.test.mjs` ("runAllowed runs a command from the
+menu and refuses anything else"; "the agent loops over tools, proposes a write
+without applying it, and stops"; "the agent stops at the step limit rather than
+looping for ever").
+
 ### R269 — A text can set the artist's own paintings into its body as illustrations · met
 In a text's body, a paragraph that is nothing but `[[n]]` is an illustration of
 painting n: the page resolves the catalogue number to the painting and renders it
