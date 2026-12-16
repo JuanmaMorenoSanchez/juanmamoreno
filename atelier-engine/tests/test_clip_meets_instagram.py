@@ -109,6 +109,20 @@ class ClipMeetsInstagramTest(unittest.TestCase):
     def test_it_is_smaller_than_the_ceiling(self) -> None:
         self.assertLess(int(self.said["format"]["size"]), MOST_BYTES)
 
+    def test_it_carries_no_identifying_metadata(self) -> None:
+        """Nothing in the file names the tool, the machine, or when it was made.
+
+        A reel lands in a public bucket. By default ffmpeg stamps its own and
+        libx264's version into the container and the bitstream; `ANONYMISE`
+        removes them. Checked against the bytes and the probed tags, not the
+        flags — a flag is a claim.
+        """
+        self.assertNotIn("encoder", self.said["format"].get("tags", {}))
+        self.assertNotIn("encoder", self.video.get("tags", {}))
+        raw = self.where.read_bytes()
+        for mark in (b"Lavf", b"Lavc", b"x264 - core"):
+            self.assertNotIn(mark, raw, f"{mark!r} is still in the file")
+
     # ---- the video stream ----
 
     def test_the_codec_is_one_of_the_two_allowed(self) -> None:

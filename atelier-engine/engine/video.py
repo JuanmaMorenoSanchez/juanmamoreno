@@ -911,6 +911,25 @@ def scenes(
     return frames
 
 
+#: Flags that keep an mp4 anonymous — nothing in it ties to a machine or a run.
+#: `bitexact` drops ffmpeg's Lavf/Lavc version tags and zeroes the encode time;
+#: the bitstream filter strips libx264's own version-and-settings SEI;
+#: `-map_metadata -1` drops anything an input clip carried in (the join path);
+#: and clearing the per-stream `encoder` tag removes the one libavcodec writes
+#: back after that. What is left is generic container structure — the same tags
+#: every mp4 has. Proven by the "carries no identifying metadata" clause in
+#: test_clip_meets_instagram.
+ANONYMISE = [
+    "-flags:v", "+bitexact",
+    "-flags:a", "+bitexact",
+    "-fflags", "+bitexact",
+    "-bsf:v", "filter_units=remove_types=6",
+    "-map_metadata", "-1",
+    "-metadata:s:v:0", "encoder=",
+    "-metadata:s:a:0", "encoder=",
+]
+
+
 def write_video(
     frames: list[np.ndarray],
     where: Path,
@@ -972,6 +991,7 @@ def write_video(
             # Lets a browser start playing before the whole file has arrived.
             "-movflags", "+faststart",
             *scaling,
+            *ANONYMISE,
             str(where),
         ],
         input=b"".join(frame.tobytes() for frame in frames),
@@ -1063,6 +1083,7 @@ def joining(clips: list[Path], where: Path, size: tuple[int, int], fps: int = FP
         # would otherwise make the join play at a different speed.
         "-r", str(fps),
         "-movflags", "+faststart",
+        *ANONYMISE,
         str(where),
     ]
 

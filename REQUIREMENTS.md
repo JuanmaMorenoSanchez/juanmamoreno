@@ -4136,9 +4136,21 @@ was to publish one. Silence costs a few kilobytes and ends the question.
 being padded — which would mean the engine composing for a frame the painting
 was not made for. That choice rests entirely on the range, so the range is
 what the test checks, including for the tallest canvas in the catalogue.
-*Proven by:* the engine's `test_clip_meets_instagram.py` (14 tests, including
-"test_there_is_an_audio_stream_at_all", "test_the_index_is_at_the_front_of_the_file"
-and "test_every_setting_the_node_offers_makes_a_publishable_clip"), which
+
+**And a clip carries nothing that names the tool, the machine, or the hour.** By
+default ffmpeg stamps its own and libx264's version into the container and the
+bitstream, and a reel lands in a public bucket — so the encoder writes it
+anonymous: bitexact to drop the version tags and zero the encode time, a
+bitstream filter to strip libx264's version SEI, and the per-stream encoder tag
+cleared. What is left is the generic mp4 structure every clip shares. The join
+path carries the same flags, so a joined reel is as anonymous as a single one.
+The produced images leak nothing to begin with — a generated PNG is written with
+no text, time, or EXIF chunk at all.
+*Proven by:* the engine's `test_clip_meets_instagram.py` (15 tests, including
+"test_there_is_an_audio_stream_at_all", "test_the_index_is_at_the_front_of_the_file",
+"test_it_carries_no_identifying_metadata" and
+"test_every_setting_the_node_offers_makes_a_publishable_clip") and
+`test_joining.py` "test_the_join_strips_identifying_metadata_too", which
 `npm test` does not run.
 *Also proven by:* B74 in the backend, for the journey the file makes.
 

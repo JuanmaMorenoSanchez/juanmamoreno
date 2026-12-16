@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.125.1
+
+fix(atelier): reel mp4s carried ffmpeg/libx264 version tags and an encode time; the encoder now writes them anonymous (bitexact + an SEI-stripping bitstream filter + cleared encoder tags), on both the single-clip and join paths. Generated PNGs already carry no metadata. Images/video produced by the atelier no longer embed tool-, machine- or time-identifying data.
+
 ## 2.125.0
 
 feat(code-engine): `POST /agent` runs an agent loop over the repo — the coder model lists/reads files, runs an allowlisted command (test/lint/build/git status/diff), and proposes changes, answering with its steps, summary and proposals. It never writes (proposals apply through `/write` on approval) and never runs free-form shell. Not yet wired to the `/code` page.

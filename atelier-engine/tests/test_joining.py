@@ -56,6 +56,13 @@ class JoiningTest(unittest.TestCase):
         for clip in self.clips:
             self.assertIn(str(clip), argv)
 
+    def test_the_join_strips_identifying_metadata_too(self) -> None:
+        # The join is a second encoder, so it carries the same anonymising flags
+        # as write_video — a joined reel must be as anonymous as a single one.
+        argv = video.joining(self.clips, self.out, (320, 240))
+        self.assertIn("-map_metadata", argv)
+        self.assertIn("filter_units=remove_types=6", argv)
+
     def test_the_first_clip_keeps_its_first_frame(self) -> None:
         # It is his painting, or the frame he started from. Trimming it would
         # cut the beginning of the film rather than a duplicate.
