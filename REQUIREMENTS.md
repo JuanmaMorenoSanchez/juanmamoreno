@@ -4305,9 +4305,10 @@ mean the same thing by "big enough", and a second implementation would drift.
 *Proven by:* `catalogue-painting.service.spec.ts` ("takes the original when the
 big copy is asked for", "does not even ask for the original by default", "says
 plainly when the browser could not reduce the original") and
-`atelier.component.spec.ts` "choosing a quality" (6 tests: the fetch takes the
+`atelier.component.spec.ts` "choosing a quality" (7 tests: the fetch takes the
 web copy, Run asks instead of running, the big copy is fetched once and only
-when chosen, and a file of his own runs straight away)
+when chosen, and a file of his own — or a graph with no Painting box, such as a
+Generate — runs straight away)
 
 ### R155 — A kept picture says which copy it was made from · met
 Everything kept from the atelier carries a `web` or `high` badge on its

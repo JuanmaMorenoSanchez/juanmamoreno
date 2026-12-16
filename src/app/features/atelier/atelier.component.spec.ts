@@ -2180,6 +2180,20 @@ describe('AtelierComponent', () => {
       expect(wantedByCall).toEqual(['web', 'high']);
     });
 
+    it('runs straight away when the graph has no Painting box', async () => {
+      // A Generate makes a picture from nothing. The last-loaded catalogue
+      // painting is still remembered, but this graph does not use it, so there
+      // is no copy to choose between.
+      const { fixture, host } = await ready();
+      guts(fixture).nodes.set([{ id: 'g', type: 'generate', x: 0, y: 0, params: {} }]);
+      fixture.detectChanges();
+
+      at(host, 'run')?.click();
+      fixture.detectChanges();
+
+      expect(at(host, 'which-copy')).toBeNull();
+    });
+
     it('runs straight away for a file he chose himself', async () => {
       // There is no bigger copy of his own file to go and get, so asking would
       // be offering something that cannot be done.

@@ -1015,7 +1015,10 @@ export class AtelierComponent implements OnDestroy {
    * as it is.
    */
   protected asked(): void {
-    if (this.fromCatalogue() && !this.busy()) {
+    // Only worth asking when the graph actually uses the painting: a Generate
+    // makes a picture from nothing, so which copy of the last-loaded painting
+    // to fetch is a question about a box that is not on the canvas.
+    if (this.fromCatalogue() && this.needsPainting() && !this.busy()) {
       this.choosing.set(true);
       return;
     }
