@@ -98,6 +98,8 @@
   -->
   <app-subjects-backfill [paintings]="rows()"></app-subjects-backfill>
 
+  <app-pieces-tighten></app-pieces-tighten>
+
   @if (order() === 'posted' && nothingPosted()) {
     <p class="cat-empty" role="status">Nothing has been posted to Instagram yet.</p>
   }

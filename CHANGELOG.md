@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.124.0
+
+feat(catalogue-admin): a "Crop transparent padding off old pieces" button triggers the backend's one-shot pass that trims every kept picture saved before the engine cropped on the way in, and shows the tally.
+
 ## 2.123.0
 
 feat(atelier): a kept result is cropped to the bounding box of its non-transparent pixels before it is written, so a cut figure no longer carries a canvas of empty transparent space into the bucket. Opaque results and layers that feed a parallax are untouched.

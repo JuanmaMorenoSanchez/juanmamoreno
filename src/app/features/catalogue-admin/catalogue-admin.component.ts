@@ -22,6 +22,7 @@ import { EssayPanelComponent } from './essay-panel.component';
 import { CertificatePanelComponent } from './certificate-panel.component';
 import { NetworkIconComponent } from './network-icon.component';
 import { SubjectsBackfillComponent } from './subjects-backfill.component';
+import { PiecesTightenComponent } from './pieces-tighten.component';
 import { NETWORKS } from './networks';
 import { AskService } from '@shared/services/ask.service';
 
@@ -83,6 +84,7 @@ const METRIC_OF: Partial<Record<Order, string>> = {
     CertificatePanelComponent,
     NetworkIconComponent,
     SubjectsBackfillComponent,
+    PiecesTightenComponent,
   ],
 })
 export class CatalogueAdminComponent {

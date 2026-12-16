@@ -3623,11 +3623,21 @@ and record together.
 **The bytes come back through the backend, not from a url.** Nothing stores one:
 a signed url is a credential with an expiry and an object url outlives any
 decision to stop sharing it.
+
+**The pieces kept before the engine cropped are tightened by a button, once.**
+The catalogue admin page carries **Crop transparent padding off old pieces**,
+which asks the backend's one-shot `atelier-pieces/tighten` to trim every kept
+picture that still carries an empty transparent border and answers with a tally.
+New pieces arrive already cropped, so the backlog is finite and the button is
+run by hand rather than on a schedule.
 *Proven by:* `atelier.component.spec.ts` "offers to keep each layer, and keeps
 nothing without being asked" and "shows what has already been kept, which
-outlives the engine"; the cropping is `atelier-engine/tests/test_keeping.py`
+outlives the engine"; the cropping on the way in is
+`atelier-engine/tests/test_keeping.py`
 "test_transparent_borders_are_cropped_off_a_kept_result" and
-"test_an_opaque_result_is_left_at_full_size". The backend half is B69 there.
+"test_an_opaque_result_is_left_at_full_size"; the button is
+`pieces-tighten.component.spec.ts` "posts to the tighten route with the admin
+bearer and shows the tally". The backend half is B69 there.
 
 ### R140 — A painting moves without a video model · met
 **Depth** reads how far away each part of a painting is and writes the map out
