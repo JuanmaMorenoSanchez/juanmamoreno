@@ -608,6 +608,28 @@ def _scenes(inputs, params, context) -> dict[str, Any]:
     }
 
 
+def _trimmed(image: Image.Image) -> Image.Image:
+    """Crop fully-transparent borders off a result before it is written.
+
+    A cut figure sits on a full-canvas transparent field, most of it empty, and
+    the empty pixels are still bytes on disk. The alpha channel's bounding box
+    is the smallest rectangle holding every pixel that is not fully see-through,
+    so cropping to it drops only pixels that carry nothing — a semi-transparent
+    pixel has non-zero alpha and is kept. A result with no alpha, or one that is
+    transparent edge to edge, is left exactly as it is.
+
+    Only terminal results are trimmed. A layer that feeds a parallax downstream
+    is drawn at an absolute offset on the full canvas, so trimming it there
+    would move its content; those are not kept here.
+    """
+    if "A" not in image.getbands():
+        return image
+    box = image.getchannel("A").getbbox()
+    if box and box != (0, 0, image.width, image.height):
+        return image.crop(box)
+    return image
+
+
 def keep_terminal_images(
     nodes: dict[str, dict[str, Any]],
     catalogue: dict[str, NodeType],
@@ -642,7 +664,7 @@ def keep_terminal_images(
                 continue
             kept += 1
             name = f"{batch}-{kept}.png"
-            value.save(OUT / name)
+            _trimmed(value).save(OUT / name)
             if name not in saved:
                 saved.append(name)
 

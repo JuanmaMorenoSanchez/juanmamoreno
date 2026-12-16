@@ -75,6 +75,23 @@ class KeepingTest(unittest.TestCase):
         produced = {"a": {"image": an_image()}, "b": {"image": an_image((9, 9, 9))}}
         self.assertEqual(self.keep(nodes, produced, []), ["run1-1.png", "run1-2.png"])
 
+    def test_transparent_borders_are_cropped_off_a_kept_result(self) -> None:
+        # A 10×10 field, fully transparent but for an opaque 2×2 block at (3,3):
+        # the kept file should be just that block, nothing of the empty border.
+        field = Image.new("RGBA", (10, 10), (0, 0, 0, 0))
+        for x in range(3, 5):
+            for y in range(3, 5):
+                field.putpixel((x, y), (200, 100, 50, 255))
+        self.keep({"e": {"type": "edit"}}, {"e": {"image": field}}, [])
+        with Image.open(catalogue.OUT / "run1-1.png") as kept:
+            self.assertEqual(kept.size, (2, 2))
+            self.assertEqual(kept.getpixel((0, 0))[:3], (200, 100, 50))
+
+    def test_an_opaque_result_is_left_at_full_size(self) -> None:
+        self.keep({"e": {"type": "edit"}}, {"e": {"image": an_image()}}, [])
+        with Image.open(catalogue.OUT / "run1-1.png") as kept:
+            self.assertEqual(kept.size, (4, 4))
+
 
 if __name__ == "__main__":
     unittest.main()

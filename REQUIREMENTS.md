@@ -3600,6 +3600,15 @@ this" is gone from the palette and from every ready-made flow. Results are named
 by the run and a number. A node that writes its own named output (Depth, Video,
 Scenes, the sketch) still does, and a source box is not a result.
 
+**A transparent result is cropped to its content before it is written.** A cut
+figure sits on a full-canvas transparent field that is mostly empty, and the
+empty pixels are bytes on disk and in the bucket. Each terminal result is
+trimmed to the bounding box of its non-transparent pixels — a semi-transparent
+pixel is kept, so nothing that carries anything is lost — while an opaque result
+and one transparent edge to edge are left as they are. Only terminal results are
+trimmed: a layer that feeds a parallax is drawn at an absolute offset on the full
+canvas and keeps its size.
+
 **Each result has a Save and a Download beside it, and nothing happens until one
 is pressed.** Save sends it to the bucket and Firestore through the backend's
 admin-guarded routes, tagged with the painting's token id when the painting came
@@ -3616,7 +3625,9 @@ a signed url is a credential with an expiry and an object url outlives any
 decision to stop sharing it.
 *Proven by:* `atelier.component.spec.ts` "offers to keep each layer, and keeps
 nothing without being asked" and "shows what has already been kept, which
-outlives the engine". The backend half is B69 there.
+outlives the engine"; the cropping is `atelier-engine/tests/test_keeping.py`
+"test_transparent_borders_are_cropped_off_a_kept_result" and
+"test_an_opaque_result_is_left_at_full_size". The backend half is B69 there.
 
 ### R140 — A painting moves without a video model · met
 **Depth** reads how far away each part of a painting is and writes the map out
