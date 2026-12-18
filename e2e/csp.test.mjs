@@ -30,7 +30,7 @@ import { BASE_URL, launchBrowser } from './browser.mjs';
  * page draws the catalogue and the viewer, the atelier runs the sandboxed
  * frame, the door offers the wallet, and `/pieces` is one of the four
  * routes with no file of its own — it arrives through `404.html`, which is the
- * copy of the home page, and proves the policy travelled into that too.
+ * copy of the empty client shell, and proves the policy travelled into that too.
  */
 const PAGES = [
   '/',
@@ -162,8 +162,8 @@ describe('the content security policy', () => {
 
   it('is in the file that answers the routes with no file of their own', async () => {
     // `/pieces`, `/atelier` and `/generative/:id` are served as `404.html`.
-    // It is copied from the home page after the policy is written, so this
-    // fails if those two build steps are ever reordered.
+    // It is copied from the empty client shell after the policy is written, so
+    // this fails if those two build steps are ever reordered.
     const html = await readFile('dist/juanmamoreno/browser/404.html', 'utf8');
 
     assert.match(html, /<meta http-equiv="Content-Security-Policy"/i);

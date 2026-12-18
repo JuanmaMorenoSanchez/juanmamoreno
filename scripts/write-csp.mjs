@@ -147,7 +147,15 @@ async function appPages(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) found.push(...(await appPages(path)));
-    else if (entry.name === 'index.html' || entry.name === '404.html') found.push(path);
+    else if (
+      entry.name === 'index.html' ||
+      entry.name === 'index.csr.html' ||
+      entry.name === '404.html'
+    )
+      // `index.csr.html` is the empty client shell `write-404.mjs` copies to
+      // `404.html`, so it needs the policy too (its inline scripts are the same
+      // theme/js setters every page carries, already in the global union).
+      found.push(path);
   }
   return found;
 }

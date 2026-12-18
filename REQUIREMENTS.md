@@ -1767,6 +1767,15 @@ nothing behind it. GitHub Pages answers a path it has no file for with
 `404.html`, and because that file is the application, the router reads the
 address and draws the right page. The status stays 404; the page is correct.
 
+**The fallback is the empty client shell, not the home page.** It used to be a
+copy of `index.html` — the prerendered home page, 200 KB of its markup — so a
+refresh on one of these routes painted the whole home page for the moment the
+bundle took to boot and route, then swapped to the right one: a visible flash of
+the wrong page, worst on the guarded pages a refresh lands on most. It is a copy
+of `index.csr.html` now, the same application with an empty `<app-root>` and no
+prerendered body, so the miss shows only the site's background until the router
+draws the real page.
+
 **This worked and nothing in this repository knew it.** `404.html` was written
 by `angular-cli-ghpages` at publish time as a default of that tool — not by
 the build, not named anywhere, and not checked. The day the default changed,
@@ -1783,8 +1792,8 @@ is still a miss here, and `verify-render` has already failed the build by
 then.
 *Proven by:* `published-sketches.test.mjs`, every test in which opens
 `/generative/:id` against the built site and would fail on the bare 404 — and
-`write-404.mjs`, which exits 1 rather than writing nothing if `index.html` is
-not there.
+`write-404.mjs`, which exits 1 rather than writing nothing if the empty client
+shell it copies is not in the build.
 
 ### R226 — The catalogue can be walked from the paintings themselves · met
 A reader who has opened one painting can reach the one before it and the one

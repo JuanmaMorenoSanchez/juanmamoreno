@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.127.1
+
+fix(spa): a hard refresh on a browser-rendered route (the atelier and the other guarded pages) flashed the whole home page before routing, because the GitHub Pages 404 fallback was a copy of the prerendered `index.html`. It is the empty client shell (`index.csr.html`) now, so a reload shows only the site background until the router draws the right page.
+
 ## 2.127.0
 
 feat(atelier): when the engine is off, the node canvas and the run controls are hidden entirely — only the engine switch remains — instead of rendering an empty, inert workspace with nothing to do in it.
