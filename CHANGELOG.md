@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.127.0
+
+feat(atelier): when the engine is off, the node canvas and the run controls are hidden entirely — only the engine switch remains — instead of rendering an empty, inert workspace with nothing to do in it.
+
 ## 2.126.0
 
 feat(atelier): a generated image is named by its recipe — `<run>-<hand>-<fast|quality>-<weird|notweird>-<n>.png` (`nostyle` when no LoRA) — so how each picture was made reads off its filename at a glance. Generic descriptors only, never the LoRA's private trigger token.

@@ -81,8 +81,8 @@
        file field, the number, the thumbnail and its name — which is the
        diagram saying "the painting goes here" while the painting went
        somewhere else, and then two places to change one thing. -->
-  <section class="atelier-bar">
-    @if (engine.health(); as health) {
+  @if (engine.health(); as health) {
+    <section class="atelier-bar">
       <span class="atelier-up" data-testid="engine-up">
         <span class="atelier-dot" aria-hidden="true"></span>
         <span>
@@ -132,22 +132,22 @@
           {{ evicting() ? 'Handing it back…' : 'Hand the card back' }}
         </button>
       </span>
-    }
-    <span class="atelier-spacer"></span>
+      <span class="atelier-spacer"></span>
 
-    <button type="button" class="atelier-minor" (click)="clear()" data-testid="clear">
-      Clear the canvas
-    </button>
-    <button
-      type="button"
-      class="atelier-go"
-      [disabled]="!ready()"
-      (click)="asked()"
-      data-testid="run"
-    >
-      {{ busy() ? 'Running…' : 'Run' }}
-    </button>
-  </section>
+      <button type="button" class="atelier-minor" (click)="clear()" data-testid="clear">
+        Clear the canvas
+      </button>
+      <button
+        type="button"
+        class="atelier-go"
+        [disabled]="!ready()"
+        (click)="asked()"
+        data-testid="run"
+      >
+        {{ busy() ? 'Running…' : 'Run' }}
+      </button>
+    </section>
+  }
 
   <!--
     Which copy to run on, asked at the moment of running.
@@ -187,22 +187,24 @@
     </section>
   }
 
-  <app-node-canvas
-    [catalogue]="catalogue()"
-    [nodes]="nodes()"
-    [edges]="edges()"
-    [painting]="preview()"
-    [paintingName]="chosen()"
-    [tokenId]="tokenId()"
-    [fetching]="fetching()"
-    [fitting]="fitting()"
-    (changed)="redraw($event)"
-    (drawing)="draw($event)"
-    (arranging)="arrange($event)"
-    (choseFile)="chose($event)"
-    (typedToken)="tokenTyped($event)"
-    (enteredToken)="tokenEntered()"
-  />
+  @if (engine.health()) {
+    <app-node-canvas
+      [catalogue]="catalogue()"
+      [nodes]="nodes()"
+      [edges]="edges()"
+      [painting]="preview()"
+      [paintingName]="chosen()"
+      [tokenId]="tokenId()"
+      [fetching]="fetching()"
+      [fitting]="fitting()"
+      (changed)="redraw($event)"
+      (drawing)="draw($event)"
+      (arranging)="arrange($event)"
+      (choseFile)="chose($event)"
+      (typedToken)="tokenTyped($event)"
+      (enteredToken)="tokenEntered()"
+    />
+  }
 
   @if (moving(); as map) {
     @if (preview(); as url) {

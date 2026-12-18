@@ -431,10 +431,14 @@ describe('AtelierComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Invented Later');
   });
 
-  it('will not run while the engine is unreachable', () => {
+  it('shows no canvas or run controls while the engine is unreachable', () => {
+    // Nothing to run on and nothing to draw, so the working surface is not
+    // shown at all until the engine answers — only the way to start it.
     const { host } = build({ unreachable: true });
 
-    expect((at(host, 'run') as HTMLButtonElement).disabled).toBe(true);
+    expect(at(host, 'run')).toBeNull();
+    expect(host.querySelector('app-node-canvas')).toBeNull();
+    expect(at(host, 'engine-switch')).not.toBeNull();
   });
 
   it('will not run with an empty canvas', () => {

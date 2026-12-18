@@ -3577,8 +3577,8 @@ reason when stopping is refused mid-run", "says so when Windows was asked and
 nothing answered", "says the engine is
 not answering, and that the site is not at fault", "names all three reasons it
 could be unreachable, including the one Chrome causes", "builds its palette from
-what the engine says it can do" and "will not run while the engine is
-unreachable") and `engine.service.spec.ts` (8 tests, including "declares the loopback
+what the engine says it can do" and "shows no canvas or run controls while the
+engine is unreachable") and `engine.service.spec.ts` (8 tests, including "declares the loopback
 address space, which is not the same as local" and "treats not being able to
 reach it as a state, not an error"), and the caveat is held to the box that
 earns it by "does not warn about naming, because a clip names nothing". The
