@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.128.0
+
+feat(atelier): a **Bulk** toggle by Run sweeps the Generate box over all six options — oil, watercolour and no-LoRA, each weird and not — on one shared seed, so only the option changes between the pictures; results gather into their own grid, each kept on the machine until Saved. Quality renders are left out of the sweep for now. Also: a full-size kept piece now steps through the shelf with the left/right arrow keys.
+
 ## 2.127.1
 
 fix(spa): a hard refresh on a browser-rendered route (the atelier and the other guarded pages) flashed the whole home page before routing, because the GitHub Pages 404 fallback was a copy of the prerendered `index.html`. It is the empty client shell (`index.csr.html`) now, so a reload shows only the site background until the router draws the right page.

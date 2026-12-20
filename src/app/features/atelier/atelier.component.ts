@@ -47,6 +47,18 @@ import {
 const SAVED = 'juanmamoreno.atelier.graph';
 
 /**
+ * What a bulk sweep covers: every hand, weird and not, on one shared seed.
+ *
+ * Quality is left out for now — a weird Quality piece in a trained hand is the
+ * hour-long img2img refine, and six fast passes are minutes. Add `'Quality'` to
+ * `BULK_MODES` to bring the slow renders back. The hand words are the Generate
+ * node's own choices (`GENERATE_HANDS` on the engine); the file each produces is
+ * named by how it was made (oil-fast-weird-seed1234), which is its label here.
+ */
+const BULK_HANDS = ['Oil', 'Watercolour', 'Default (no LoRA)'] as const;
+const BULK_MODES = ['Fast'] as const;
+
+/**
  * A 1×1 PNG, sent as the painting for a graph that uses none — a bare Generate.
  *
  * shortcut: the engine's `/graph` still requires an image field even when no
@@ -254,6 +266,11 @@ export class AtelierComponent implements OnDestroy {
     this.nodes().some((node) => node.type === 'painting')
   );
 
+  /** The first Generate box on the canvas, which a bulk sweep reads from. */
+  protected readonly generateNode = computed(
+    () => this.nodes().find((node) => node.type === 'generate') ?? null
+  );
+
   protected readonly ready = computed(
     () =>
       !this.busy() &&
@@ -273,6 +290,8 @@ export class AtelierComponent implements OnDestroy {
     if (this.busy()) return null;
     if (this.engine.unreachable()) return 'The engine is not reachable — start it to run.';
     if (this.nodes().length === 0) return 'The canvas is empty — drop a flow or node onto it.';
+    if (this.bulk() && !this.generateNode())
+      return 'Bulk sweeps a Generate box — add one to the canvas.';
     if (this.needsPainting() && this.painting() === null)
       return 'The Painting box has no painting — pick one from the catalogue or open a file.';
     const missing = this.unjoined();
@@ -292,10 +311,23 @@ export class AtelierComponent implements OnDestroy {
   /** True while the card is being handed back, so the button can say so. */
   protected readonly evicting = signal(false);
 
+  /** Whether Run sweeps the Generate box over every option rather than running once. */
+  protected readonly bulk = signal(false);
+  /** Files a bulk sweep produced, each on the engine until it is Saved. */
+  protected readonly bulkResults = signal<string[]>([]);
+  /** Which option a sweep is on, for the line by the progress bar. */
+  protected readonly bulkAt = signal<string | null>(null);
+
   constructor() {
     void this.wake();
     this.recall();
     void this.kept.refresh();
+
+    // Arrow keys step through the shelf while a piece is shown full size. On
+    // the document because the fullscreen element is the picture itself, which
+    // is not ours to put a listener on.
+    document.addEventListener('keydown', this.onFullscreenKey);
+    document.addEventListener('fullscreenchange', this.onFullscreenChange);
 
     const from = this.route.snapshot.queryParamMap.get('from');
     if (from) void this.continueFrom(from);
@@ -628,6 +660,8 @@ export class AtelierComponent implements OnDestroy {
   ngOnDestroy(): void {
     this.stopSettling();
     this.gone = true;
+    document.removeEventListener('keydown', this.onFullscreenKey);
+    document.removeEventListener('fullscreenchange', this.onFullscreenChange);
   }
 
   /**
@@ -873,10 +907,72 @@ export class AtelierComponent implements OnDestroy {
    * it.
    */
   protected fullSize(piece: KeptPiece): void {
-    const media = document.querySelector<HTMLElement>(
-      `[data-media="${piece.id}"] img, [data-media="${piece.id}"] video`
-    );
+    this.fullscreenAt = this.kept.pieces().findIndex((one) => one.id === piece.id);
+    const media = this.mediaElement(piece.id);
     void media?.requestFullscreen?.().catch(() => undefined);
+  }
+
+  /**
+   * Which kept piece is shown full size, so the arrows know where they are.
+   * −1 when nothing is, which is how the key handler stays quiet otherwise.
+   */
+  private fullscreenAt = -1;
+
+  private readonly onFullscreenChange = (): void => {
+    if (!document.fullscreenElement) this.fullscreenAt = -1;
+  };
+
+  private readonly onFullscreenKey = (event: KeyboardEvent): void => {
+    if (this.fullscreenAt < 0) return;
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      void this.stepFullSize(1);
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      void this.stepFullSize(-1);
+    }
+  };
+
+  /**
+   * The next or previous kept piece, full size.
+   *
+   * Switching the fullscreen element while already fullscreen is allowed and
+   * needs no fresh gesture — the arrow press is one anyway. The one catch is
+   * the shelf's lazy loading: a tile that has never been scrolled to has no
+   * picture in the DOM yet, so the piece is fetched and then waited for before
+   * it can be shown.
+   */
+  private async stepFullSize(by: number): Promise<void> {
+    const pieces = this.kept.pieces();
+    const next = this.fullscreenAt + by;
+    if (next < 0 || next >= pieces.length) return;
+
+    const piece = pieces[next];
+    await this.kept.show(piece.id);
+    const media = await this.mediaOnceDrawn(piece.id);
+    if (!media) return;
+    this.fullscreenAt = next;
+    void media.requestFullscreen?.().catch(() => undefined);
+  }
+
+  private mediaElement(id: string): HTMLElement | null {
+    return document.querySelector<HTMLElement>(
+      `[data-media="${id}"] img, [data-media="${id}"] video`
+    );
+  }
+
+  /** The piece's media once the shelf has drawn it — it appears only after its
+   *  url arrives, so a just-fetched one needs a moment. Bounded, like the rest. */
+  private mediaOnceDrawn(id: string): Promise<HTMLElement | null> {
+    return new Promise((resolve) => {
+      let tries = 0;
+      const look = (): void => {
+        const found = this.mediaElement(id);
+        if (found || tries++ > 30) resolve(found);
+        else setTimeout(look, 16);
+      };
+      look();
+    });
   }
 
   private take(painting: Blob | null, called: string | null, named: string | null = null): void {
@@ -1068,6 +1164,71 @@ export class AtelierComponent implements OnDestroy {
       // reading this is looking at a picture of boxes and needs to know which.
       this.failure.set(error instanceof Error ? error.message : 'the engine did not answer');
     } finally {
+      this.busy.set(false);
+      void this.engine.check();
+    }
+  }
+
+  /**
+   * Runs the Generate box over every option, on one shared seed.
+   *
+   * His ask: a prompt, and the three hands each weird and not, to compare side
+   * by side without setting the box twelve times. One seed for the whole sweep —
+   * the box's if it carries one, else a fresh random one resolved here (the
+   * engine's 0 means "surprise me", and a sweep wants the same surprise across
+   * all of them) — so the only thing that changes between options is the option.
+   *
+   * Each variant is an ordinary single-Generate graph through the same `/graph`
+   * the canvas Run uses; nothing new on the engine, and every result lands in
+   * its `out/` folder exactly as a single run does — on this machine until Saved.
+   * A stop or a failure ends the sweep, keeping whatever came before it.
+   */
+  protected async runBulk(): Promise<void> {
+    const box = this.generateNode();
+    if (!box || this.busy()) return;
+
+    const prompt = String(box.params['prompt'] ?? '');
+    const seed = Number(box.params['seed']) || Math.floor(Math.random() * 100000) + 1;
+
+    const variants: { hand: string; weird: boolean; mode: string }[] = [];
+    for (const hand of BULK_HANDS)
+      for (const weird of [true, false])
+        for (const mode of BULK_MODES) variants.push({ hand, weird, mode });
+
+    this.busy.set(true);
+    this.failure.set(null);
+    this.result.set(null);
+    this.bulkResults.set([]);
+    this.stopping.set(false);
+    try {
+      for (let i = 0; i < variants.length; i++) {
+        if (this.gone) return;
+        const v = variants[i];
+        this.bulkAt.set(
+          `${i + 1} of ${variants.length} · ${v.hand} · ${v.weird ? 'weird' : 'not weird'}`
+        );
+        this.result.set(null);
+        this.failure.set(null);
+        this.job.set(null);
+
+        const graph = {
+          nodes: {
+            gen: { type: 'generate', params: { prompt, hand: v.hand, weird: v.weird, mode: v.mode, seed } },
+          },
+          edges: [] as unknown[],
+        };
+        const started = await this.engine.startGraph(blankPainting(), graph);
+        this.job.set(started);
+        await this.watch(started.job);
+
+        if (this.stopping() || this.failure()) break;
+        const done = this.result();
+        if (done) this.bulkResults.update((all) => [...new Set([...all, ...done.saved])]);
+      }
+    } catch (error) {
+      this.failure.set(error instanceof Error ? error.message : 'the engine did not answer');
+    } finally {
+      this.bulkAt.set(null);
       this.busy.set(false);
       void this.engine.check();
     }

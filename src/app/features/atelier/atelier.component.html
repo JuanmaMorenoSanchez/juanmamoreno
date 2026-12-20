@@ -137,16 +137,38 @@
       <button type="button" class="atelier-minor" (click)="clear()" data-testid="clear">
         Clear the canvas
       </button>
+      <!-- Sweeps the Generate box over every option on one seed, instead of
+           running the graph once. A toggle rather than a mode switch: the
+           canvas is still what it reads from. -->
+      <button
+        type="button"
+        class="atelier-minor"
+        [attr.aria-pressed]="bulk()"
+        (click)="bulk.set(!bulk())"
+        data-testid="bulk-toggle"
+        title="Runs the Generate box over all six options — oil, watercolour and no-LoRA, each weird and not — on one shared seed. Quality renders are left out for now."
+      >
+        {{ bulk() ? 'Bulk: on' : 'Bulk' }}
+      </button>
       <button
         type="button"
         class="atelier-go"
         [disabled]="!ready()"
-        (click)="asked()"
+        (click)="bulk() ? runBulk() : asked()"
         data-testid="run"
       >
         {{ busy() ? 'Running…' : 'Run' }}
       </button>
     </section>
+  }
+
+  @if (bulk() && engine.health()) {
+    <p class="atelier-caveat" data-testid="bulk-note">
+      Bulk sweeps the Generate box over all six options — oil, watercolour and no-LoRA, each weird
+      and not — on one shared seed, so only the option changes between them. Quality renders are left
+      out for now. Each lands on this machine; <strong>Save</strong> is the only thing that sends one
+      to the bucket.
+    </p>
   }
 
   <!--
@@ -251,6 +273,9 @@
   @if (progress(); as going) {
     <section class="atelier-progress" data-testid="progress">
       <span class="atelier-spin" aria-hidden="true"></span>
+      @if (bulkAt(); as which) {
+        <span class="atelier-note" data-testid="bulk-at">option {{ which }}</span>
+      }
       <span>
         <strong>{{ going.where }}</strong
         >{{ going.steps }}
@@ -420,6 +445,47 @@
           This graph produced nothing to keep — it ends on a measurement rather than a picture.
         </p>
       }
+    </section>
+  }
+
+  <!-- A bulk sweep's options, side by side. Its own section rather than the
+       single result above because it accumulates across several runs, and each
+       picture is the one thing from a run that outlives it on the engine until
+       it is Saved. The same list markup as a single run's layers. -->
+  @if (bulkResults().length) {
+    <section class="atelier-result" data-testid="bulk-result">
+      <h2 class="catalog-subheading">Bulk options</h2>
+      <ul class="atelier-layers">
+        @for (file of bulkResults(); track file) {
+          <li>
+            <img [src]="layerUrl(file)" [alt]="file" loading="lazy" />
+            <h3>{{ file }}</h3>
+            <span class="atelier-result-does">
+              @if (alreadyKept().has(file)) {
+                <span class="atelier-kept">Saved</span>
+              } @else {
+                <button
+                  type="button"
+                  class="atelier-minor"
+                  [disabled]="keeping() !== null"
+                  (click)="save(file)"
+                  [attr.data-testid]="'save-' + file"
+                >
+                  {{ keeping() === file ? 'Saving…' : 'Save' }}
+                </button>
+              }
+              <button
+                type="button"
+                class="atelier-minor"
+                (click)="download(file)"
+                [attr.data-testid]="'download-' + file"
+              >
+                Download
+              </button>
+            </span>
+          </li>
+        }
+      </ul>
     </section>
   }
 

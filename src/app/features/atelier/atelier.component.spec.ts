@@ -374,6 +374,10 @@ describe('AtelierComponent', () => {
       arranging: { set(v: unknown): void; (): unknown };
       arranged(made: { arrangement: string; picture: Blob }): void;
       arrangementOf(node: unknown): string;
+      runBulk(): Promise<void>;
+      bulk: { set(v: boolean): void; (): boolean };
+      bulkResults: { (): string[] };
+      fullSize(piece: { id: string }): void;
     };
 
   /**
@@ -669,6 +673,87 @@ describe('AtelierComponent', () => {
 
     await parts.run();
     expect(sent).toHaveLength(1);
+  });
+
+  /**
+   * Bulk: the Generate box over every option, on one shared seed.
+   *
+   * His ask — a prompt and the three hands each weird and not, to compare side
+   * by side without setting the box six times. The only thing that must change
+   * between the runs is the option; the seed is held so a weird oil and a weird
+   * watercolour are the same picture in two hands.
+   */
+  describe('a bulk sweep', () => {
+    const withGenerate = async () => {
+      const made = build({ catalogue: [GENERATE] });
+      await new Promise((settle) => setTimeout(settle, 0));
+      const parts = guts(made.fixture);
+      parts.redraw({
+        nodes: [{ id: 'g', type: 'generate', x: 0, y: 0, params: { prompt: 'a fox', seed: 1234 } }],
+        edges: [],
+      });
+      made.fixture.detectChanges();
+      return { ...made, parts };
+    };
+
+    /** Let the six sequential runs, each a one-second poll, play out. */
+    const sweep = async (parts: ReturnType<typeof guts>) => {
+      vi.useFakeTimers();
+      try {
+        const running = parts.runBulk();
+        for (let i = 0; i < 10; i++) await vi.advanceTimersByTimeAsync(1100);
+        await running;
+      } finally {
+        vi.useRealTimers();
+      }
+    };
+
+    it('runs all six options — three hands, each weird and not — on one seed', async () => {
+      const { parts, sent } = await withGenerate();
+      await sweep(parts);
+
+      expect(sent).toHaveLength(6);
+      const params = (sent as { nodes: { gen: { params: Record<string, unknown> } } }[]).map(
+        (g) => g.nodes.gen.params
+      );
+      expect(params.map((p) => p['hand'])).toEqual([
+        'Oil',
+        'Oil',
+        'Watercolour',
+        'Watercolour',
+        'Default (no LoRA)',
+        'Default (no LoRA)',
+      ]);
+      // Both weird and not-weird for each hand, and nothing but Fast for now.
+      expect(params.filter((p) => p['weird'] === true)).toHaveLength(3);
+      expect(params.every((p) => p['mode'] === 'Fast')).toBe(true);
+      // The box's prompt, and its one seed shared across every option.
+      expect(params.every((p) => p['prompt'] === 'a fox')).toBe(true);
+      expect(new Set(params.map((p) => p['seed']))).toEqual(new Set([1234]));
+    });
+
+    it('collects what the sweep produced, shown with a Save of its own', async () => {
+      // Each run writes one picture to the engine's folder — on the machine
+      // until Saved — and the sweep gathers them into a grid. (The mock returns
+      // the same file for every option, so the set is one; the point is that it
+      // is collected and offered to the bucket, not left on the engine.)
+      const made = build({
+        catalogue: [GENERATE],
+        states: [done({ batch: 'a', seconds: 1, produced: {}, saved: ['oil-fast-weird-seed1234.png'] })],
+      });
+      await new Promise((settle) => setTimeout(settle, 0));
+      const parts = guts(made.fixture);
+      parts.redraw({
+        nodes: [{ id: 'g', type: 'generate', x: 0, y: 0, params: { prompt: 'a fox', seed: 1234 } }],
+        edges: [],
+      });
+      await sweep(parts);
+      made.fixture.detectChanges();
+
+      expect(parts.bulkResults()).toContain('oil-fast-weird-seed1234.png');
+      expect(at(made.host, 'bulk-result')).not.toBeNull();
+      expect(at(made.host, 'save-oil-fast-weird-seed1234.png')).not.toBeNull();
+    });
   });
 
   it('will not run while a required port is empty', async () => {
@@ -1306,6 +1391,40 @@ describe('AtelierComponent', () => {
     at(host, 'download-k1')?.click();
 
     expect(downloaded).toEqual(['k1']);
+  });
+
+  it('steps through the shelf with the arrow keys while a piece is full size', async () => {
+    // Full size is the browser's own fullscreen on the picture, so the arrows
+    // listen on the document and switch it to the next piece's picture — which
+    // the shelf may not have drawn yet, so the step fetches and waits for it.
+    const fs = vi.fn().mockResolvedValue(undefined);
+    (HTMLElement.prototype as unknown as { requestFullscreen: unknown }).requestFullscreen = fs;
+    const shelf = (id: string) => ({
+      id,
+      name: `piece ${id}`,
+      tokenId: null,
+      kind: 'layer',
+      media: 'image/png',
+      width: 1024,
+      height: 1086,
+      bytes: 1,
+      created: '',
+    });
+    const { fixture, host } = build({ kept: [shelf('a'), shelf('b')] });
+    fixture.detectChanges();
+
+    guts(fixture).fullSize({ id: 'a' });
+    expect(fs).toHaveBeenCalledTimes(1);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await new Promise((settle) => setTimeout(settle, 120));
+
+    expect(fs).toHaveBeenCalledTimes(2);
+    const shown = fs.mock.instances[1] as HTMLElement;
+    expect(shown.closest('[data-media]')?.getAttribute('data-media')).toBe('b');
+
+    delete (HTMLElement.prototype as unknown as { requestFullscreen?: unknown }).requestFullscreen;
+    void host;
   });
 
   describe('typing a token id', () => {
