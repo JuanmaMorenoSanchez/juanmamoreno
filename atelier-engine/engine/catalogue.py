@@ -392,16 +392,21 @@ GENERATE_HANDS = {"Oil": "oil", "Watercolour": "watercolour", "Default (no LoRA)
 def _generate(inputs, params, context) -> dict[str, Any]:
     """A new picture in a trained hand, from a sentence — his LoRAs on the base.
 
-    Three controls and no more: which hand, whether to push it weird, and whether
-    to spend the time on a polished render. The one slow case — a weird, quality
-    piece in a trained hand — is the img2img refine that produced his ranked
-    favourite; everything else is a single pass. Its pipeline is a twelve-gigabyte
-    base model with a cache of its own, so the card is cleared of the editor and
-    the clip model first, exactly as the other heavy boxes do.
+    Three controls: which hand, whether to push it weird, and the seed. Seed 0
+    means a fresh random one each press (so a Generate explores by default); any
+    other number repeats exactly. The resolved seed is written into the file name,
+    so a good random one can be read back off it and typed in again. Always one
+    fast 640² pass now — resolution and detail are the Upscale node's job, run on
+    the picture this makes, so the quality version is the same composition rather
+    than a fresh full-size draw. Its pipeline is a twelve-gigabyte base model with
+    a cache of its own, so the card is cleared of the editor and the clip model
+    first, exactly as the other heavy boxes do.
     """
     hand = GENERATE_HANDS[str(params["hand"])]
     weird = bool(params["weird"])
-    quality = str(params["mode"]) == "Quality"
+    # 0 is "surprise me": a fresh seed, resolved here rather than inside atelier
+    # so the number that was actually used can go into the file name.
+    seed = int(params["seed"]) or _fresh_seed()
 
     if hand in make.HANDS and not make.available(hand):
         raise GraphError(f"there is no {hand} LoRA on this machine — see atelier-engine/TRAINING.md.")
@@ -415,29 +420,72 @@ def _generate(inputs, params, context) -> dict[str, Any]:
 
     saying = context.get("saying")
     if saying is not None:
-        if weird and quality and hand in make.HANDS:
-            saying("refining at high resolution — this pass takes the best part of an hour")
-        else:
-            saying("generating in the trained hand — a few minutes")
+        saying("generating a fast 640 frame — a few minutes")
 
     # The recipe, carried out so the auto-keep can name the file by how it was
-    # made (oil-fast-weird). Generic words, not the LoRA trigger token.
+    # made (oil-fast-weird-seed1234). Always "fast": an upscaled file is named
+    # "quality" by the Upscale node, which is the only way to a quality render now.
     recipe = (
         f"{'nostyle' if hand == 'none' else hand}"
-        f"-{'quality' if quality else 'fast'}"
+        f"-fast"
         f"-{'weird' if weird else 'notweird'}"
+        f"-seed{seed}"
     )
     return {
         "image": make.atelier(
             str(params["prompt"]),
             hand,
             weird,
-            quality,
+            seed=seed,
             watching=context.get("watching_steps"),
             stopped=context.get("stopped"),
         ),
         "recipe": recipe,
     }
+
+
+def _upscale(inputs, params, context) -> dict[str, Any]:
+    """Enlarge an image and add surface detail — `refine`, on any picture.
+
+    The slow img2img refine that stage two of a Quality piece runs, exposed on
+    its own so any image on the shelf can be taken up in resolution and detail.
+    A low Detail holds the composition; a higher one lets the paint redraw. The
+    optional hand pulls the new detail toward oil or watercolour. Its pipeline is
+    the twelve-gigabyte base model, so the card is cleared first like the other
+    heavy boxes.
+    """
+    hand = GENERATE_HANDS[str(params["hand"])]
+    if hand in make.HANDS and not make.available(hand):
+        raise GraphError(f"there is no {hand} LoRA on this machine — see atelier-engine/TRAINING.md.")
+    if not make.base_available():
+        raise GraphError(
+            "the base model is not downloaded. Run "
+            r"`.venv\Scripts\python -m engine.make --download` in atelier-engine."
+        )
+
+    _make_room(context, keeping="generate")
+
+    saying = context.get("saying")
+    if saying is not None:
+        saying("upscaling and adding detail — minutes, longer the larger it is")
+
+    seed = int(params["seed"]) or _fresh_seed()
+    out = make.upscale(
+        inputs["image"],
+        scale=float(params["scale"]),
+        denoise=float(params["detail"]),
+        hand=hand,
+        prompt=str(params["prompt"]),
+        seed=seed,
+        watching=context.get("watching_steps"),
+        stopped=context.get("stopped"),
+    )
+    # Named "quality": an upscaled file is the quality counterpart of the fast
+    # frame it was made from, the way the mode used to name it.
+    recipe = (
+        f"{'nostyle' if hand == 'none' else hand}-quality-x{params['scale']}-seed{seed}"
+    )
+    return {"image": out, "recipe": recipe}
 
 
 def _depth(inputs, params, context) -> dict[str, Any]:
@@ -837,8 +885,8 @@ CATALOGUE: dict[str, NodeType] = {
             category="paint",
             summary=(
                 "A new picture from a sentence, in a trained hand. Oil or watercolour "
-                "from his own LoRAs, or neither. Weird pushes it past coherence; "
-                "Quality trades the best part of an hour for a polished, upscaled render."
+                "from his own LoRAs, or neither. Weird pushes it past coherence. "
+                "A fast 640 frame — join an Upscale box for resolution and detail."
             ),
             inputs=[],
             outputs=[Port("image", "image")],
@@ -852,9 +900,36 @@ CATALOGUE: dict[str, NodeType] = {
                     choices=("Oil", "Watercolour", "Default (no LoRA)"),
                 ),
                 Param("weird", "toggle", True, label="Weird"),
-                Param("mode", "choice", "Fast", label="Fast or quality", choices=("Fast", "Quality")),
+                Param("seed", "number", 0, label="Seed (0 = random)", minimum=0, step=1),
             ],
             run=_generate,
+        ),
+        NodeType(
+            key="upscale",
+            label="Upscale",
+            category="paint",
+            summary=(
+                "Takes an image up in resolution and adds surface detail — the "
+                "img2img refine a Quality piece runs, on any picture. Minutes, and "
+                "no tiling, so the card sets the ceiling: a 1024 image at 1.5 is "
+                "comfortable, 2.0 is the practical limit."
+            ),
+            inputs=[Port("image", "image")],
+            outputs=[Port("image", "image")],
+            params=[
+                Param("scale", "number", 1.5, label="Bigger by", minimum=1.0, maximum=2.0, step=0.1),
+                Param("detail", "number", 0.35, label="Added detail", minimum=0.1, maximum=0.6, step=0.05),
+                Param(
+                    "hand",
+                    "choice",
+                    "Default (no LoRA)",
+                    label="Hand",
+                    choices=("Oil", "Watercolour", "Default (no LoRA)"),
+                ),
+                Param("prompt", "text", "", label="What it is (optional)"),
+                Param("seed", "number", 0, label="Seed (0 = random)", minimum=0, step=1),
+            ],
+            run=_upscale,
         ),
         NodeType(
             key="video",

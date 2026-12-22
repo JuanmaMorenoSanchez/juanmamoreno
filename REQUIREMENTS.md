@@ -5155,30 +5155,52 @@ dials in turn were cut, because even they were more than the work wanted.
 
 **Generation is three controls.** A Generate node makes a picture from a prompt
 and a hand — *Oil*, *Watercolour*, or *Default (no LoRA)*, Oil to begin with —
-a *weird* toggle on by default, and a *Fast*/*Quality* switch. The hand is a
-trained LoRA on the engine's own base; weird and quality together are his
-favourite recipe, a loose generate refined back over itself.
+a *weird* toggle on by default, and a *seed*. The hand is a trained LoRA on the
+engine's own base; weird pushes it past coherence, which is what the LoRAs are
+for. It is always one fast 640² pass: resolution and detail are a separate box,
+**Upscale** ([R283](#r283)), run on the picture it makes rather than drawn fresh
+at a larger size.
+
+**The seed earns its box back.** It is 0 by default, which rolls a fresh seed
+each press so a Generate explores rather than repeats; any other number repeats
+exactly. It is how a fast frame is found and then kept: the seed written into its
+name is typed back to redraw that exact picture, which the Upscale node then
+enlarges — the same picture, not the different one a full-size redraw on the same
+seed would make, since a seed fills a differently shaped latent at a different
+size. The seed is a box, not a slider ("a seed is a name rather than a quantity"),
+on Generate alone.
+
+**The hands are ridden above trained strength.** Both LoRAs are scaled up by a
+per-hand weight (`STYLE_WEIGHT`) so the painted look reads strongly; the weights
+are independent and tuned per hand by eye. It applies in the house calls only,
+never in the raw `generate` primitive, so a CLI eval still shows each LoRA as
+trained.
 
 **The recipe names the file.** A generate's result is written as
-`<run>-<hand>-<fast|quality>-<weird|notweird>-<n>.png` — `nostyle` when no LoRA
-— so how a picture was made reads off its name at a glance, for later reference.
-The words are generic descriptors, never the LoRA's private trigger token.
+`<run>-<hand>-fast-<weird|notweird>-seed<n>-<k>.png` — `nostyle` when no LoRA — so
+how a picture was made, the seed included, reads off its name at a glance; an
+Upscale's result is named `<hand>-quality-…` instead, so the fast frame and its
+upscaled version read apart on the shelf. A good random seed is read back off the
+file name and typed in to repeat it. The words are generic descriptors, never the
+LoRA's private trigger token.
 
 **The other boxes keep only what a painter would say.** Edit takes an
 instruction and a style and nothing else; the clip nodes take a prompt, what
 this one painting must not become ([R204](#r204)), the seconds, and whether to
 stand the painting in a scene. The fine-tuning the boxes used to carry — raw
-guidance and steps and denoise, a seed to type, the shape and draft dials, and
-the field for painters' names — is gone, applied now at one fixed setting the
-engine chooses rather than offered as a question.
+guidance and steps and denoise, the shape and draft dials, and the field for
+painters' names — is gone, applied now at one fixed setting the engine chooses
+rather than offered as a question. The seed to type is gone from every box but
+Generate, where it earns its place for reproducibility rather than fiddling.
 *Proven by:* the engine's `test_flows.py` (the `GENERATE` flow validated node
 by node against the catalogue — the generate node exists and its settings are
 ones it takes; it is a single box now, its result kept automatically with no
 Keep wired after it), `test_make.py`
-"AtelierTest" (8 tests: the three controls pick the right recipe — a weird
-quality piece in a hand is the refined two-stage one, no-LoRA never refines,
-and each other combination is one generate pass at the right strength, guidance,
-size and steps — plus a bad hand refused and a fresh seed each press),
+"AtelierTest" (every generate is a fast 640² pass at the right strength and
+guidance — there is no `quality` control and no `piece` path here; each hand
+rides its LoRA above trained strength — plus a bad hand refused and a fresh seed
+each press), `test_generate.py` (a set seed is passed
+through and named; seed 0 rolls a fresh one that is still named),
 `test_style.py` "test_no_note_is_left_behind_for_a_setting_that_is_gone",
 `test_keeping.py` "test_a_recipe_names_the_file_by_how_it_was_made", and
 `atelier.component.spec.ts`
@@ -7463,17 +7485,14 @@ seed (the box's if it set one, else a fresh random one), and runs each option as
 an ordinary single-Generate graph through the same `/graph` the canvas uses — so
 only the option changes between the pictures, nothing new runs on the engine, and
 each result lands in the engine's own folder, on the machine until it is Saved.
-When Bulk is on, two controls appear beside Run: a green **Fast + Quality** toggle
-that adds the hour-long Quality refine to each option (off by default — twelve
-renders rather than six), and a **Batches** field that repeats the whole sweep
-that many times, each batch on a seed of its own so a further batch is a different
-draw rather than the same pictures. The results gather into their own grid, each
-with its own Save.
+The sweep is the six fast frames — every generation is a fast 640² pass now, and
+resolution is a separate step (see [R283](#r283)). When Bulk is on, a **Batches**
+field appears beside Run that repeats the whole sweep that many times, each batch
+on a seed of its own so a further batch is a different draw rather than the same
+pictures. The results gather into their own grid, each with its own Save.
 *Proven by:* `atelier.component.spec.ts` ("runs all six options — three hands,
 each weird and not — on one seed"; "collects what the sweep produced, shown with a
-Save of its own"; "adds the Quality refines when Fast+Quality is on — twelve
-options, still one seed"; "repeats the sweep per batch, each batch on a seed of
-its own").
+Save of its own"; "repeats the sweep per batch, each batch on a seed of its own").
 
 ### R282 — A full-size kept piece steps through the shelf with the arrow keys · met
 Full size is the browser's own fullscreen on the picture itself. The left and
@@ -7482,3 +7501,22 @@ fullscreen, fetching and waiting for a piece the lazy shelf has not drawn yet so
 one never scrolled to can still be reached.
 *Proven by:* `atelier.component.spec.ts` ("steps through the shelf with the arrow
 keys while a piece is full size").
+
+### R283 — Quality is an upscale of the fast frame, not a second draw of it · met
+Generation is one fast 640² pass — the Generate node has no Fast/Quality switch
+and `atelier()` takes no `quality`. Resolution and detail are a separate box,
+**Upscale**, which img2img-refines a picture it is given: it enlarges the canvas
+(input × a scale, up to 2.0 before the eight-gigabyte card runs out, as there is
+no tiling) and invents fine detail while a low Detail dial holds the composition.
+Because it starts from the actual pixels, the quality version is the same picture
+as the fast one it was made from — which a full-size redraw on the same seed never
+was, since a seed fills a differently shaped latent at a different size and so
+draws a different picture. It works on any image, including an uploaded painting
+whose seed was never known, and optionally pulls the detail toward a trained hand.
+A fast generate's file is named `…-fast-…`; an upscale's is named `…-quality-…`,
+so the two read apart on the shelf. The quick task **Upscale and add detail**
+wires a Painting into an Upscale.
+*Proven by:* the engine's `test_upscale.py` (the size snaps to the VAE's eights,
+an unknown hand is refused before any model loads, and Upscale is registered as
+both a node and a quick task) and `test_make.py` (every generate is a fast 640²
+pass, no `quality` control and no `piece` path).

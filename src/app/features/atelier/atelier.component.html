@@ -152,18 +152,6 @@
         {{ bulk() ? 'Bulk: on' : 'Bulk: off' }}
       </button>
       @if (bulk()) {
-        <!-- Set apart in green: whether the sweep also runs the slow Quality
-             refines, not just the fast passes. -->
-        <button
-          type="button"
-          class="atelier-minor atelier-success"
-          [attr.aria-pressed]="bulkQuality()"
-          (click)="bulkQuality.set(!bulkQuality())"
-          data-testid="bulk-quality"
-          title="On: each option is rendered both Fast and in the hour-long Quality refine. Off: Fast only."
-        >
-          {{ bulkQuality() ? 'Fast + Quality' : 'Only Fast' }}
-        </button>
         <label class="atelier-batches" title="How many times the whole sweep runs, each batch on a fresh seed.">
           Batches
           <input
@@ -189,11 +177,12 @@
 
   @if (bulk() && engine.health()) {
     <p class="atelier-caveat" data-testid="bulk-note">
-      Bulk sweeps the Generate box over oil, watercolour and no-LoRA, each weird and not, on one
-      shared seed per batch — so only the option changes within a batch.
-      <strong>Fast + Quality</strong> adds the slow hour-long refine to each; <strong>Batches</strong>
-      repeats the whole sweep that many times, each on a fresh seed. Each lands on this machine;
-      <strong>Save</strong> is the only thing that sends one to the bucket.
+      Bulk sweeps the Generate box over oil, watercolour and no-LoRA, each weird and not — six fast
+      frames on one shared seed per batch, so only the option changes within a batch.
+      <strong>Batches</strong> repeats the whole sweep that many times, each on a fresh seed. Each
+      lands on this machine; <strong>Save</strong> is the only thing that sends one to the bucket.
+      For a bigger, more detailed version of one you keep, run it through an <strong>Upscale</strong>
+      box.
     </p>
   }
 

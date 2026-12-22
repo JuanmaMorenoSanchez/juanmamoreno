@@ -230,12 +230,11 @@ HELP: dict[str, str] = {
         "**Weird is the point of these LoRAs.** Pushed hard, the hand breaks the "
         "model's realism into something strange and dreamlike — which is what he asked "
         "them for. Off, it paints a plain coherent picture in the hand.\n\n"
-        "**Fast finds it, Quality keeps it.** Fast is a small quick preview, a few "
-        "minutes. Quality upscales and, on a weird piece in a trained hand, adds an "
-        "img2img refine that polishes the paint surface without taming the strangeness "
-        "— the best part of an hour, so find the picture on Fast and then raise it.\n\n"
-        "There is no seed and no prompt-wrangling: pressed twice it explores. What it "
-        "makes is kept automatically."
+        "**Always a fast 640 frame.** Resolution and detail are a separate step: join "
+        "an Upscale box to take a picture you like up in size and sharpness. That keeps "
+        "the quality version the same composition as the fast one, which a full-size "
+        "redraw on the same seed never was. Pressed twice it explores; what it makes is "
+        "kept automatically."
     ),
 }
 """One entry per node. A node without one still works; its ? is simply quiet."""
@@ -268,11 +267,15 @@ PARAM_HELP: dict[tuple[str, str], str] = {
         "the thing a model is trained not to do, and the reason to have trained "
         "these. Off, a plain coherent picture in the hand."
     ),
-    ("generate", "mode"): (
-        "Fast is a small quick preview — a few minutes — for finding a picture "
-        "worth keeping. Quality upscales and, on a weird piece in a trained hand, "
-        "adds the img2img refine that polishes the surface without taming it: the "
-        "best part of an hour, so find it on Fast first."
+    ("upscale", "scale"): (
+        "How much bigger. 1.5 takes a 640 frame to 960 and a 1024 to 1536, which "
+        "is comfortable on the card; 2.0 is the practical limit before it will not "
+        "fit, as there is no tiling here."
+    ),
+    ("upscale", "detail"): (
+        "How much the refine is allowed to add. Low holds the composition and only "
+        "sharpens; higher lets the paint redraw more, at the risk of drifting from "
+        "what you upscaled."
     ),
     ("compose", "arrangement"): (
         "The arrangement itself: which cuts, where, how big, and what they "

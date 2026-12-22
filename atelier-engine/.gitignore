@@ -18,3 +18,8 @@ training/
 
 # What he wants the work to lean towards. His, not the repository's.
 local/
+
+# Premade anatomy LoRAs, downloaded by hand (see knowledge/README.md). Same
+# reasoning as models/: gigabytes from their publishers, not git's. The README
+# stays; the weights do not.
+knowledge/*.safetensors

@@ -1,9 +1,11 @@
-"""Which recipe the Generate node's one call picks for each of its three controls.
+"""Which recipe the Generate node's one call picks for each of its controls.
 
-`atelier()` is pure dispatch: it reads `hand`, `weird` and `quality` and chooses
-between the slow img2img `piece` and a single `generate` pass with the right
-strength, guidance, size and steps. The models underneath are mocked, so these
-tests never load a card — they check only the choice, which is the new logic.
+`atelier()` is pure dispatch: it reads `hand` and `weird` and runs a single
+`generate` pass with the right strength and guidance. It is always a fast 640²
+pass now — resolution and detail are the Upscale node's job — so there is no
+`quality` control and no `piece` path here any more; `piece` lives on only for
+the command-line render. The model underneath is mocked, so these tests never
+load a card — they check only the choice, which is the logic.
 """
 
 from __future__ import annotations
@@ -19,60 +21,60 @@ class AtelierTest(unittest.TestCase):
         """Run atelier with `generate`/`piece` mocked; return the generate kwargs."""
         with patch.object(make, "generate") as generate, patch.object(make, "piece") as piece:
             make.atelier(prompt="a horse", **kwargs)
-            self.assertFalse(piece.called, "took the piece path, not a generate pass")
+            self.assertFalse(piece.called, "atelier must not take the piece path any more")
             self.assertTrue(generate.called)
             return generate.call_args.kwargs
 
-    def test_a_weird_quality_piece_in_a_hand_is_the_refined_recipe(self) -> None:
-        # The one combination that earns the slow img2img refine: his favourite.
-        with patch.object(make, "generate") as generate, patch.object(make, "piece") as piece:
-            make.atelier(prompt="a horse", hand="oil", weird=True, quality=True, seed=31)
-            piece.assert_called_once()
-            self.assertFalse(generate.called)
-            self.assertEqual(piece.call_args.args, ("a horse", "oil"))
-            self.assertEqual(piece.call_args.kwargs["seed"], 31)
+    def test_every_generate_is_a_fast_640_pass(self) -> None:
+        # No quality control: size and steps are always WEIRD's, whatever the hand.
+        for hand in ("oil", "watercolour", "none"):
+            for weird in (True, False):
+                kwargs = self._generate_call(hand=hand, weird=weird, seed=31)
+                self.assertEqual(kwargs["size"], make.WEIRD["size"])
+                self.assertEqual(kwargs["steps"], make.WEIRD["steps"])
 
-    def test_no_lora_never_takes_the_piece_path(self) -> None:
-        # `none` is not a trained hand, so even weird+quality is one generate pass.
-        kwargs = self._generate_call(hand="none", weird=True, quality=True, seed=31)
+    def test_no_lora_rides_at_one_with_the_low_weird_guidance(self) -> None:
+        # `none` has no LoRA to over-drive, so weirdness comes from a lower guidance.
+        kwargs = self._generate_call(hand="none", weird=True, seed=31)
         self.assertEqual(kwargs["strength"], 1.0)
+        self.assertEqual(kwargs["guidance"], make.WEIRD_NONE_GUIDANCE)
+        self.assertLess(make.WEIRD_NONE_GUIDANCE, make.WEIRD["guidance"])
+
+    def test_weird_in_a_hand_is_the_aggressive_recipe(self) -> None:
+        kwargs = self._generate_call(hand="oil", weird=True, seed=31)
+        self.assertEqual(kwargs["strength"], make.WEIRD["strength"] * make.STYLE_WEIGHT["oil"])
         self.assertEqual(kwargs["guidance"], make.WEIRD["guidance"])
-        self.assertEqual(kwargs["size"], (1024, 1024))
-        self.assertEqual(kwargs["steps"], 30)
 
-    def test_weird_fast_in_a_hand_is_the_aggressive_small_recipe(self) -> None:
-        kwargs = self._generate_call(hand="oil", weird=True, quality=False, seed=31)
-        self.assertEqual(kwargs["strength"], make.WEIRD["strength"])
-        self.assertEqual(kwargs["guidance"], make.WEIRD["guidance"])
-        self.assertEqual(kwargs["size"], make.WEIRD["size"])
-        self.assertEqual(kwargs["steps"], make.WEIRD["steps"])
-
-    def test_tame_quality_is_a_coherent_full_size_pass(self) -> None:
-        kwargs = self._generate_call(hand="oil", weird=False, quality=True, seed=31)
-        self.assertEqual(kwargs["strength"], 1.0)
+    def test_tame_in_a_hand_is_the_coherent_recipe(self) -> None:
+        kwargs = self._generate_call(hand="oil", weird=False, seed=31)
+        self.assertEqual(kwargs["strength"], make.TAME_STRENGTH * make.STYLE_WEIGHT["oil"])
         self.assertEqual(kwargs["guidance"], 4.0)
-        self.assertEqual(kwargs["size"], (1024, 1024))
-        self.assertEqual(kwargs["steps"], 30)
 
-    def test_tame_fast_is_the_cheapest_pass(self) -> None:
-        kwargs = self._generate_call(hand="watercolour", weird=False, quality=False, seed=31)
-        self.assertEqual(kwargs["strength"], 1.0)
-        self.assertEqual(kwargs["guidance"], 4.0)
-        self.assertEqual(kwargs["size"], make.WEIRD["size"])
-        self.assertEqual(kwargs["steps"], make.WEIRD["steps"])
+    def test_each_hand_rides_its_lora_above_trained_strength(self) -> None:
+        # A tame hand rides at TAME_STRENGTH × its style weight — above trained
+        # 1.0 — and a weird one harder still, by WEIRD's strength.
+        oil = self._generate_call(hand="oil", weird=False, seed=31)
+        wc = self._generate_call(hand="watercolour", weird=False, seed=31)
+        self.assertEqual(oil["strength"], make.TAME_STRENGTH * make.STYLE_WEIGHT["oil"])
+        self.assertEqual(wc["strength"], make.TAME_STRENGTH * make.STYLE_WEIGHT["watercolour"])
+        self.assertGreater(oil["strength"], 1.0)
+        self.assertGreater(wc["strength"], 1.0)
+        weird_wc = self._generate_call(hand="watercolour", weird=True, seed=31)
+        self.assertEqual(weird_wc["strength"], make.WEIRD["strength"] * make.STYLE_WEIGHT["watercolour"])
+        # Weird still pushes harder than tame.
+        self.assertGreater(weird_wc["strength"], wc["strength"])
 
     def test_a_hand_the_engine_does_not_have_is_refused(self) -> None:
         with patch.object(make, "generate"), patch.object(make, "piece"):
             with self.assertRaises(ValueError):
-                make.atelier(prompt="a horse", hand="crayon", weird=True, quality=False)
+                make.atelier(prompt="a horse", hand="crayon", weird=True)
 
     def test_a_given_seed_is_passed_through(self) -> None:
-        kwargs = self._generate_call(hand="oil", weird=True, quality=False, seed=77)
+        kwargs = self._generate_call(hand="oil", weird=True, seed=77)
         self.assertEqual(kwargs["seed"], 77)
 
     def test_a_missing_seed_is_made_fresh(self) -> None:
-        # No seed control any more, so a Generate pressed twice explores.
-        kwargs = self._generate_call(hand="oil", weird=True, quality=False)
+        kwargs = self._generate_call(hand="oil", weird=True)
         self.assertIsInstance(kwargs["seed"], int)
         self.assertTrue(0 <= kwargs["seed"] < 100000)
 

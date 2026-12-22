@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.130.0
+
+feat(atelier): generation is now always a fast 640² pass — the Generate node's Fast/Quality switch and the bulk Fast+Quality toggle are gone. Quality is the new **Upscale** node (and **Upscale and add detail** quick task): an img2img refine that enlarges any picture and adds detail while holding its composition, so the quality version is the same picture as the fast one rather than a fresh full-size draw on the same seed. Fast files are named `…-fast-…`, upscaled ones `…-quality-…`.
+
 ## 2.129.1
 
 chore(atelier): the Bulk toggle reads **Bulk: off** in warning amber when off, so its off state announces itself rather than looking like a plain button.

@@ -47,11 +47,10 @@ import {
 const SAVED = 'juanmamoreno.atelier.graph';
 
 /**
- * What a bulk sweep covers: every hand, weird and not, on one shared seed.
- *
- * Fast always; Quality as well when the sweep's Fast+Quality toggle is on — a
- * weird Quality piece in a trained hand is the hour-long img2img refine, so it
- * is off by default. The hand words are the Generate node's own choices
+ * What a bulk sweep covers: the three hands, each weird and not, on one shared
+ * seed — six fast 640 passes, which is the only kind of generation now.
+ * Resolution and detail are the Upscale node's job, run afterwards on whichever
+ * of the six you keep. The hand words are the Generate node's own choices
  * (`GENERATE_HANDS` on the engine); the file each produces is named by how it
  * was made (oil-fast-weird-seed1234), which is its label here.
  */
@@ -312,8 +311,6 @@ export class AtelierComponent implements OnDestroy {
 
   /** Whether Run sweeps the Generate box over every option rather than running once. */
   protected readonly bulk = signal(false);
-  /** Whether the sweep also runs the slow Quality renders, not just Fast. */
-  protected readonly bulkQuality = signal(false);
   /** How many times the whole sweep runs, each batch on a seed of its own. */
   protected readonly bulkBatches = signal(1);
   /** Files a bulk sweep produced, each on the engine until it is Saved. */
@@ -1176,10 +1173,10 @@ export class AtelierComponent implements OnDestroy {
    * Runs the Generate box over every option, one batch of them per shared seed.
    *
    * His ask: a prompt, and the three hands each weird and not, to compare side
-   * by side without setting the box by hand each time — Fast alone, or Fast and
-   * the slow Quality refine when the Fast+Quality toggle is on. One batch is one
-   * seed across all its options, so the only thing that changes within a batch
-   * is the option. Ask for more than one batch and each gets a seed of its own
+   * by side without setting the box by hand each time — six fast passes. One
+   * batch is one seed across all six options, so the only thing that changes
+   * within a batch is the option. Ask for more than one batch and each gets a
+   * seed of its own
    * (the box's for the first when it carries one, else a fresh random one —
    * reusing a seed would just make the next batch the same pictures), so the
    * batches explore different draws of the same recipes.
@@ -1196,12 +1193,10 @@ export class AtelierComponent implements OnDestroy {
     const prompt = String(box.params['prompt'] ?? '');
     const boxSeed = Number(box.params['seed']) || 0;
     const batches = Math.max(1, Math.floor(this.bulkBatches()) || 1);
-    const modes = this.bulkQuality() ? ['Fast', 'Quality'] : ['Fast'];
 
-    const variants: { hand: string; weird: boolean; mode: string }[] = [];
+    const variants: { hand: string; weird: boolean }[] = [];
     for (const hand of BULK_HANDS)
-      for (const weird of [true, false])
-        for (const mode of modes) variants.push({ hand, weird, mode });
+      for (const weird of [true, false]) variants.push({ hand, weird });
 
     const total = batches * variants.length;
     let at = 0;
@@ -1218,7 +1213,7 @@ export class AtelierComponent implements OnDestroy {
           if (this.gone) return;
           at++;
           this.bulkAt.set(
-            `${at} of ${total} · ${v.hand} · ${v.weird ? 'weird' : 'not weird'} · ${v.mode.toLowerCase()}`
+            `${at} of ${total} · ${v.hand} · ${v.weird ? 'weird' : 'not weird'}`
           );
           this.result.set(null);
           this.failure.set(null);
@@ -1226,7 +1221,7 @@ export class AtelierComponent implements OnDestroy {
 
           const graph = {
             nodes: {
-              gen: { type: 'generate', params: { prompt, hand: v.hand, weird: v.weird, mode: v.mode, seed } },
+              gen: { type: 'generate', params: { prompt, hand: v.hand, weird: v.weird, seed } },
             },
             edges: [] as unknown[],
           };

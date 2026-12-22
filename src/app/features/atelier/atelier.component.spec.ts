@@ -376,7 +376,6 @@ describe('AtelierComponent', () => {
       arrangementOf(node: unknown): string;
       runBulk(): Promise<void>;
       bulk: { set(v: boolean): void; (): boolean };
-      bulkQuality: { set(v: boolean): void; (): boolean };
       bulkBatches: { set(v: number): void; (): number };
       bulkResults: { (): string[] };
       fullSize(piece: { id: string }): void;
@@ -727,9 +726,10 @@ describe('AtelierComponent', () => {
         'Default (no LoRA)',
         'Default (no LoRA)',
       ]);
-      // Both weird and not-weird for each hand, and nothing but Fast for now.
+      // Both weird and not-weird for each hand. There is no mode any more —
+      // every generation is a fast 640 pass, so the sweep sends none.
       expect(params.filter((p) => p['weird'] === true)).toHaveLength(3);
-      expect(params.every((p) => p['mode'] === 'Fast')).toBe(true);
+      expect(params.every((p) => !('mode' in p))).toBe(true);
       // The box's prompt, and its one seed shared across every option.
       expect(params.every((p) => p['prompt'] === 'a fox')).toBe(true);
       expect(new Set(params.map((p) => p['seed']))).toEqual(new Set([1234]));
@@ -756,22 +756,6 @@ describe('AtelierComponent', () => {
       expect(parts.bulkResults()).toContain('oil-fast-weird-seed1234.png');
       expect(at(made.host, 'bulk-result')).not.toBeNull();
       expect(at(made.host, 'save-oil-fast-weird-seed1234.png')).not.toBeNull();
-    });
-
-    it('adds the Quality refines when Fast+Quality is on — twelve options, still one seed', async () => {
-      const { parts, sent } = await withGenerate();
-      parts.bulkQuality.set(true);
-      await sweep(parts, 16);
-
-      expect(sent).toHaveLength(12);
-      const params = (sent as { nodes: { gen: { params: Record<string, unknown> } } }[]).map(
-        (g) => g.nodes.gen.params
-      );
-      // Each hand/weird pairing rendered both Fast and Quality.
-      expect(params.filter((p) => p['mode'] === 'Fast')).toHaveLength(6);
-      expect(params.filter((p) => p['mode'] === 'Quality')).toHaveLength(6);
-      // Still one shared seed across the whole batch.
-      expect(new Set(params.map((p) => p['seed']))).toEqual(new Set([1234]));
     });
 
     it('repeats the sweep per batch, each batch on a seed of its own', async () => {

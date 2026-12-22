@@ -312,15 +312,40 @@ GENERATE = Flow(
         "**Weird is on because it is the point.** Pushed hard the hand breaks the "
         "model's realism into something strange, which is what these LoRAs are "
         "for; turn it off for a plain coherent picture in the hand.\n\n"
-        "**Fast finds it, Quality keeps it.** Fast is a small quick preview; "
-        "Quality upscales and, on a weird piece in a trained hand, adds the "
-        "img2img refine that polishes the paint without taming it — the best part "
-        "of an hour. Find the picture on Fast and then raise it.\n\n"
-        "No seed and nothing to wrangle: pressed twice it explores. What it "
-        "makes is kept automatically."
+        "**Always a fast 640 frame.** Resolution and detail are their own step: "
+        "find a picture here, then run **Upscale and add detail** on it to take it "
+        "up in size and sharpness. That keeps the same composition, which a "
+        "full-size redraw on the same seed never did.\n\n"
+        "Pressed twice it explores. What it makes is kept automatically."
     ),
     nodes=(Placed(at="generate", type="generate", column=0, row=0),),
     edges=(),
+)
+
+UPSCALE = Flow(
+    key="upscale",
+    label="Upscale and add detail",
+    blurb="Takes a painting up in resolution and sharpens its detail.",
+    about=(
+        "The img2img refine that stage two of a Quality piece runs, on any "
+        "picture rather than only a fresh weird frame. It enlarges the canvas "
+        "and invents fine detail at the larger size while a low **Added detail** "
+        "holds the composition — raise it to let the paint redraw more.\n\n"
+        "**No tiling, so the card is the ceiling.** On eight gigabytes a 1024 "
+        "image at 1.5 is comfortable and 2.0 is the practical limit; past that it "
+        "will not fit. Minutes, not the hour a full weird-and-quality piece "
+        "costs, because there is no first stage.\n\n"
+        "This is also how to carry a Fast try up to a keeper **without the "
+        "composition changing**: a Quality generate on the same seed is a fresh "
+        "draw at a new size, but upscaling the Fast picture keeps exactly what "
+        "you liked and only adds to it. Leave the hand on none for a plain "
+        "upscale, or pick one to pull the detail toward oil or watercolour."
+    ),
+    nodes=(
+        Placed(at="painting", type="painting", column=0, row=0),
+        Placed(at="upscale", type="upscale", column=1, row=0),
+    ),
+    edges=(("painting", "image", "upscale", "image"),),
 )
 
 WRITE_A_PIECE = Flow(
@@ -358,6 +383,7 @@ FLOWS: dict[str, Flow] = {
         REPAINT_IT,
         IN_MY_STYLE,
         GENERATE,
+        UPSCALE,
         TAKE_A_FIGURE_OUT,
         FILM_IT,
         FILM_SEVERAL_SCENES,

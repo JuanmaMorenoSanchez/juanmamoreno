@@ -43,6 +43,36 @@ HANDS = {
     "watercolour": ("jmswc", HERE / "training" / "jmswc.safetensors"),
 }
 
+#: hand -> how hard to ride its LoRA in the house recipe, a multiplier on the
+#: adapter scale. Both hands are ridden well above their trained 1.0 so the
+#: painted look reads strongly; the weights are independent and tuned per hand by
+#: eye. Applied only in the house calls (`atelier`, `piece`, `refine`), never in
+#: the raw `generate` primitive, so a CLI eval still shows each LoRA at its
+#: trained strength.
+#: Tune by eye: push a hand up if its paint still does not read, down toward 1.0
+#: if it turns muddy or blown out.
+STYLE_WEIGHT = {"oil": 1.6, "watercolour": 1.6}
+
+#: body -> premade anatomy LoRA, stacked on top of a hand to lend figure and
+#: proportion knowledge the base is weak on. One per body, chosen per generate.
+#: Premade, not trained here: the female from Civitai's 1GIRL-QWEN (model 1923241),
+#: base Qwen-Image, dropped into `knowledge/` by hand (see knowledge/README.md).
+#:
+#: Female only for now. Every published male Qwen-Image anatomy LoRA is
+#: genital-focused or bodybuilder-skewed, not the artistic figure work this is
+#: for, so the male slot is left unwired — base + hand + a figure prompt instead.
+#: The LoRA's own trigger words are deliberately NOT prepended; at a low scale it
+#: lends anatomy without taking the picture toward its trained look. If a body
+#: needs a word to activate, it goes in the prompt by hand.
+KNOWLEDGE = {
+    "female": HERE / "knowledge" / "anatomy-female.safetensors",
+}
+
+#: How hard the anatomy LoRA rides, under the hand's 1.0. Low on purpose: enough
+#: to inform the figure, not enough to take the picture off his hand or toward
+#: the photoreal/explicit look these were trained for.
+ANATOMY_SCALE = 0.6
+
 
 #: The house look, read off his ranking of the pink-horse refines: a polished
 #: surface beats a "correct" creature, and correct usually means boring. So
@@ -54,13 +84,42 @@ HANDS = {
 #: `strength`/`guidance` are the LoRA adapter scale and true-cfg; `denoise` is the
 #: img2img amount (how far the refine is allowed to drift — 0.40 polishes, 0.55
 #: starts turning the creatures back into ordinary animals, which he ranked lower).
-WEIRD = {"strength": 3.5, "guidance": 3.0, "steps": 14, "size": (640, 640)}
+#: `strength` is the dial between a literal creature and noise. At 3.5 the LoRA
+#: blew past the evocative zone into mush; 1.6 destabilises realism enough for a
+#: strange, suggestive form — a shadow of a fox, not a fox and not static. Nudge
+#: it further down for calmer, up toward 2.5 for wilder. Low guidance and few
+#: steps, not strength, are what keep it ambiguous rather than obvious — but too
+#: low and too few turned the colour muddy-brown and the paint blurry, so both are
+#: lifted a touch (guidance 3.5, steps 18): deeper, clearer colour and firmer
+#: paint, only slightly less strange. Guidance stays under 4.0 (the coherent
+#: value) so the picture is still destabilised.
+WEIRD = {"strength": 1.6, "guidance": 3.5, "steps": 18, "size": (640, 640)}
 REFINE = {"scale": 1.5, "denoise": 0.40, "steps": 30, "size": (1536, 1536)}
+
+#: The push a tame (not-weird) generate gives a hand's LoRA: above the trained
+#: 1.0 so it is not flat, under WEIRD so it stays a plausible picture. The gap
+#: was wider — tame 1.0, weird 2.0 — and was pulled together: a tame generate
+#: now carries a little of the strangeness and a weird one a little less of it.
+#: No LoRA (hand "none") gets neither push; there is no adapter to scale.
+TAME_STRENGTH = 1.2
+
+#: Weird with no LoRA has no adapter to over-drive, so guidance is the only lever
+#: left — and at the hand's weird guidance the base just makes a slightly soft but
+#: otherwise ordinary picture, not a strange one (why weird-none looked like
+#: not-weird). Dropped well below it, the base ignores the prompt enough to drift
+#: into something genuinely odd. Tune by eye: lower for wilder, up toward
+#: WEIRD["guidance"] for calmer.
+WEIRD_NONE_GUIDANCE = 1.5
 
 
 def available(style: str) -> bool:
     """Whether the LoRA for this hand is on disk. The page asks before offering it."""
     return style in HANDS and HANDS[style][1].exists()
+
+
+def knows(body: str) -> bool:
+    """Whether the anatomy LoRA for this body is on disk."""
+    return body in KNOWLEDGE and KNOWLEDGE[body].exists()
 
 
 def base_available() -> bool:
@@ -80,7 +139,12 @@ def download_base() -> Path:
 
 
 @lru_cache(maxsize=1)
-def _base_pipeline(lora: str | None = None, scale: float = 1.0):
+def _base_pipeline(
+    lora: str | None = None,
+    scale: float = 1.0,
+    extra: str | None = None,
+    extra_scale: float = 0.0,
+):
     """The text-to-image base, streamed like the edit model (`edit._offload`).
 
     The LoRA is loaded before the offloading for the same reason as in `edit.py`:
@@ -88,6 +152,10 @@ def _base_pipeline(lora: str | None = None, scale: float = 1.0):
     encoder, vae, tokenizer and scheduler come from the edit model's cache —
     they are the same Qwen2.5-VL and Qwen-Image vae — so only the 12 GiB base
     transformer is new on disk.
+
+    `extra` is an optional second adapter — an anatomy LoRA — stacked on the hand
+    at `extra_scale`. It is small beside the 12 GiB transformer, so two adapters
+    cost little more than one.
     """
     import torch
     from diffusers import (
@@ -112,11 +180,25 @@ def _base_pipeline(lora: str | None = None, scale: float = 1.0):
         edit.REPO, transformer=transformer, torch_dtype=torch.bfloat16, cache_dir=MODELS
     )
 
+    adapters: list[str] = []
+    scales: list[float] = []
     if lora:
         pipeline.load_lora_weights(lora, adapter_name="hand")
-        pipeline.set_adapters("hand", scale)
+        adapters.append("hand")
+        scales.append(scale)
+    if extra:
+        pipeline.load_lora_weights(extra, adapter_name="anatomy")
+        adapters.append("anatomy")
+        scales.append(extra_scale)
+    if adapters:
+        pipeline.set_adapters(adapters, scales)
 
     edit._offload(pipeline)
+    # Decode the final image in tiles, not one allocation: the OOM is at the VAE
+    # decode, which is the memory peak, and tiling cuts it sharply for the same
+    # output. Quality-neutral bar a rare faint seam between tiles. On the VAE
+    # itself — this diffusers' QwenImagePipeline has no enable_vae_tiling wrapper.
+    pipeline.vae.enable_tiling()
     return pipeline
 
 
@@ -130,13 +212,15 @@ def _generate_base(
     seed: int,
     watching: Callable[[int, int], None] | None,
     stopped: Callable[[], bool] | None,
+    extra: str | None = None,
+    extra_scale: float = 0.0,
 ) -> Image.Image:
     """A text-to-image generation on the base, with the step/stop callbacks."""
     import torch
 
     from .nodes import StoppedEarly
 
-    pipeline = _base_pipeline(lora, scale)
+    pipeline = _base_pipeline(lora, scale, extra, extra_scale)
 
     def each_step(pipe, index, timestep, kwargs):  # noqa: ANN001 - diffusers' shape
         if watching is not None:
@@ -166,6 +250,8 @@ def generate(
     size: tuple[int, int] = (1024, 1024),
     seed: int = 7,
     strength: float = 1.0,
+    anatomy: str | None = None,
+    anatomy_scale: float = ANATOMY_SCALE,
     watching: Callable[[int, int], None] | None = None,
     stopped: Callable[[], bool] | None = None,
 ) -> Image.Image:
@@ -177,9 +263,25 @@ def generate(
     on — the default, reads as his hand) or "edit" (the resident edit model, a
     flat-canvas repaint, kept for comparison). `strength` is the LoRA weight:
     1.0 is as trained, and it is ignored when there is no LoRA.
+
+    `anatomy` is "female", "male" or None: a premade anatomy LoRA stacked on the
+    hand at `anatomy_scale` to lend figure knowledge. Base engine only — the edit
+    path takes one LoRA. Its trigger is not prepended (see `KNOWLEDGE`).
     """
     if engine not in ("base", "edit"):
         raise ValueError(f"engine must be 'base' or 'edit', not {engine!r}")
+    if anatomy is not None and anatomy not in KNOWLEDGE:
+        raise ValueError(f"anatomy must be one of {sorted(KNOWLEDGE)} or None, not {anatomy!r}")
+    if anatomy and engine != "base":
+        raise ValueError("anatomy stacking is only on engine='base'")
+    extra = None
+    if anatomy:
+        if not knows(anatomy):
+            raise FileNotFoundError(
+                f"anatomy LoRA for {anatomy!r} not on disk. Expected {KNOWLEDGE[anatomy]}"
+            )
+        extra = str(KNOWLEDGE[anatomy])
+
     if style == "none":
         lora, worded = None, prompt
     elif available(style):
@@ -190,7 +292,8 @@ def generate(
 
     if engine == "base":
         return _generate_base(
-            worded, lora, strength, steps, guidance, size, seed, watching, stopped
+            worded, lora, strength, steps, guidance, size, seed, watching, stopped,
+            extra, anatomy_scale,
         )
     # edit: the model repaints a flat canvas it is handed, no mask.
     return edit.edit(
@@ -266,7 +369,7 @@ def refine(
         edit.REPO, transformer=transformer, torch_dtype=torch.bfloat16, cache_dir=MODELS
     )
     pipe.load_lora_weights(str(path), adapter_name="hand")
-    pipe.set_adapters("hand", REFINE["scale"])
+    pipe.set_adapters("hand", REFINE["scale"] * STYLE_WEIGHT[style])
     edit._offload(pipe)
 
     size = REFINE["size"]
@@ -317,7 +420,7 @@ def piece(
         guidance=WEIRD["guidance"],
         size=WEIRD["size"],
         seed=seed,
-        strength=WEIRD["strength"],
+        strength=WEIRD["strength"] * STYLE_WEIGHT[style],
         watching=watching,
         stopped=stopped,
     )
@@ -328,21 +431,22 @@ def atelier(
     prompt: str,
     hand: str,
     weird: bool,
-    quality: bool,
     seed: int | None = None,
     watching: Callable[[int, int], None] | None = None,
     stopped: Callable[[], bool] | None = None,
 ) -> Image.Image:
-    """The one call the atelier's Generate node makes: three controls to a picture.
+    """The one call the atelier's Generate node makes: two controls to a picture.
 
-    `hand` is "oil", "watercolour" or "none" (no LoRA). `weird` picks the
-    aggressive recipe (WEIRD) over a coherent one; `quality` picks resolution and
-    steps over speed. The one combination that earns the slow img2img refine is a
-    weird, quality piece in a trained hand — that is his ranked favourite, and the
-    only case that runs `piece`. Everything else is one pass of `generate`.
+    `hand` is "oil", "watercolour" or "none" (no LoRA); `weird` picks the
+    aggressive recipe (WEIRD) over a coherent one. Always one fast 640² pass —
+    resolution and detail are their own step now (`upscale`), run on the picture
+    this makes rather than drawn fresh at a larger size. That keeps the quality
+    version the same composition as the fast one, which a second full-size draw
+    on the same seed never was: a seed fills a differently shaped latent at a
+    different size, so it is a different picture, not a sharper one.
 
-    A fresh seed each time unless one is given, because there is no seed control
-    any more and a Generate pressed twice should explore rather than repeat.
+    A fresh seed each time unless one is given, because a Generate pressed twice
+    should explore rather than repeat.
     """
     if hand not in (*HANDS, "none"):
         raise ValueError(f"hand must be one of {(*HANDS, 'none')}, not {hand!r}")
@@ -351,19 +455,28 @@ def atelier(
 
         seed = random.randrange(100000)
 
-    if weird and quality and hand in HANDS:
-        return piece(prompt, hand, seed=seed, watching=watching, stopped=stopped)
-
-    strength = WEIRD["strength"] if (weird and hand in HANDS) else 1.0
-    guidance = WEIRD["guidance"] if weird else 4.0
-    size = (1024, 1024) if quality else WEIRD["size"]
-    steps = 30 if quality else WEIRD["steps"]
+    # A hand's LoRA gets the weird push, the tame push, or (no LoRA) nothing.
+    if weird and hand in HANDS:
+        base = WEIRD["strength"]
+    elif hand in HANDS:
+        base = TAME_STRENGTH
+    else:
+        base = 1.0
+    strength = base * STYLE_WEIGHT.get(hand, 1.0)
+    # A hand's weirdness rides the over-driven LoRA; with no LoRA, only a far lower
+    # guidance makes a weird pass actually read as weird.
+    if not weird:
+        guidance = 4.0
+    elif hand in HANDS:
+        guidance = WEIRD["guidance"]
+    else:
+        guidance = WEIRD_NONE_GUIDANCE
     return generate(
         prompt,
         hand,
-        steps=steps,
+        steps=WEIRD["steps"],
         guidance=guidance,
-        size=size,
+        size=WEIRD["size"],
         seed=seed,
         strength=strength,
         watching=watching,
@@ -371,17 +484,117 @@ def atelier(
     )
 
 
+def _upscaled_size(width: int, height: int, scale: float) -> tuple[int, int]:
+    """The target size for an upscale: the image times `scale`, snapped to the
+    multiple of eight the VAE needs. Separated out so the arithmetic can be
+    checked without building a twelve-gigabyte model."""
+    return (max(8, round(width * scale) // 8 * 8), max(8, round(height * scale) // 8 * 8))
+
+
+def upscale(
+    image: Image.Image,
+    scale: float = 1.5,
+    denoise: float = 0.35,
+    hand: str = "none",
+    prompt: str = "",
+    seed: int = 31,
+    watching: Callable[[int, int], None] | None = None,
+    stopped: Callable[[], bool] | None = None,
+) -> Image.Image:
+    """Enlarge a picture and add surface detail — the `refine` move, on any image.
+
+    Stage two of `piece` is an img2img pass that upscales a frame and sharpens
+    its paint; this is that same move on its own and on any picture, trained hand
+    or none. A low `denoise` holds the composition while the model invents fine
+    detail at the larger size; raise it to let the paint redraw more. `hand`
+    optionally pulls the detail toward oil or watercolour — "none" adds it in the
+    base model's own idiom, which is the plain upscaler.
+
+    The size is the input times `scale`, snapped to the eights the VAE needs.
+    There is no tiling here, so the card sets the ceiling: on eight gigabytes a
+    1024 input at 1.5 is comfortable and 2.0 is the practical limit.
+    """
+    if hand not in (*HANDS, "none"):
+        raise ValueError(f"hand must be one of {(*HANDS, 'none')}, not {hand!r}")
+
+    import torch
+    from diffusers import (
+        GGUFQuantizationConfig,
+        QwenImageImg2ImgPipeline,
+        QwenImageTransformer2DModel,
+    )
+
+    from .nodes import StoppedEarly
+
+    _release()  # whatever was on the card must be off it before this builds
+
+    transformer = QwenImageTransformer2DModel.from_single_file(
+        str(BASE_GGUF),
+        quantization_config=GGUFQuantizationConfig(compute_dtype=torch.bfloat16),
+        torch_dtype=torch.bfloat16,
+        config=BASE_REPO,
+        subfolder="transformer",
+    )
+    pipe = QwenImageImg2ImgPipeline.from_pretrained(
+        edit.REPO, transformer=transformer, torch_dtype=torch.bfloat16, cache_dir=MODELS
+    )
+
+    trigger = ""
+    if hand in HANDS:
+        trigger, path = HANDS[hand]
+        pipe.load_lora_weights(str(path), adapter_name="hand")
+        pipe.set_adapters("hand", REFINE["scale"] * STYLE_WEIGHT[hand])
+    edit._offload(pipe)
+
+    width, height = _upscaled_size(image.width, image.height, scale)
+    steps = REFINE["steps"]
+    worded = ", ".join(part for part in (trigger, prompt.strip()) if part)
+
+    def each_step(p, index, timestep, kwargs):  # noqa: ANN001 - diffusers' shape
+        if watching is not None:
+            watching(index + 1, steps)
+        if stopped is not None and stopped():
+            raise StoppedEarly("stopped part way through an upscale")
+        return kwargs
+
+    try:
+        return pipe(
+            prompt=worded or " ",
+            negative_prompt=house.never(),
+            image=image.convert("RGB"),
+            width=width,
+            height=height,
+            strength=denoise,
+            num_inference_steps=steps,
+            true_cfg_scale=WEIRD["guidance"],
+            generator=torch.Generator().manual_seed(seed),
+            callback_on_step_end=each_step,
+        ).images[0]
+    finally:
+        del pipe
+        _release()
+
+
 def _check() -> None:
     """Resolve the hands and refuse bad arguments — the cheap part, no model."""
     assert set(HANDS) == {"oil", "watercolour"}, HANDS
     assert all(trig.startswith("jms") for trig, _ in HANDS.values())
+    assert set(STYLE_WEIGHT) == set(HANDS), STYLE_WEIGHT
+    assert STYLE_WEIGHT["oil"] >= 1.0, STYLE_WEIGHT
+    assert STYLE_WEIGHT["watercolour"] >= STYLE_WEIGHT["oil"], STYLE_WEIGHT
     assert WEIRD["strength"] > 1.0 and WEIRD["guidance"] < 4.0, WEIRD
+    assert WEIRD_NONE_GUIDANCE < WEIRD["guidance"], WEIRD_NONE_GUIDANCE
+    assert 1.0 <= TAME_STRENGTH < WEIRD["strength"], TAME_STRENGTH
     assert 0.0 < REFINE["denoise"] < 1.0 and REFINE["size"][0] >= 1024, REFINE
+    assert set(KNOWLEDGE) == {"female"}, KNOWLEDGE
+    assert 0.0 < ANATOMY_SCALE < 1.0, ANATOMY_SCALE
     for bad in (
         lambda: generate("x", "crayon"),
         lambda: generate("x", "oil", engine="xyz"),
+        lambda: generate("x", "oil", anatomy="alien"),
+        lambda: generate("x", "oil", anatomy="female", engine="edit"),
         lambda: refine(Image.new("RGB", (8, 8)), "crayon", "x"),
-        lambda: atelier("x", "crayon", weird=True, quality=False),
+        lambda: atelier("x", "crayon", weird=True),
     ):
         try:
             bad()
@@ -403,6 +616,9 @@ if __name__ == "__main__":
     p.add_argument("--steps", type=int, default=20)
     p.add_argument("--size", type=int, default=1024)
     p.add_argument("--strength", type=float, default=1.0)
+    p.add_argument("--anatomy", choices=list(KNOWLEDGE),
+                   help="stack an anatomy LoRA on the hand (base engine, with --raw)")
+    p.add_argument("--anatomy-scale", type=float, default=ANATOMY_SCALE)
     p.add_argument("--seed", type=int, default=31)
     p.add_argument("--raw", action="store_true",
                    help="skip the house recipe: one raw generate at the given --strength/--steps/--size")
@@ -420,8 +636,11 @@ if __name__ == "__main__":
     if not a.prompt:
         p.error("a prompt is required unless --check or --download")
 
-    OUT.mkdir(exist_ok=True)
     raw = a.raw or a.engine == "edit"  # the edit engine is a comparison path, no refine
+    if a.anatomy and not raw:
+        p.error("--anatomy needs --raw for now (the house recipe does not thread it yet)")
+
+    OUT.mkdir(exist_ok=True)
     for style in a.style or list(HANDS):
         def say(i: int, n: int, style: str = style) -> None:
             print(f"{style}: step {i}/{n}", flush=True)
@@ -429,13 +648,18 @@ if __name__ == "__main__":
         if raw:
             img = generate(
                 a.prompt, style, engine=a.engine, steps=a.steps,
-                size=(a.size, a.size), seed=a.seed, strength=a.strength, watching=say,
+                size=(a.size, a.size), seed=a.seed, strength=a.strength,
+                anatomy=a.anatomy, anatomy_scale=a.anatomy_scale, watching=say,
             )
             tag = "" if a.strength == 1.0 else f"-s{a.strength:g}"
-            dest = OUT / f"gen-{a.engine}-{HANDS[style][0]}{tag}.png"
+            tag += f"-{a.anatomy}" if a.anatomy else ""
+            # The style word, not HANDS[style][0]: the trigger token (jmsoil /
+            # jmswc) names the private LoRA, so a file that escapes would prove
+            # which one was used. "oil"/"watercolour" tells runs apart without it.
+            dest = OUT / f"gen-{a.engine}-{style}{tag}.png"
         else:
             img = piece(a.prompt, style, seed=a.seed, watching=say)
-            dest = OUT / f"piece-{HANDS[style][0]}-seed{a.seed}.png"
+            dest = OUT / f"piece-{style}-seed{a.seed}.png"
         img.save(dest)
         print(f"SAVED {dest}", flush=True)
     print("DONE", flush=True)
