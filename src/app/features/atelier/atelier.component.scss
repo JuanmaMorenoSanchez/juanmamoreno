@@ -144,8 +144,10 @@
 }
 
 /* Amber rather than red: red is for destroying something, and backing out of
-   a run only declines to start it. */
-.atelier-cancel {
+   a run only declines to start it. The same amber marks Bulk as off — a
+   warning that the next Run sweeps rather than runs the single graph. */
+.atelier-cancel,
+.atelier-warn {
   border-color: #b26a00;
   color: #8a5200;
 
@@ -155,7 +157,8 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .atelier-cancel {
+  .atelier-cancel,
+  .atelier-warn {
     border-color: #ffb74d;
     color: #ffb74d;
   }

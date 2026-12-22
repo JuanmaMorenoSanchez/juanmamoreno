@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.129.1
+
+chore(atelier): the Bulk toggle reads **Bulk: off** in warning amber when off, so its off state announces itself rather than looking like a plain button.
+
 ## 2.129.0
 
 feat(atelier): with Bulk on, a green **Fast + Quality** toggle adds the hour-long Quality refine to each swept option (off by default — twelve renders rather than six), and a **Batches** field repeats the whole sweep that many times, each batch on a seed of its own.

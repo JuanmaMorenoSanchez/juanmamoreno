@@ -143,12 +143,13 @@
       <button
         type="button"
         class="atelier-minor"
+        [class.atelier-warn]="!bulk()"
         [attr.aria-pressed]="bulk()"
         (click)="bulk.set(!bulk())"
         data-testid="bulk-toggle"
         title="Runs the Generate box over oil, watercolour and no-LoRA, each weird and not, on one shared seed per batch."
       >
-        {{ bulk() ? 'Bulk: on' : 'Bulk' }}
+        {{ bulk() ? 'Bulk: on' : 'Bulk: off' }}
       </button>
       @if (bulk()) {
         <!-- Set apart in green: whether the sweep also runs the slow Quality
