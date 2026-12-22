@@ -376,6 +376,8 @@ describe('AtelierComponent', () => {
       arrangementOf(node: unknown): string;
       runBulk(): Promise<void>;
       bulk: { set(v: boolean): void; (): boolean };
+      bulkQuality: { set(v: boolean): void; (): boolean };
+      bulkBatches: { set(v: number): void; (): number };
       bulkResults: { (): string[] };
       fullSize(piece: { id: string }): void;
     };
@@ -696,12 +698,13 @@ describe('AtelierComponent', () => {
       return { ...made, parts };
     };
 
-    /** Let the six sequential runs, each a one-second poll, play out. */
-    const sweep = async (parts: ReturnType<typeof guts>) => {
+    /** Let the sequential runs, each a one-second poll, play out. One tick per
+     *  run clears its poll; the default covers a six-option Fast sweep. */
+    const sweep = async (parts: ReturnType<typeof guts>, ticks = 10) => {
       vi.useFakeTimers();
       try {
         const running = parts.runBulk();
-        for (let i = 0; i < 10; i++) await vi.advanceTimersByTimeAsync(1100);
+        for (let i = 0; i < ticks; i++) await vi.advanceTimersByTimeAsync(1100);
         await running;
       } finally {
         vi.useRealTimers();
@@ -753,6 +756,37 @@ describe('AtelierComponent', () => {
       expect(parts.bulkResults()).toContain('oil-fast-weird-seed1234.png');
       expect(at(made.host, 'bulk-result')).not.toBeNull();
       expect(at(made.host, 'save-oil-fast-weird-seed1234.png')).not.toBeNull();
+    });
+
+    it('adds the Quality refines when Fast+Quality is on — twelve options, still one seed', async () => {
+      const { parts, sent } = await withGenerate();
+      parts.bulkQuality.set(true);
+      await sweep(parts, 16);
+
+      expect(sent).toHaveLength(12);
+      const params = (sent as { nodes: { gen: { params: Record<string, unknown> } } }[]).map(
+        (g) => g.nodes.gen.params
+      );
+      // Each hand/weird pairing rendered both Fast and Quality.
+      expect(params.filter((p) => p['mode'] === 'Fast')).toHaveLength(6);
+      expect(params.filter((p) => p['mode'] === 'Quality')).toHaveLength(6);
+      // Still one shared seed across the whole batch.
+      expect(new Set(params.map((p) => p['seed']))).toEqual(new Set([1234]));
+    });
+
+    it('repeats the sweep per batch, each batch on a seed of its own', async () => {
+      const { parts, sent } = await withGenerate();
+      parts.bulkBatches.set(3);
+      await sweep(parts, 20);
+
+      expect(sent).toHaveLength(18);
+      const seeds = (sent as { nodes: { gen: { params: Record<string, unknown> } } }[]).map(
+        (g) => g.nodes.gen.params['seed']
+      );
+      // The box's seed anchors the first batch; the other two draw fresh ones,
+      // so the batch explores a different draw rather than repeating the first.
+      expect(seeds.slice(0, 6)).toEqual([1234, 1234, 1234, 1234, 1234, 1234]);
+      expect(new Set(seeds).size).toBe(3);
     });
   });
 

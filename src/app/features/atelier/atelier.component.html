@@ -146,10 +146,34 @@
         [attr.aria-pressed]="bulk()"
         (click)="bulk.set(!bulk())"
         data-testid="bulk-toggle"
-        title="Runs the Generate box over all six options — oil, watercolour and no-LoRA, each weird and not — on one shared seed. Quality renders are left out for now."
+        title="Runs the Generate box over oil, watercolour and no-LoRA, each weird and not, on one shared seed per batch."
       >
         {{ bulk() ? 'Bulk: on' : 'Bulk' }}
       </button>
+      @if (bulk()) {
+        <!-- Set apart in green: whether the sweep also runs the slow Quality
+             refines, not just the fast passes. -->
+        <button
+          type="button"
+          class="atelier-minor atelier-success"
+          [attr.aria-pressed]="bulkQuality()"
+          (click)="bulkQuality.set(!bulkQuality())"
+          data-testid="bulk-quality"
+          title="On: each option is rendered both Fast and in the hour-long Quality refine. Off: Fast only."
+        >
+          {{ bulkQuality() ? 'Fast + Quality' : 'Only Fast' }}
+        </button>
+        <label class="atelier-batches" title="How many times the whole sweep runs, each batch on a fresh seed.">
+          Batches
+          <input
+            type="number"
+            min="1"
+            [value]="bulkBatches()"
+            (change)="bulkBatches.set(+$any($event.target).value || 1)"
+            data-testid="bulk-batches"
+          />
+        </label>
+      }
       <button
         type="button"
         class="atelier-go"
@@ -164,10 +188,11 @@
 
   @if (bulk() && engine.health()) {
     <p class="atelier-caveat" data-testid="bulk-note">
-      Bulk sweeps the Generate box over all six options — oil, watercolour and no-LoRA, each weird
-      and not — on one shared seed, so only the option changes between them. Quality renders are left
-      out for now. Each lands on this machine; <strong>Save</strong> is the only thing that sends one
-      to the bucket.
+      Bulk sweeps the Generate box over oil, watercolour and no-LoRA, each weird and not, on one
+      shared seed per batch — so only the option changes within a batch.
+      <strong>Fast + Quality</strong> adds the slow hour-long refine to each; <strong>Batches</strong>
+      repeats the whole sweep that many times, each on a fresh seed. Each lands on this machine;
+      <strong>Save</strong> is the only thing that sends one to the bucket.
     </p>
   }
 

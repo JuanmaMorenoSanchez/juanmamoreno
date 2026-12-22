@@ -49,14 +49,13 @@ const SAVED = 'juanmamoreno.atelier.graph';
 /**
  * What a bulk sweep covers: every hand, weird and not, on one shared seed.
  *
- * Quality is left out for now — a weird Quality piece in a trained hand is the
- * hour-long img2img refine, and six fast passes are minutes. Add `'Quality'` to
- * `BULK_MODES` to bring the slow renders back. The hand words are the Generate
- * node's own choices (`GENERATE_HANDS` on the engine); the file each produces is
- * named by how it was made (oil-fast-weird-seed1234), which is its label here.
+ * Fast always; Quality as well when the sweep's Fast+Quality toggle is on — a
+ * weird Quality piece in a trained hand is the hour-long img2img refine, so it
+ * is off by default. The hand words are the Generate node's own choices
+ * (`GENERATE_HANDS` on the engine); the file each produces is named by how it
+ * was made (oil-fast-weird-seed1234), which is its label here.
  */
 const BULK_HANDS = ['Oil', 'Watercolour', 'Default (no LoRA)'] as const;
-const BULK_MODES = ['Fast'] as const;
 
 /**
  * A 1×1 PNG, sent as the painting for a graph that uses none — a bare Generate.
@@ -313,6 +312,10 @@ export class AtelierComponent implements OnDestroy {
 
   /** Whether Run sweeps the Generate box over every option rather than running once. */
   protected readonly bulk = signal(false);
+  /** Whether the sweep also runs the slow Quality renders, not just Fast. */
+  protected readonly bulkQuality = signal(false);
+  /** How many times the whole sweep runs, each batch on a seed of its own. */
+  protected readonly bulkBatches = signal(1);
   /** Files a bulk sweep produced, each on the engine until it is Saved. */
   protected readonly bulkResults = signal<string[]>([]);
   /** Which option a sweep is on, for the line by the progress bar. */
@@ -1170,13 +1173,16 @@ export class AtelierComponent implements OnDestroy {
   }
 
   /**
-   * Runs the Generate box over every option, on one shared seed.
+   * Runs the Generate box over every option, one batch of them per shared seed.
    *
    * His ask: a prompt, and the three hands each weird and not, to compare side
-   * by side without setting the box twelve times. One seed for the whole sweep —
-   * the box's if it carries one, else a fresh random one resolved here (the
-   * engine's 0 means "surprise me", and a sweep wants the same surprise across
-   * all of them) — so the only thing that changes between options is the option.
+   * by side without setting the box by hand each time — Fast alone, or Fast and
+   * the slow Quality refine when the Fast+Quality toggle is on. One batch is one
+   * seed across all its options, so the only thing that changes within a batch
+   * is the option. Ask for more than one batch and each gets a seed of its own
+   * (the box's for the first when it carries one, else a fresh random one —
+   * reusing a seed would just make the next batch the same pictures), so the
+   * batches explore different draws of the same recipes.
    *
    * Each variant is an ordinary single-Generate graph through the same `/graph`
    * the canvas Run uses; nothing new on the engine, and every result lands in
@@ -1188,12 +1194,17 @@ export class AtelierComponent implements OnDestroy {
     if (!box || this.busy()) return;
 
     const prompt = String(box.params['prompt'] ?? '');
-    const seed = Number(box.params['seed']) || Math.floor(Math.random() * 100000) + 1;
+    const boxSeed = Number(box.params['seed']) || 0;
+    const batches = Math.max(1, Math.floor(this.bulkBatches()) || 1);
+    const modes = this.bulkQuality() ? ['Fast', 'Quality'] : ['Fast'];
 
     const variants: { hand: string; weird: boolean; mode: string }[] = [];
     for (const hand of BULK_HANDS)
       for (const weird of [true, false])
-        for (const mode of BULK_MODES) variants.push({ hand, weird, mode });
+        for (const mode of modes) variants.push({ hand, weird, mode });
+
+    const total = batches * variants.length;
+    let at = 0;
 
     this.busy.set(true);
     this.failure.set(null);
@@ -1201,29 +1212,32 @@ export class AtelierComponent implements OnDestroy {
     this.bulkResults.set([]);
     this.stopping.set(false);
     try {
-      for (let i = 0; i < variants.length; i++) {
-        if (this.gone) return;
-        const v = variants[i];
-        this.bulkAt.set(
-          `${i + 1} of ${variants.length} · ${v.hand} · ${v.weird ? 'weird' : 'not weird'}`
-        );
-        this.result.set(null);
-        this.failure.set(null);
-        this.job.set(null);
+      sweep: for (let b = 0; b < batches; b++) {
+        const seed = boxSeed && b === 0 ? boxSeed : Math.floor(Math.random() * 100000) + 1;
+        for (const v of variants) {
+          if (this.gone) return;
+          at++;
+          this.bulkAt.set(
+            `${at} of ${total} · ${v.hand} · ${v.weird ? 'weird' : 'not weird'} · ${v.mode.toLowerCase()}`
+          );
+          this.result.set(null);
+          this.failure.set(null);
+          this.job.set(null);
 
-        const graph = {
-          nodes: {
-            gen: { type: 'generate', params: { prompt, hand: v.hand, weird: v.weird, mode: v.mode, seed } },
-          },
-          edges: [] as unknown[],
-        };
-        const started = await this.engine.startGraph(blankPainting(), graph);
-        this.job.set(started);
-        await this.watch(started.job);
+          const graph = {
+            nodes: {
+              gen: { type: 'generate', params: { prompt, hand: v.hand, weird: v.weird, mode: v.mode, seed } },
+            },
+            edges: [] as unknown[],
+          };
+          const started = await this.engine.startGraph(blankPainting(), graph);
+          this.job.set(started);
+          await this.watch(started.job);
 
-        if (this.stopping() || this.failure()) break;
-        const done = this.result();
-        if (done) this.bulkResults.update((all) => [...new Set([...all, ...done.saved])]);
+          if (this.stopping() || this.failure()) break sweep;
+          const done = this.result();
+          if (done) this.bulkResults.update((all) => [...new Set([...all, ...done.saved])]);
+        }
       }
     } catch (error) {
       this.failure.set(error instanceof Error ? error.message : 'the engine did not answer');

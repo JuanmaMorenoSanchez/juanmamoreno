@@ -7463,12 +7463,17 @@ seed (the box's if it set one, else a fresh random one), and runs each option as
 an ordinary single-Generate graph through the same `/graph` the canvas uses — so
 only the option changes between the pictures, nothing new runs on the engine, and
 each result lands in the engine's own folder, on the machine until it is Saved.
-Quality renders are left out of the sweep for now (a weird Quality piece in a
-trained hand is the hour-long refine); the slow renders are still made by hand on
-the canvas. The results gather into their own grid, each with its own Save.
+When Bulk is on, two controls appear beside Run: a green **Fast + Quality** toggle
+that adds the hour-long Quality refine to each option (off by default — twelve
+renders rather than six), and a **Batches** field that repeats the whole sweep
+that many times, each batch on a seed of its own so a further batch is a different
+draw rather than the same pictures. The results gather into their own grid, each
+with its own Save.
 *Proven by:* `atelier.component.spec.ts` ("runs all six options — three hands,
 each weird and not — on one seed"; "collects what the sweep produced, shown with a
-Save of its own").
+Save of its own"; "adds the Quality refines when Fast+Quality is on — twelve
+options, still one seed"; "repeats the sweep per batch, each batch on a seed of
+its own").
 
 ### R282 — A full-size kept piece steps through the shelf with the arrow keys · met
 Full size is the browser's own fullscreen on the picture itself. The left and

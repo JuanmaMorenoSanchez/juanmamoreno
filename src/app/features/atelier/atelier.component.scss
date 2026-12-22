@@ -161,6 +161,46 @@
   }
 }
 
+/* Green, to set the sweep's Fast+Quality toggle apart from the plain controls
+   beside it. Filled when on, outlined when off, the way a pressed toggle reads. */
+.atelier-success {
+  border-color: #2e7d32;
+  color: #2e7d32;
+
+  &:hover:not([disabled]) {
+    background: rgb(46 125 50 / 10%);
+  }
+
+  &[aria-pressed='true'] {
+    background: #2e7d32;
+    color: var(--catalog-paper, #fff);
+  }
+}
+
+/* The batches field: a label and a short number box, sitting on the bar's
+   baseline with the buttons. */
+.atelier-batches {
+  display: inline-flex;
+  align-items: center;
+  gap: tokens.$spacing-xs;
+  font-size: 0.78rem;
+
+  input {
+    width: 3.5rem;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .atelier-success {
+    border-color: #81c784;
+    color: #81c784;
+
+    &[aria-pressed='true'] {
+      color: #0b2e12;
+    }
+  }
+}
+
 .atelier-failure {
   color: #b3261e;
   font-weight: 600;

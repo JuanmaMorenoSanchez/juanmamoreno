@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.129.0
+
+feat(atelier): with Bulk on, a green **Fast + Quality** toggle adds the hour-long Quality refine to each swept option (off by default — twelve renders rather than six), and a **Batches** field repeats the whole sweep that many times, each batch on a seed of its own.
+
 ## 2.128.0
 
 feat(atelier): a **Bulk** toggle by Run sweeps the Generate box over all six options — oil, watercolour and no-LoRA, each weird and not — on one shared seed, so only the option changes between the pictures; results gather into their own grid, each kept on the machine until Saved. Quality renders are left out of the sweep for now. Also: a full-size kept piece now steps through the shelf with the left/right arrow keys.
