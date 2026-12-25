@@ -317,6 +317,12 @@ export class AtelierComponent implements OnDestroy {
   protected readonly bulkResults = signal<string[]>([]);
   /** Which option a sweep is on, for the line by the progress bar. */
   protected readonly bulkAt = signal<string | null>(null);
+  /** Whether every unsaved bulk option is being sent to the bucket in turn. */
+  protected readonly savingAll = signal(false);
+  /** The bulk options not yet sent to the bucket — Save-all's count and work list. */
+  protected readonly unsavedBulk = computed(() =>
+    this.bulkResults().filter((file) => !this.alreadyKept().has(file))
+  );
 
   constructor() {
     void this.wake();
@@ -412,6 +418,29 @@ export class AtelierComponent implements OnDestroy {
       );
     } finally {
       this.keeping.set(null);
+    }
+  }
+
+  /**
+   * Sends every bulk option not already kept to the bucket, one after another.
+   *
+   * A sweep makes six at a time and keeping each by hand is six presses; this
+   * is the one press for the lot. Sequential, not parallel: each save is a
+   * fetch of the bytes off the engine and an upload, and six at once would
+   * fight over the one loopback the card is already busy on. A failed save
+   * stops it — `save` leaves the picture on the engine and says to press again,
+   * so the rest are reached by pressing Save-all once more.
+   */
+  protected async saveAll(): Promise<void> {
+    if (this.savingAll() || this.keeping()) return;
+    this.savingAll.set(true);
+    try {
+      for (const file of this.unsavedBulk()) {
+        await this.save(file);
+        if (this.failure()) break;
+      }
+    } finally {
+      this.savingAll.set(false);
     }
   }
 
@@ -1212,9 +1241,7 @@ export class AtelierComponent implements OnDestroy {
         for (const v of variants) {
           if (this.gone) return;
           at++;
-          this.bulkAt.set(
-            `${at} of ${total} · ${v.hand} · ${v.weird ? 'weird' : 'not weird'}`
-          );
+          this.bulkAt.set(`${at} of ${total} · ${v.hand} · ${v.weird ? 'weird' : 'not weird'}`);
           this.result.set(null);
           this.failure.set(null);
           this.job.set(null);

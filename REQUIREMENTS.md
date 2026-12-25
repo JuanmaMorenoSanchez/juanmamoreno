@@ -5172,9 +5172,13 @@ on Generate alone.
 
 **The hands are ridden above trained strength.** Both LoRAs are scaled up by a
 per-hand weight (`STYLE_WEIGHT`) so the painted look reads strongly; the weights
-are independent and tuned per hand by eye. It applies in the house calls only,
-never in the raw `generate` primitive, so a CLI eval still shows each LoRA as
-trained.
+are independent and tuned per hand by eye. Oil rides harder than watercolour
+(2.0 to 1.6) and carries its own extra negative (`OIL_NEVER`: smooth, glossy,
+airbrushed) because the base model has a strong "oil painting" prior that, left
+at watercolour's weight, came out smooth and glossy — generic AI oil — rather
+than in his paint; watercolour has no such prior to fight. It applies in the
+house calls only, never in the raw `generate` primitive, so a CLI eval still
+shows each LoRA as trained.
 
 **The recipe names the file.** A generate's result is written as
 `<run>-<hand>-fast-<weird|notweird>-seed<n>-<k>.png` — `nostyle` when no LoRA — so
@@ -5199,7 +5203,8 @@ Keep wired after it), `test_make.py`
 "AtelierTest" (every generate is a fast 640² pass at the right strength and
 guidance — there is no `quality` control and no `piece` path here; each hand
 rides its LoRA above trained strength — plus a bad hand refused and a fresh seed
-each press), `test_generate.py` (a set seed is passed
+each press) and "OilSheenTest" (oil rides harder than watercolour and alone adds
+to the house negative), `test_generate.py` (a set seed is passed
 through and named; seed 0 rolls a fresh one that is still named),
 `test_style.py` "test_no_note_is_left_behind_for_a_setting_that_is_gone",
 `test_keeping.py` "test_a_recipe_names_the_file_by_how_it_was_made", and
@@ -5770,9 +5775,11 @@ saying nothing leaving it unchanged, and a stray trailing comma not doubling up)
 ### R174 — What the atelier makes is the next thing it works from · met
 A kept piece has a **Work from this** button, which makes it the painting
 everything else on the page works from. The bytes are already there as the
-thumbnail's own url, so it costs nothing but reading them back — and it drops
-the catalogue token, because a piece off the shelf is not the painting that
-token names and Run must stop offering to fetch a bigger copy of it.
+thumbnail's own url, so it costs nothing but reading them back — a `fetch` of
+that `blob:` object url, which `connect-src` must allow or the live site refuses
+it with "Failed to fetch" (dev has no policy, so it only showed in production).
+It drops the catalogue token, because a piece off the shelf is not the painting
+that token names and Run must stop offering to fetch a bigger copy of it.
 
 And a **Full size** button, which is the browser's own fullscreen on the
 picture or the clip: one call, Escape leaves it, a clip keeps its controls.
@@ -5780,7 +5787,8 @@ A thumbnail is not enough to judge a render by, and the alternative was
 downloading every try to look at it.
 *Proven by:* `atelier.component.spec.ts` "works from a kept piece, and forgets
 the catalogue it did not come from" and "shows a kept piece at the size of the
-screen"
+screen"; `csp.test.mjs` ("lets the admin pages reach the local programs on
+loopback" asserts `blob:` is in connect-src)
 
 ### R171 — Screenlight · met
 *Reflejo de luz de iPad* (2025) as a moving page at `/generative/ipad-light`,
@@ -7351,13 +7359,24 @@ make it safe to reach from a browser over loopback: it **never writes** — a
 change is a proposal that `/write` applies only on his approval — and it **never
 runs free-form shell**, only a fixed menu by name (`test`, `lint`, `build`, `git
 status`, `git diff`), so "run the tests" can never become "run anything". The
-loop stops at a step limit rather than looping for ever, and the model call is
-injected so it is tested without a running model. Not yet wired to the `/code`
-page — the endpoint and its guarantees come first.
+loop stops at a step limit rather than looping for ever, asks Ollama for the
+same 16384-token context window as the chat page (its 2048 default is too small
+to hold a file read back each step, so the model would lose the task), and the
+model call is
+injected so it is tested without a running model. `POST /agent` streams the loop
+as newline-delimited JSON — one step per tool call as it happens, then a closing
+summary and proposals — so a run that takes minutes shows progress rather than a
+bare wait. The `/code` page drives it through an **Agent** toggle: with it on, a
+typed message becomes the loop's task, each step is appended to the answer as it
+arrives (`· read …`, `· ran test`), and the files it proposes land in the same
+review panel, written only on his click.
 *Proven by:* `code-engine/engine.test.mjs` ("runAllowed runs a command from the
 menu and refuses anything else"; "the agent loops over tools, proposes a write
 without applying it, and stops"; "the agent stops at the step limit rather than
-looping for ever").
+looping for ever"; "ollamaChat asks for a context window big enough to hold the
+loop"); `code-engine.service.spec.ts` ("streams each agent step and returns the
+closing summary and proposals"); `chat.component.spec.ts` ("in agent mode runs
+the engine loop and shows its proposals, not a chat").
 
 ### R269 — A text can set the artist's own paintings into its body as illustrations · met
 In a text's body, a paragraph that is nothing but `[[n]]` is an illustration of
@@ -7489,10 +7508,14 @@ The sweep is the six fast frames — every generation is a fast 640² pass now, 
 resolution is a separate step (see [R283](#r283)). When Bulk is on, a **Batches**
 field appears beside Run that repeats the whole sweep that many times, each batch
 on a seed of its own so a further batch is a different draw rather than the same
-pictures. The results gather into their own grid, each with its own Save.
+pictures. The results gather into their own grid, each with its own Save and
+Download — as icons, as under a kept piece — and a **Save all** above the grid
+sends every option not yet kept to the bucket in one press, one after another,
+skipping any already saved.
 *Proven by:* `atelier.component.spec.ts` ("runs all six options — three hands,
 each weird and not — on one seed"; "collects what the sweep produced, shown with a
-Save of its own"; "repeats the sweep per batch, each batch on a seed of its own").
+Save of its own"; "repeats the sweep per batch, each batch on a seed of its own";
+"Save-all sends every unsaved option to the bucket, and skips what is kept").
 
 ### R282 — A full-size kept piece steps through the shelf with the arrow keys · met
 Full size is the browser's own fullscreen on the picture itself. The left and

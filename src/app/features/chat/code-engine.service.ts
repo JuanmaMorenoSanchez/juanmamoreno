@@ -11,6 +11,19 @@ type LoopbackRequestInit = RequestInit & { targetAddressSpace?: 'loopback' };
 const toLocal = (init: RequestInit = {}): RequestInit =>
   ({ ...init, targetAddressSpace: 'loopback' }) as LoopbackRequestInit;
 
+/** One tool call the agent made, streamed as it happens. */
+export interface AgentStep {
+  tool: string;
+  args: unknown;
+  result: unknown;
+}
+
+/** What the agent loop returns once done: its closing summary and proposed files. */
+export interface AgentResult {
+  final: string;
+  proposals: { path: string; content: string }[];
+}
+
 /**
  * The browser's half of the conversation with the local code engine.
  *
@@ -80,5 +93,61 @@ export class CodeEngineService {
       const detail = (await response.json().catch(() => null)) as { error?: string } | null;
       throw new Error(detail?.error ?? `the engine answered ${response.status}`);
     }
+  }
+
+  /**
+   * Runs the agent loop on the engine for one task: the model reads files, runs
+   * the tests and proposes changes itself over several steps. The engine streams
+   * newline-delimited JSON — `onStep` fires for each tool call as it happens, so
+   * the page shows progress rather than waiting minutes for the whole run — and
+   * the resolved value is the closing summary and proposed writes. `abort`
+   * detaches the browser; the proposed writes still land nowhere until he applies
+   * one through `write`. Throws so the caller can say why.
+   */
+  async agent(
+    task: string,
+    onStep: (step: AgentStep) => void,
+    abort?: AbortSignal
+  ): Promise<AgentResult> {
+    const response = await fetch(
+      `${ENGINE}/agent`,
+      toLocal({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task }),
+        signal: abort,
+      })
+    );
+    if (!response.ok || !response.body) {
+      const detail = (await response.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(detail?.error ?? `the engine answered ${response.status}`);
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let result: AgentResult = { final: '', proposals: [] };
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let nl: number;
+      while ((nl = buffer.indexOf('\n')) >= 0) {
+        const raw = buffer.slice(0, nl).trim();
+        buffer = buffer.slice(nl + 1);
+        if (!raw) continue;
+        const event = JSON.parse(raw) as {
+          step?: AgentStep;
+          error?: string;
+          final?: string;
+          proposals?: { path: string; content: string }[];
+        };
+        if (event.error) throw new Error(event.error);
+        else if (event.step) onStep(event.step);
+        else if (event.final !== undefined)
+          result = { final: event.final, proposals: event.proposals ?? [] };
+      }
+    }
+    return result;
   }
 }

@@ -17,8 +17,25 @@
         </select>
       </label>
 
+      @if (!code.unreachable()) {
+        <label
+          class="chat-agent"
+          title="Let the model read files, run the tests and propose changes itself, over several steps"
+        >
+          <input
+            type="checkbox"
+            [checked]="agentMode()"
+            (change)="agentMode.set(!agentMode())"
+            [disabled]="busy()"
+          />
+          <span>Agent</span>
+        </label>
+      }
+
       @if (messages().length) {
-        <button class="chat-plain" type="button" (click)="clear()" [disabled]="busy()">Clear</button>
+        <button class="chat-plain" type="button" (click)="clear()" [disabled]="busy()">
+          Clear
+        </button>
       }
     }
   </header>
@@ -86,11 +103,7 @@
             @for (path of shownFiles().files; track path) {
               <li>
                 <label class="repo-file">
-                  <input
-                    type="checkbox"
-                    [checked]="isSelected(path)"
-                    (change)="toggleFile(path)"
-                  />
+                  <input type="checkbox" [checked]="isSelected(path)" (change)="toggleFile(path)" />
                   <span class="repo-path">{{ path }}</span>
                 </label>
               </li>
@@ -194,7 +207,11 @@
         (keydown)="key($event)"
         name="draft"
         rows="3"
-        placeholder="Message… (Enter to send, Shift+Enter for a new line)"
+        [placeholder]="
+          agentMode()
+            ? 'Describe a change — the agent reads, tests and proposes it'
+            : 'Message… (Enter to send, Shift+Enter for a new line)'
+        "
         aria-label="Message"
       ></textarea>
 

@@ -27,6 +27,13 @@ const MAX_STEPS = 12;
 /** Longest a single command may run (a test suite), and the most output we keep. */
 const RUN_TIMEOUT = 10 * 60 * 1000;
 const KEEP = 6 * 1024; // last N bytes of a command's output — a huge log would bury the context
+/**
+ * The context window to ask Ollama for. Its 2048-token default is far too small
+ * to hold a file read back plus a command's output each step, so the model would
+ * silently forget the task; 16384 matches the /code chat page and fits the 8 GB
+ * card. shortcut: a fixed window, raise it if the loop's context grows.
+ */
+const NUM_CTX = 16384;
 
 /**
  * The only commands the agent may run, by the name it asks for.
@@ -58,7 +65,9 @@ function tail(text) {
 export async function runAllowed(root, name) {
   const argv = RUN_ALLOW[name];
   if (!argv) {
-    return { error: `not an allowed command: ${name}. Allowed: ${Object.keys(RUN_ALLOW).join(', ')}` };
+    return {
+      error: `not an allowed command: ${name}. Allowed: ${Object.keys(RUN_ALLOW).join(', ')}`,
+    };
   }
   try {
     const { stdout, stderr } = await execFileP(argv[0], argv.slice(1), {
@@ -167,11 +176,17 @@ async function dispatch(root, name, args, proposals) {
 }
 
 /** The default model call: Ollama's chat endpoint, tools and all. */
-async function ollamaChat(messages) {
+export async function ollamaChat(messages) {
   const res = await fetch(`${OLLAMA}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, messages, tools: TOOLS, stream: false }),
+    body: JSON.stringify({
+      model: MODEL,
+      messages,
+      tools: TOOLS,
+      stream: false,
+      options: { num_ctx: NUM_CTX },
+    }),
   });
   if (!res.ok) throw new Error(`the coder model answered ${res.status}`);
   return (await res.json()).message;
@@ -181,10 +196,12 @@ async function ollamaChat(messages) {
  * Run the loop until the model stops asking for tools, or the step limit.
  *
  * `callModel` is injected so a test can drive it without a running model.
+ * `onStep` is called with each tool step as it finishes, so the server can
+ * stream progress to the page rather than make it wait for the whole loop.
  * Returns the proposals to apply (path -> whole new file), a transcript of what
  * it did, and the model's closing summary.
  */
-export async function agent({ root, task, callModel = ollamaChat, maxSteps = MAX_STEPS }) {
+export async function agent({ root, task, callModel = ollamaChat, maxSteps = MAX_STEPS, onStep }) {
   const messages = [
     { role: 'system', content: SYSTEM },
     { role: 'user', content: task },
@@ -203,7 +220,9 @@ export async function agent({ root, task, callModel = ollamaChat, maxSteps = MAX
       const name = call.function?.name;
       const args = parseArgs(call.function?.arguments);
       const result = await dispatch(root, name, args, proposals);
-      steps.push({ tool: name, args, result });
+      const step = { tool: name, args, result };
+      steps.push(step);
+      onStep?.(step);
       messages.push({ role: 'tool', name, content: JSON.stringify(result) });
     }
   }

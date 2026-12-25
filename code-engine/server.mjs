@@ -63,7 +63,14 @@ export async function repoFiles(root) {
       ['-C', root, 'ls-files', '--cached', '--others', '--exclude-standard'],
       { maxBuffer: 32 * 1024 * 1024 }
     );
-    return [...new Set(stdout.split('\n').map((line) => line.trim()).filter(Boolean))].sort();
+    return [
+      ...new Set(
+        stdout
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean)
+      ),
+    ].sort();
   } catch {
     return null;
   }
@@ -146,7 +153,8 @@ export function handlerFor(root) {
         } catch {
           return json(res, 400, { error: 'send JSON { content } no larger than a served file' });
         }
-        if (typeof content !== 'string') return json(res, 400, { error: 'content must be a string' });
+        if (typeof content !== 'string')
+          return json(res, 400, { error: 'content must be a string' });
         await mkdir(dirname(abs), { recursive: true }); // a new file may need a new folder
         await writeFile(abs, content, 'utf8');
         return json(res, 200, { ok: true, path: rel });
@@ -162,10 +170,20 @@ export function handlerFor(root) {
         if (typeof task !== 'string' || !task.trim()) {
           return json(res, 400, { error: 'task must be a non-empty string' });
         }
-        // The whole loop runs here and answers when it is done, which may be
-        // minutes if it runs the tests. Writes come back as proposals, applied
-        // only when he approves one through /write.
-        return json(res, 200, await agent({ root, task }));
+        // Stream the loop as newline-delimited JSON: one {step} per tool call as
+        // it happens — so the page shows progress instead of waiting minutes for
+        // the whole run — then a closing {final, proposals}. Writes come back as
+        // proposals, applied only when he approves one through /write.
+        res.writeHead(200, { 'Content-Type': 'application/x-ndjson' });
+        const line = (obj) => res.write(JSON.stringify(obj) + '\n');
+        try {
+          const result = await agent({ root, task, onStep: (step) => line({ step }) });
+          line({ final: result.final, proposals: result.proposals });
+        } catch (err) {
+          line({ error: String(err?.message ?? err) });
+        }
+        res.end();
+        return;
       }
 
       return json(res, 404, { error: 'unknown endpoint' });

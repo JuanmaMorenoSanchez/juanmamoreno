@@ -33,6 +33,15 @@
   color: var(--catalog-soft);
 }
 
+.chat-agent {
+  display: flex;
+  align-items: baseline;
+  gap: tokens.$spacing-xs;
+  font-size: 0.8rem;
+  color: var(--catalog-soft);
+  cursor: pointer;
+}
+
 .chat-model select {
   font: inherit;
   font-size: 0.8rem;

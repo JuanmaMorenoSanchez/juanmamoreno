@@ -375,9 +375,11 @@ describe('AtelierComponent', () => {
       arranged(made: { arrangement: string; picture: Blob }): void;
       arrangementOf(node: unknown): string;
       runBulk(): Promise<void>;
+      saveAll(): Promise<void>;
       bulk: { set(v: boolean): void; (): boolean };
       bulkBatches: { set(v: number): void; (): number };
       bulkResults: { (): string[] };
+      unsavedBulk: { (): string[] };
       fullSize(piece: { id: string }): void;
     };
 
@@ -742,7 +744,9 @@ describe('AtelierComponent', () => {
       // is collected and offered to the bucket, not left on the engine.)
       const made = build({
         catalogue: [GENERATE],
-        states: [done({ batch: 'a', seconds: 1, produced: {}, saved: ['oil-fast-weird-seed1234.png'] })],
+        states: [
+          done({ batch: 'a', seconds: 1, produced: {}, saved: ['oil-fast-weird-seed1234.png'] }),
+        ],
       });
       await new Promise((settle) => setTimeout(settle, 0));
       const parts = guts(made.fixture);
@@ -756,6 +760,47 @@ describe('AtelierComponent', () => {
       expect(parts.bulkResults()).toContain('oil-fast-weird-seed1234.png');
       expect(at(made.host, 'bulk-result')).not.toBeNull();
       expect(at(made.host, 'save-oil-fast-weird-seed1234.png')).not.toBeNull();
+    });
+
+    it('Save-all sends every unsaved option to the bucket, and skips what is kept', async () => {
+      // jsdom fires no image load, so `save`'s `sizeOf` would sit on its
+      // five-second guard; the size is not what is under test here.
+      class Blind {
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        naturalWidth = 0;
+        naturalHeight = 0;
+        set src(_url: string) {
+          setTimeout(() => this.onerror?.(), 0);
+        }
+      }
+      vi.stubGlobal('Image', Blind);
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+
+      const made = build({
+        catalogue: [GENERATE],
+        states: [
+          done({ batch: 'a', seconds: 1, produced: {}, saved: ['oil-fast-weird-seed1234.png'] }),
+        ],
+      });
+      await new Promise((settle) => setTimeout(settle, 0));
+      const parts = guts(made.fixture);
+      parts.redraw({
+        nodes: [{ id: 'g', type: 'generate', x: 0, y: 0, params: { prompt: 'a fox', seed: 1234 } }],
+        edges: [],
+      });
+      await sweep(parts);
+
+      expect(parts.unsavedBulk()).toEqual(['oil-fast-weird-seed1234.png']);
+      await parts.saveAll();
+
+      expect(made.keptCalls).toHaveLength(1);
+      // Kept now, so a second Save-all has nothing left to send.
+      expect(parts.unsavedBulk()).toEqual([]);
+      await parts.saveAll();
+      expect(made.keptCalls).toHaveLength(1);
     });
 
     it('repeats the sweep per batch, each batch on a seed of its own', async () => {

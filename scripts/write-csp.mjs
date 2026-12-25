@@ -82,6 +82,14 @@ const SOURCES = {
    */
   'connect-src': [
     "'self'",
+
+    // The atelier reads its own kept bytes back out of a `blob:` object url —
+    // Work from this, and joining clips — with `fetch`, which `connect-src`
+    // governs whatever the scheme. A blob url is this page's own in-memory data,
+    // so naming it here lets the page read back what it already holds and opens
+    // nothing outward. Already allowed for the same reason in img/media/worker.
+    'blob:',
+
     'https://backend.juanmamoreno.com',
     'https://juanmamoreno-backend-164035848667.europe-west1.run.app',
     'https://storage.googleapis.com',

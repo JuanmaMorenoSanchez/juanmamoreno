@@ -5,6 +5,18 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.132.1
+
+fix(atelier): **Work from this** (and joining clips) failed on the live site with "Failed to fetch" — reading a kept piece's bytes back is a `fetch` of its `blob:` object url, and `blob:` was missing from the CSP `connect-src` (it was already allowed for img/media/worker). Dev has no policy, so it only showed in production.
+
+## 2.132.0
+
+feat(atelier): a bulk sweep's options get a **Save all** button that sends every option not yet kept to the bucket in one press (one after another, skipping any already saved), and the per-option Save/Download are now icons like the kept shelf. The oil hand is pushed back toward his paint and away from the smooth, glossy "generic AI oil" look: its LoRA rides harder than watercolour's (2.0 to 1.6, to beat the base model's strong oil prior) and it carries its own extra negative (smooth, glossy, airbrushed, 3d render). Watercolour is unchanged.
+
+## 2.131.0
+
+feat(code): the /code page has an **Agent** toggle (shown when the code engine is running). With it on, a message runs the engine's `POST /agent` loop — qwen reads files, runs the tests/lint/build and proposes changes over several steps — and the proposed writes land in the same review panel, applied only on click. Also fixes the agent loop asking Ollama for its 2048-token default context instead of the 16384 the chat page uses, which would silently starve it of the task.
+
 ## 2.130.0
 
 feat(atelier): generation is now always a fast 640² pass — the Generate node's Fast/Quality switch and the bulk Fast+Quality toggle are gone. Quality is the new **Upscale** node (and **Upscale and add detail** quick task): an img2img refine that enlarges any picture and adds detail while holding its composition, so the quality version is the same picture as the fast one rather than a fresh full-size draw on the same seed. Fast files are named `…-fast-…`, upscaled ones `…-quality-…`.

@@ -4,10 +4,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
 
-**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
-
-This skill is based on https://github.com/multica-ai/andrej-karpathy-skills.
-
 ## 1. Think Before Coding
 
 **Don't assume. Don't hide confusion. Surface tradeoffs.**
@@ -18,35 +14,7 @@ Before implementing:
 - If a simpler approach exists, say so. Push back when warranted.
 - If something is unclear, stop. Name what's confusing. Ask.
 
-## 2. Simplicity First
-
-**Minimum code that solves the problem. Nothing speculative.**
-
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If you write 200 lines and it could be 50, rewrite it.
-
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
-
-## 3. Surgical Changes
-
-**Touch only what you must. Clean up only your own mess.**
-
-When editing existing code:
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it - don't delete it.
-
-When your changes create orphans:
-- Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
-
-The test: Every changed line should trace directly to the user's request.
-
-## 4. Goal-Driven Execution
+## 2. Goal-Driven Execution
 
 **Define success criteria. Loop until verified.**
 
@@ -125,7 +93,7 @@ document is a claim about the present, and only fails if something checks it.
 
 - **Signals** for component state; **`ng-content` projection** and lazy-loaded routes are used throughout (`loadComponent`).
 - **Strict TypeScript**, including `noPropertyAccessFromIndexSignature` and `useDefineForClassFields: false`.
-- **Spacing comes from the scale** in `src/styles/_tokens.scss` — ten steps, every
+- **Spacing comes from the scale** in `src/styles/_tokens.scss` — eleven steps, every
   one a multiple of 4px — reached as `tokens.$spacing-sm`, not typed as a number.
   It had five steps and the stylesheets had fourteen values, so no interval on
   the page read as deliberate. When no step fits, the answer is the nearest one.

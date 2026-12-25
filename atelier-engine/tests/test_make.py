@@ -79,5 +79,24 @@ class AtelierTest(unittest.TestCase):
         self.assertTrue(0 <= kwargs["seed"] < 100000)
 
 
+class OilSheenTest(unittest.TestCase):
+    """Oil fights the base model's smooth, glossy "generic oil" prior; these are
+    the two levers that push it back toward his paint."""
+
+    def test_oil_rides_harder_than_watercolour(self) -> None:
+        # Oil needs more push: the base has a strong oil prior, watercolour none.
+        self.assertGreater(make.STYLE_WEIGHT["oil"], make.STYLE_WEIGHT["watercolour"])
+
+    def test_only_oil_adds_to_the_house_negative(self) -> None:
+        from engine import house
+
+        self.assertEqual(make._never("watercolour"), house.never())
+        self.assertEqual(make._never("none"), house.never())
+        oil = make._never("oil")
+        self.assertTrue(oil.startswith(house.never()))
+        for word in ("smooth", "glossy", "airbrushed"):
+            self.assertIn(word, oil)
+
+
 if __name__ == "__main__":
     unittest.main()

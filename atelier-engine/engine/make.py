@@ -51,7 +51,25 @@ HANDS = {
 #: trained strength.
 #: Tune by eye: push a hand up if its paint still does not read, down toward 1.0
 #: if it turns muddy or blown out.
-STYLE_WEIGHT = {"oil": 1.6, "watercolour": 1.6}
+#: Oil rides harder than watercolour (2.0 to 1.6): the base model has a strong
+#: "oil painting" prior and left near watercolour's weight the oil came out
+#: smooth and glossy — generic AI oil — rather than in his paint, which is
+#: neither. Watercolour has no such prior to fight and reads at 1.6. Paired
+#: with the oil-only negative below.
+STYLE_WEIGHT = {"oil": 2.0, "watercolour": 1.6}
+
+#: The oil hand's own negative, on top of the house one: it pushes away the
+#: smooth, glossy, airbrushed look the base drifts to for "oil painting", which
+#: is the opposite of his surface. Oil only — watercolour reads as his hand
+#: already and this would fight its wetness.
+#: shortcut: a per-hand negative named for the one hand that needs it; generalise
+#: to a dict if a third hand ever wants its own.
+OIL_NEVER = "smooth, glossy, airbrushed, 3d render, digital art"
+
+
+def _never(style: str) -> str:
+    """The negative prompt for a hand: the house one, plus oil's own sheen push."""
+    return house.never(OIL_NEVER if style == "oil" else "")
 
 #: body -> premade anatomy LoRA, stacked on top of a hand to lend figure and
 #: proportion knowledge the base is weak on. One per body, chosen per generate.
@@ -214,6 +232,7 @@ def _generate_base(
     stopped: Callable[[], bool] | None,
     extra: str | None = None,
     extra_scale: float = 0.0,
+    negative: str = house.never(),
 ) -> Image.Image:
     """A text-to-image generation on the base, with the step/stop callbacks."""
     import torch
@@ -231,7 +250,7 @@ def _generate_base(
 
     return pipeline(
         prompt=prompt,
-        negative_prompt=house.never(),
+        negative_prompt=negative,
         num_inference_steps=steps,
         width=size[0],
         height=size[1],
@@ -293,7 +312,7 @@ def generate(
     if engine == "base":
         return _generate_base(
             worded, lora, strength, steps, guidance, size, seed, watching, stopped,
-            extra, anatomy_scale,
+            extra, anatomy_scale, _never(style),
         )
     # edit: the model repaints a flat canvas it is handed, no mask.
     return edit.edit(
@@ -384,7 +403,7 @@ def refine(
     try:
         return pipe(
             prompt=f"{trigger}, {prompt}",
-            negative_prompt=house.never(),
+            negative_prompt=_never(style),
             image=image.convert("RGB"),
             width=size[0],
             height=size[1],
@@ -560,7 +579,7 @@ def upscale(
     try:
         return pipe(
             prompt=worded or " ",
-            negative_prompt=house.never(),
+            negative_prompt=_never(hand),
             image=image.convert("RGB"),
             width=width,
             height=height,
@@ -580,8 +599,12 @@ def _check() -> None:
     assert set(HANDS) == {"oil", "watercolour"}, HANDS
     assert all(trig.startswith("jms") for trig, _ in HANDS.values())
     assert set(STYLE_WEIGHT) == set(HANDS), STYLE_WEIGHT
-    assert STYLE_WEIGHT["oil"] >= 1.0, STYLE_WEIGHT
-    assert STYLE_WEIGHT["watercolour"] >= STYLE_WEIGHT["oil"], STYLE_WEIGHT
+    assert STYLE_WEIGHT["watercolour"] >= 1.0, STYLE_WEIGHT
+    # Oil rides at least as hard as watercolour now, to beat the base's oil prior.
+    assert STYLE_WEIGHT["oil"] >= STYLE_WEIGHT["watercolour"], STYLE_WEIGHT
+    assert OIL_NEVER and "glossy" in OIL_NEVER, OIL_NEVER
+    assert _never("oil") != _never("watercolour"), "oil needs its own negative"
+    assert _never("watercolour") == house.never(), "only oil adds to the negative"
     assert WEIRD["strength"] > 1.0 and WEIRD["guidance"] < 4.0, WEIRD
     assert WEIRD_NONE_GUIDANCE < WEIRD["guidance"], WEIRD_NONE_GUIDANCE
     assert 1.0 <= TAME_STRENGTH < WEIRD["strength"], TAME_STRENGTH

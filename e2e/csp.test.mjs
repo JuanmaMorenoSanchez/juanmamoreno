@@ -153,6 +153,13 @@ describe('the content security policy', () => {
     assert.match(connect, /http:\/\/127\.0\.0\.1:4319/, 'the code engine is not allowed');
     assert.match(connect, /http:\/\/127\.0\.0\.1:7860/, 'the atelier engine is not allowed');
 
+    // The atelier reads a kept piece's bytes back out of a `blob:` object url
+    // to work from it or join clips — a `fetch`, which connect-src governs.
+    // The admin guard means the PAGES sweep never reaches it, so this is the
+    // only thing keeping blob: in connect-src; drop it and "Work from this"
+    // fails with "Failed to fetch" on the live site while working in dev.
+    assert.match(connect, /blob:/, 'the atelier cannot read its own kept bytes back to work from them');
+
     // The atelier previews a run's layers with a bare `<img>`, which `img-src`
     // governs — connect-src only covers Save/Download's fetch. Omit it and the
     // preview is blocked on the live site while Save still works.

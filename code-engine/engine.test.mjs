@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { within, repoFiles, start } from './server.mjs';
-import { agent, runAllowed } from './agent.mjs';
+import { agent, ollamaChat, runAllowed } from './agent.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..'); // the repo this engine folder lives in
@@ -93,7 +93,12 @@ test('the agent loops over tools, proposes a write without applying it, and stop
         content: '',
         tool_calls: [
           { function: { name: 'read_file', arguments: { path: 'a.txt' } } },
-          { function: { name: 'propose_write', arguments: { path: 'a.txt', content: 'hello world\n' } } },
+          {
+            function: {
+              name: 'propose_write',
+              arguments: { path: 'a.txt', content: 'hello world\n' },
+            },
+          },
         ],
       };
     }
@@ -109,6 +114,23 @@ test('the agent loops over tools, proposes a write without applying it, and stop
     assert.equal(await readFile(join(root, 'a.txt'), 'utf8'), 'hello\n');
   } finally {
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('ollamaChat asks for a context window big enough to hold the loop', async () => {
+  // Regression guard: Ollama's 2048-token default is too small to hold a file
+  // read plus a command's output, so the model silently forgets the task.
+  const realFetch = globalThis.fetch;
+  let sentBody;
+  globalThis.fetch = async (_url, init) => {
+    sentBody = JSON.parse(init.body);
+    return { ok: true, json: async () => ({ message: { role: 'assistant', content: 'ok' } }) };
+  };
+  try {
+    await ollamaChat([{ role: 'user', content: 'hi' }]);
+    assert.equal(sentBody.options.num_ctx, 16384);
+  } finally {
+    globalThis.fetch = realFetch;
   }
 });
 
