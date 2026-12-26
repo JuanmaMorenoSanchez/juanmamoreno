@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.133.0
+
+feat(atelier): results are saved to the bucket on their own as a run finishes — no Save button anywhere. A single run keeps its pictures and clips; a bulk sweep keeps each option as it lands, filed under the kind `generate`. The sketch piece and the "still on this machine" recovery list are still kept by hand (code is kept-not-published; the recovery list is for one past file at a time, not a whole night's folder).
+
 ## 2.132.1
 
 fix(atelier): **Work from this** (and joining clips) failed on the live site with "Failed to fetch" — reading a kept piece's bytes back is a `fetch` of its `blob:` object url, and `blob:` was missing from the CSP `connect-src` (it was already allowed for img/media/worker). Dev has no policy, so it only showed in production.

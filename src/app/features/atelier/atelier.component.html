@@ -182,11 +182,9 @@
     <p class="atelier-caveat" data-testid="bulk-note">
       Bulk sweeps the Generate box over oil, watercolour and no-LoRA, each weird and not — six fast
       frames on one shared seed per batch, so only the option changes within a batch.
-      <strong>Batches</strong> repeats the whole sweep that many times, each on a fresh seed. Each
-      lands on this machine; <strong>Save</strong> is the only thing that sends one to the bucket.
-      For a bigger, more detailed version of one you keep, run it through an
-      <strong>Upscale</strong>
-      box.
+      <strong>Batches</strong> repeats the whole sweep that many times, each on a fresh seed. Each is
+      saved to the bucket as it is made. For a bigger, more detailed version of one, run it through
+      an <strong>Upscale</strong> box.
     </p>
   }
 
@@ -367,19 +365,11 @@
                the better part of an hour and is looked at deliberately. -->
           <video [src]="layerUrl(clip.file)" controls playsinline preload="metadata"></video>
           <figcaption>
-            <span>{{ clip.file }} — on this machine until you keep it.</span>
+            <span>{{ clip.file }}</span>
             @if (alreadyKept().has(clip.file)) {
               <span class="atelier-kept">Kept</span>
-            } @else {
-              <button
-                type="button"
-                class="atelier-minor"
-                [disabled]="keeping() !== null"
-                (click)="save(clip.file)"
-                [attr.data-testid]="'save-' + clip.file"
-              >
-                {{ keeping() === clip.file ? 'Saving…' : 'Keep this clip' }}
-              </button>
+            } @else if (keeping() === clip.file) {
+              <span class="atelier-kept">Keeping…</span>
             }
           </figcaption>
         </figure>
@@ -421,23 +411,13 @@
             <li>
               <img [src]="layerUrl(file)" [alt]="file" loading="lazy" />
               <h3>{{ file }}</h3>
-              <!-- Two independent choices: Save sends it to the bucket, Download
-                   writes it to this computer. Neither, one, or both — a result
-                   worth nothing goes untouched, a quick look is a Download, a
-                   keeper is a Save. -->
+              <!-- Saved to the bucket on its own the moment the run finished;
+                   the badge says so. Download writes a copy to this computer. -->
               <span class="atelier-result-does">
                 @if (alreadyKept().has(file)) {
                   <span class="atelier-kept">Saved</span>
-                } @else {
-                  <button
-                    type="button"
-                    class="atelier-minor"
-                    [disabled]="keeping() !== null"
-                    (click)="save(file)"
-                    [attr.data-testid]="'save-' + file"
-                  >
-                    {{ keeping() === file ? 'Saving…' : 'Save' }}
-                  </button>
+                } @else if (keeping() === file) {
+                  <span class="atelier-kept">Saving…</span>
                 }
                 <button
                   type="button"
@@ -474,46 +454,18 @@
   @if (bulkResults().length) {
     <section class="atelier-result" data-testid="bulk-result">
       <h2 class="catalog-subheading">Bulk options</h2>
-      <!-- Keep the whole sweep in one press: a sweep makes six at a time and
-           saving each by hand is six presses. Icon-led like the shelf; the
-           count and the word are on hover. -->
-      @if (unsavedBulk().length) {
-        <p class="atelier-choice">
-          <button
-            type="button"
-            class="atelier-icon"
-            (click)="saveAll()"
-            [disabled]="savingAll() || keeping() !== null"
-            [matTooltip]="'Save all ' + unsavedBulk().length + ' to the bucket'"
-            aria-label="Save all to the bucket"
-            data-testid="save-all"
-          >
-            <mat-icon>{{ savingAll() ? 'hourglass_empty' : 'save' }}</mat-icon>
-          </button>
-        </p>
-      }
       <ul class="atelier-layers">
         @for (file of bulkResults(); track file) {
           <li>
             <img [src]="layerUrl(file)" [alt]="file" loading="lazy" />
             <h3>{{ file }}</h3>
-            <!-- Icons rather than words, as under a kept piece: Save sends it to
-                 the bucket, Download writes it here. -->
+            <!-- Saved to the bucket as the sweep produced it; the badge says so.
+                 Download writes a copy here. -->
             <span class="atelier-result-does">
               @if (alreadyKept().has(file)) {
                 <span class="atelier-kept">Saved</span>
-              } @else {
-                <button
-                  type="button"
-                  class="atelier-icon"
-                  [disabled]="keeping() !== null"
-                  (click)="save(file)"
-                  [matTooltip]="keeping() === file ? 'Saving…' : 'Save to the bucket'"
-                  aria-label="Save to the bucket"
-                  [attr.data-testid]="'save-' + file"
-                >
-                  <mat-icon>{{ keeping() === file ? 'hourglass_empty' : 'save' }}</mat-icon>
-                </button>
+              } @else if (keeping() === file) {
+                <span class="atelier-kept">Saving…</span>
               }
               <button
                 type="button"

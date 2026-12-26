@@ -313,16 +313,10 @@ export class AtelierComponent implements OnDestroy {
   protected readonly bulk = signal(false);
   /** How many times the whole sweep runs, each batch on a seed of its own. */
   protected readonly bulkBatches = signal(1);
-  /** Files a bulk sweep produced, each on the engine until it is Saved. */
+  /** Files a bulk sweep produced, each saved to the bucket as it was made. */
   protected readonly bulkResults = signal<string[]>([]);
   /** Which option a sweep is on, for the line by the progress bar. */
   protected readonly bulkAt = signal<string | null>(null);
-  /** Whether every unsaved bulk option is being sent to the bucket in turn. */
-  protected readonly savingAll = signal(false);
-  /** The bulk options not yet sent to the bucket — Save-all's count and work list. */
-  protected readonly unsavedBulk = computed(() =>
-    this.bulkResults().filter((file) => !this.alreadyKept().has(file))
-  );
 
   constructor() {
     void this.wake();
@@ -362,13 +356,16 @@ export class AtelierComponent implements OnDestroy {
   }
 
   /**
-   * Sends one layer to the bucket. Only ever from a press.
+   * Sends one layer to the bucket.
    *
    * The engine's folder is scratch — it is cleared whenever he likes and lives
    * on one machine. This is the only route by which anything the atelier makes
-   * leaves that machine, and it is never taken on its own.
+   * leaves that machine. A run keeps its own results as they land (see
+   * `keepResult`); the on-disk recovery list is still saved by hand, one press
+   * at a time. `as` names the kind, for a generate that would otherwise be
+   * filed under its long recipe of a name.
    */
-  protected async save(file: string): Promise<void> {
+  protected async save(file: string, as?: string): Promise<void> {
     if (this.keeping()) return;
     this.keeping.set(file);
     this.failure.set(null);
@@ -393,7 +390,7 @@ export class AtelierComponent implements OnDestroy {
 
       await this.kept.keep(got, {
         name: this.called() ?? this.chosen() ?? file,
-        kind: clip ? 'clip' : kindOf(file),
+        kind: as ?? (clip ? 'clip' : kindOf(file)),
         media: clip ? 'video/mp4' : 'image/png',
         tokenId: this.tokenId().trim() || undefined,
         width: size.width,
@@ -422,25 +419,27 @@ export class AtelierComponent implements OnDestroy {
   }
 
   /**
-   * Sends every bulk option not already kept to the bucket, one after another.
+   * Saves everything a single run produced, as it finishes.
    *
-   * A sweep makes six at a time and keeping each by hand is six presses; this
-   * is the one press for the lot. Sequential, not parallel: each save is a
-   * fetch of the bytes off the engine and an upload, and six at once would
-   * fight over the one loopback the card is already busy on. A failed save
-   * stops it — `save` leaves the picture on the engine and says to press again,
-   * so the rest are reached by pressing Save-all once more.
+   * The pictures and the clips, not the sketch piece — a piece is code and is
+   * kept by hand, because keeping one is not the same as publishing it (that is
+   * still a line in `sketches/registry.ts`). Sequential: each save is a fetch
+   * off the engine and an upload, and the card is busy. A failed save stops the
+   * rest — `save` leaves the picture on the engine and says what went wrong, so
+   * the recovery list below is the way back to the ones it did not reach.
    */
-  protected async saveAll(): Promise<void> {
-    if (this.savingAll() || this.keeping()) return;
-    this.savingAll.set(true);
-    try {
-      for (const file of this.unsavedBulk()) {
-        await this.save(file);
-        if (this.failure()) break;
-      }
-    } finally {
-      this.savingAll.set(false);
+  private async keepResult(): Promise<void> {
+    const run = this.result();
+    if (!run) return;
+    for (const file of run.saved) {
+      if (this.alreadyKept().has(file)) continue;
+      await this.save(file);
+      if (this.failure()) return;
+    }
+    for (const clip of this.filmed()) {
+      if (this.alreadyKept().has(clip.file)) continue;
+      await this.save(clip.file);
+      if (this.failure()) return;
     }
   }
 
@@ -1188,6 +1187,9 @@ export class AtelierComponent implements OnDestroy {
       const started = await this.engine.startGraph(painting, { nodes, edges }, this.composition());
       this.job.set(started);
       await this.watch(started.job);
+      // Keep what it made, the moment it is made. Nothing the atelier produces
+      // waits for a press any more.
+      await this.keepResult();
     } catch (error) {
       // The engine's own words, which name the node at fault — the person
       // reading this is looking at a picture of boxes and needs to know which.
@@ -1258,7 +1260,17 @@ export class AtelierComponent implements OnDestroy {
 
           if (this.stopping() || this.failure()) break sweep;
           const done = this.result();
-          if (done) this.bulkResults.update((all) => [...new Set([...all, ...done.saved])]);
+          if (done) {
+            this.bulkResults.update((all) => [...new Set([...all, ...done.saved])]);
+            // Saved as it lands, filed under "generate" rather than the long
+            // recipe its file name is. A failed save ends the sweep — the next
+            // option's top-of-loop check sees the failure and breaks.
+            for (const file of done.saved) {
+              if (this.alreadyKept().has(file)) continue;
+              await this.save(file, 'generate');
+              if (this.failure()) break;
+            }
+          }
         }
       }
     } catch (error) {

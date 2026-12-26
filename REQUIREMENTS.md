@@ -3597,10 +3597,15 @@ is inside stays, a folder is never taken, a missing folder is not an error,
 and the cutoff is the month and not a day either side. `npm test` does not run
 any of them; `npm run test:engine` does, and until today nothing did.
 
-### R141 — Nothing the atelier makes reaches the bucket until he presses save · met
+### R141 — A run's results are saved to the bucket as it finishes · met
 Everything the atelier makes lives in the engine's own folder on his machine
-and goes when the engine does. Most of it is a try, and a tool that sent all of
-it to the bucket would fill one with rejects.
+and goes when the engine does. The bucket is the only route off that machine,
+and a run now takes it on its own: the moment a run or a bulk sweep finishes,
+every picture and clip it produced is sent to the bucket, with no press. The
+two exceptions, both still kept by hand, are a sketch — which is code, and
+keeping one is not publishing it (that is a line in `sketches/registry.ts`) —
+and the "still on this machine" recovery list, which is for reaching a past
+run's files one at a time rather than saving a whole night's folder at once.
 
 **A run's results appear on their own, with no Keep box on the graph.** What a
 graph ends on — an image nothing downstream uses — is written to the engine's
@@ -3618,11 +3623,14 @@ and one transparent edge to edge are left as they are. Only terminal results are
 trimmed: a layer that feeds a parallax is drawn at an absolute offset on the full
 canvas and keeps its size.
 
-**Each result has a Save and a Download beside it, and nothing happens until one
-is pressed.** Save sends it to the bucket and Firestore through the backend's
-admin-guarded routes, tagged with the painting's token id when the painting came
-from the catalogue. Download writes it to this computer without the bucket. A
-result worth nothing is left untouched; the bucket is never written without Save.
+**Each result is saved on its own as the run ends, with a Download beside it.**
+The save goes to the bucket and Firestore through the backend's admin-guarded
+routes, tagged with the painting's token id when the painting came from the
+catalogue and filed under its natural kind — a bulk generate under `generate`,
+a cut layer under its subject, a clip as a clip. There is no Save button; the
+badge reads "Saved" once it is in. Download still writes a copy to this computer
+without the bucket. A failed save leaves the picture on the engine and says so,
+and the recovery list below is the way back to any the run did not reach.
 
 **What has been kept is shown on the page**, under everything else, so it can
 be found again when the engine is not running — which is the point of keeping
@@ -3639,8 +3647,8 @@ which asks the backend's one-shot `atelier-pieces/tighten` to trim every kept
 picture that still carries an empty transparent border and answers with a tally.
 New pieces arrive already cropped, so the backlog is finite and the button is
 run by hand rather than on a schedule.
-*Proven by:* `atelier.component.spec.ts` "offers to keep each layer, and keeps
-nothing without being asked" and "shows what has already been kept, which
+*Proven by:* `atelier.component.spec.ts` "keeps each layer on its own, with no
+Save button and a Download beside it" and "shows what has already been kept, which
 outlives the engine"; the cropping on the way in is
 `atelier-engine/tests/test_keeping.py`
 "test_transparent_borders_are_cropped_off_a_kept_result" and
@@ -4089,8 +4097,8 @@ The public artwork page knows nothing about any of this and is not touched.
 painting", "gives a clip a player and a picture an img", "asks the list for
 itself, once", "asks twice before forgetting, because it cannot be undone",
 "fetches the bytes itself rather than letting the tag do it" and "never points
-at a bucket"; and `atelier.component.spec.ts` "offers to keep it, and keeps
-nothing without being asked" and "keeps the size the box reported, rather than
+at a bucket"; and `atelier.component.spec.ts` "keeps the clip on its own,
+without a press" and "keeps the size the box reported, rather than
 guessing at it".
 *Also proven by:* B70 and B71 in the backend.
 
@@ -4450,8 +4458,8 @@ minified message was the whole of what a failure here left behind, and it
 named neither the stage nor the value.
 *Proven by:* `kept.service.spec.ts` (9 tests, including "an answer that is not
 a list" — not held, and does not break the next save — across six shapes that
-are not lists) and `atelier.component.spec.ts` "offers to keep it, and keeps
-nothing without being asked". The preview's loopback origin is pinned by
+are not lists) and `atelier.component.spec.ts` "keeps the clip on its own,
+without a press". The preview's loopback origin is pinned by
 `csp.test.mjs` ("lets the admin pages reach the local programs on loopback",
 which checks `img-src` as well as `connect-src`).
 
@@ -7502,20 +7510,20 @@ weird and not, is the same six presses every time. A **Bulk** toggle by Run turn
 one press into that sweep: it reads the prompt from the Generate box, resolves one
 seed (the box's if it set one, else a fresh random one), and runs each option as
 an ordinary single-Generate graph through the same `/graph` the canvas uses — so
-only the option changes between the pictures, nothing new runs on the engine, and
-each result lands in the engine's own folder, on the machine until it is Saved.
+only the option changes between the pictures and nothing new runs on the engine.
+Each result is saved to the bucket as the sweep produces it, filed under the kind
+`generate`, deduped so the same file is kept once however many options returned it.
 The sweep is the six fast frames — every generation is a fast 640² pass now, and
 resolution is a separate step (see [R283](#r283)). When Bulk is on, a **Batches**
 field appears beside Run that repeats the whole sweep that many times, each batch
 on a seed of its own so a further batch is a different draw rather than the same
-pictures. The results gather into their own grid, each with its own Save and
-Download — as icons, as under a kept piece — and a **Save all** above the grid
-sends every option not yet kept to the bucket in one press, one after another,
-skipping any already saved.
+pictures. The results gather into their own grid, each with a **Download** (an
+icon, as under a kept piece); there is no Save button, because the option is
+already in the bucket.
 *Proven by:* `atelier.component.spec.ts` ("runs all six options — three hands,
-each weird and not — on one seed"; "collects what the sweep produced, shown with a
-Save of its own"; "repeats the sweep per batch, each batch on a seed of its own";
-"Save-all sends every unsaved option to the bucket, and skips what is kept").
+each weird and not — on one seed"; "collects what the sweep produced and saves each
+to the bucket as it lands"; "repeats the sweep per batch, each batch on a seed of
+its own").
 
 ### R282 — A full-size kept piece steps through the shelf with the arrow keys · met
 Full size is the browser's own fullscreen on the picture itself. The left and

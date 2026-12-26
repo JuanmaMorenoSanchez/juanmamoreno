@@ -375,11 +375,9 @@ describe('AtelierComponent', () => {
       arranged(made: { arrangement: string; picture: Blob }): void;
       arrangementOf(node: unknown): string;
       runBulk(): Promise<void>;
-      saveAll(): Promise<void>;
       bulk: { set(v: boolean): void; (): boolean };
       bulkBatches: { set(v: number): void; (): number };
       bulkResults: { (): string[] };
-      unsavedBulk: { (): string[] };
       fullSize(piece: { id: string }): void;
     };
 
@@ -737,11 +735,26 @@ describe('AtelierComponent', () => {
       expect(new Set(params.map((p) => p['seed']))).toEqual(new Set([1234]));
     });
 
-    it('collects what the sweep produced, shown with a Save of its own', async () => {
-      // Each run writes one picture to the engine's folder — on the machine
-      // until Saved — and the sweep gathers them into a grid. (The mock returns
-      // the same file for every option, so the set is one; the point is that it
-      // is collected and offered to the bucket, not left on the engine.)
+    it('collects what the sweep produced and saves each to the bucket as it lands', async () => {
+      // jsdom fires no image load, so `save`'s `sizeOf` would sit on its
+      // five-second guard; the size is not what is under test here.
+      class Blind {
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        naturalWidth = 0;
+        naturalHeight = 0;
+        set src(_url: string) {
+          setTimeout(() => this.onerror?.(), 0);
+        }
+      }
+      vi.stubGlobal('Image', Blind);
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+
+      // Each run writes one picture to the engine's folder and the sweep keeps
+      // it on its own, filed as a generate. (The mock returns the same file for
+      // every option, so the set is one and it is kept once, not six times.)
       const made = build({
         catalogue: [GENERATE],
         states: [
@@ -759,48 +772,10 @@ describe('AtelierComponent', () => {
 
       expect(parts.bulkResults()).toContain('oil-fast-weird-seed1234.png');
       expect(at(made.host, 'bulk-result')).not.toBeNull();
-      expect(at(made.host, 'save-oil-fast-weird-seed1234.png')).not.toBeNull();
-    });
-
-    it('Save-all sends every unsaved option to the bucket, and skips what is kept', async () => {
-      // jsdom fires no image load, so `save`'s `sizeOf` would sit on its
-      // five-second guard; the size is not what is under test here.
-      class Blind {
-        onload: (() => void) | null = null;
-        onerror: (() => void) | null = null;
-        naturalWidth = 0;
-        naturalHeight = 0;
-        set src(_url: string) {
-          setTimeout(() => this.onerror?.(), 0);
-        }
-      }
-      vi.stubGlobal('Image', Blind);
-      onTestFinished(() => {
-        vi.unstubAllGlobals();
-      });
-
-      const made = build({
-        catalogue: [GENERATE],
-        states: [
-          done({ batch: 'a', seconds: 1, produced: {}, saved: ['oil-fast-weird-seed1234.png'] }),
-        ],
-      });
-      await new Promise((settle) => setTimeout(settle, 0));
-      const parts = guts(made.fixture);
-      parts.redraw({
-        nodes: [{ id: 'g', type: 'generate', x: 0, y: 0, params: { prompt: 'a fox', seed: 1234 } }],
-        edges: [],
-      });
-      await sweep(parts);
-
-      expect(parts.unsavedBulk()).toEqual(['oil-fast-weird-seed1234.png']);
-      await parts.saveAll();
-
+      // No Save button any more — it is saved on its own — and kept exactly once.
+      expect(at(made.host, 'save-oil-fast-weird-seed1234.png')).toBeNull();
       expect(made.keptCalls).toHaveLength(1);
-      // Kept now, so a second Save-all has nothing left to send.
-      expect(parts.unsavedBulk()).toEqual([]);
-      await parts.saveAll();
-      expect(made.keptCalls).toHaveLength(1);
+      expect(made.keptCalls[0]['kind']).toBe('generate');
     });
 
     it('repeats the sweep per batch, each batch on a seed of its own', async () => {
@@ -1135,25 +1110,6 @@ describe('AtelierComponent', () => {
       states: [going(), done({ batch: 'a', seconds: 3600, produced, saved: [] })],
     });
 
-    /**
-     * The engine handing the bytes back.
-     *
-     * Saving fetches the file from the engine before it posts it, and jsdom
-     * can reach nothing. Stubbed here rather than skipped, because what is
-     * worth testing is what gets sent on: a clip must go as a clip.
-     */
-    const engineServes = (type = 'video/mp4') => {
-      const was = globalThis.fetch;
-      globalThis.fetch = (() =>
-        Promise.resolve({
-          ok: true,
-          blob: () => Promise.resolve(new Blob([new Uint8Array([1, 2, 3])], { type })),
-        })) as unknown as typeof fetch;
-      return () => {
-        globalThis.fetch = was;
-      };
-    };
-
     const ran = async (fixture: ReturnType<typeof build>['fixture']) => {
       const parts = guts(fixture);
       parts.painting.set(aPainting());
@@ -1222,45 +1178,37 @@ describe('AtelierComponent', () => {
       expect(host.textContent).toContain('not evidence the thing was in the painting');
     });
 
-    it('says the clip is only on this machine until it is kept', async () => {
-      const { fixture, host } = build(filmed({ film: { file: 'a-clip.mp4', frames: 25 } }));
+    it('saves the clip on its own and says it is kept', async () => {
+      const { fixture, host, keptCalls } = build(
+        filmed({ film: { file: 'a-clip.mp4', frames: 25 } })
+      );
       await ran(fixture);
 
-      expect(at(host, 'clip-a-clip.mp4')?.textContent).toContain('until you keep it');
+      expect(keptCalls).toHaveLength(1);
+      expect(at(host, 'clip-a-clip.mp4')?.textContent).toContain('Kept');
     });
 
-    it('offers to keep it, and keeps nothing without being asked', async () => {
-      const { fixture, host, keptCalls } = build(
+    it('keeps the clip on its own, without a press', async () => {
+      const { fixture, keptCalls } = build(
         filmed({ film: { file: 'a-clip.mp4', frames: 25, width: 768, height: 832 } })
       );
       await ran(fixture);
-      const stop = engineServes();
-
-      expect(keptCalls).toHaveLength(0);
-      at(host, 'save-a-clip.mp4')?.click();
-      await new Promise((settle) => setTimeout(settle, 0));
 
       expect(keptCalls).toHaveLength(1);
       expect(keptCalls[0]['kind']).toBe('clip');
       expect(keptCalls[0]['media']).toBe('video/mp4');
-      stop();
     });
 
     it('keeps the size the box reported, rather than guessing at it', async () => {
       // A video cannot be measured by loading it into an `Image`, and the
       // first attempt here returned a square for a clip that is not one.
-      const { fixture, host, keptCalls } = build(
+      const { fixture, keptCalls } = build(
         filmed({ film: { file: 'a-clip.mp4', frames: 25, width: 768, height: 832 } })
       );
       await ran(fixture);
-      const stop = engineServes();
-
-      at(host, 'save-a-clip.mp4')?.click();
-      await new Promise((settle) => setTimeout(settle, 0));
 
       expect(keptCalls[0]['width']).toBe(768);
       expect(keptCalls[0]['height']).toBe(832);
-      stop();
     });
 
     it('plays nothing when the run produced no clip, whatever else it produced', async () => {
@@ -1311,7 +1259,9 @@ describe('AtelierComponent', () => {
 
       const player = at(host, 'clip-28e867e2-scenes.mp4')?.querySelector('video');
       expect(player?.getAttribute('src')).toContain('28e867e2-scenes.mp4');
-      expect(at(host, 'save-28e867e2-scenes.mp4')).not.toBeNull();
+      // Found, played, and kept on its own — the four-and-a-half-hour loss was
+      // a clip written, reported, and never shown.
+      expect(at(host, 'clip-28e867e2-scenes.mp4')?.textContent).toContain('Kept');
     });
 
     it('plays every clip a run filmed, not the first one', async () => {
@@ -1362,9 +1312,25 @@ describe('AtelierComponent', () => {
     });
   });
 
-  it('offers to keep each layer, and keeps nothing without being asked', async () => {
-    // The engine's folder is scratch on one machine. This is the only route by
-    // which anything the atelier makes leaves it, and it is never taken alone.
+  it('keeps each layer on its own, with no Save button and a Download beside it', async () => {
+    // The engine's folder is scratch on one machine, and a run now sends what
+    // it made to the bucket the moment it finishes — no press.
+    // jsdom fires no image load, so `save`'s `sizeOf` would sit on its
+    // five-second guard; the size is not under test here.
+    class Blind {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      naturalWidth = 0;
+      naturalHeight = 0;
+      set src(_url: string) {
+        setTimeout(() => this.onerror?.(), 0);
+      }
+    }
+    vi.stubGlobal('Image', Blind);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+
     const { fixture, host, keptCalls } = build({
       states: [done({ batch: 'a', seconds: 2, produced: {}, saved: ['a-girl.png'] })],
     });
@@ -1372,11 +1338,9 @@ describe('AtelierComponent', () => {
     await running;
     fixture.detectChanges();
 
-    expect(keptCalls).toHaveLength(0);
-    expect(at(host, 'save-a-girl.png')).not.toBeNull();
-    // Download sits beside Save: a result can be taken to this machine without
-    // being sent to the bucket, now the Keep node is gone and results arrive on
-    // their own.
+    expect(keptCalls).toHaveLength(1);
+    expect(at(host, 'save-a-girl.png')).toBeNull();
+    // Download still sits there: a copy can be taken to this machine as well.
     expect(at(host, 'download-a-girl.png')).not.toBeNull();
   });
 
