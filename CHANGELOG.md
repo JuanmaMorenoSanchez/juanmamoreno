@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.135.1
+
+chore(deps): dependency majors — vitest 4→5.1.2 and jsdom 29→31.0.1 (both within the Angular unit-test builder's supported range). TypeScript stays 6.0.3 (Angular 22 pins `typescript >=6.0 <6.1`, so 7 is not allowed) and @types/node stays ^22 (it must match the Node 22 runtime).
+
 ## 2.135.0
 
 feat(atelier): add the Enlarge node — a 4x ESRGAN super-resolver that takes a picture up in resolution by following it, sharpening the real marks without repainting, so the composition and character are kept exactly (where the old diffusion Upscale redrew and drifted toward a generic painting). ~10s and 1.3 GB VRAM for a 2x, tiled so any shelf picture fits the card.
