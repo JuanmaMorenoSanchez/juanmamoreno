@@ -169,6 +169,7 @@ describe('AtelierComponent', () => {
     const switching = signal(options.switching ?? 'idle');
     const did: string[] = [];
     const keptCalls: Record<string, unknown>[] = [];
+    let refreshCalls = 0;
     const wantedByCall: string[] = [];
     const downloaded: string[] = [];
     const framed: string[] = [];
@@ -226,7 +227,10 @@ describe('AtelierComponent', () => {
               return Promise.resolve();
             },
             saving: signal(false),
-            refresh: () => Promise.resolve(),
+            refresh: () => {
+              refreshCalls++;
+              return Promise.resolve();
+            },
             keep: (picture: Blob, about: Record<string, unknown>) => {
               keptCalls.push(about);
               return options.onKeep?.() ?? Promise.resolve({ id: 'k1', ...about });
@@ -344,6 +348,8 @@ describe('AtelierComponent', () => {
       did,
       unreachable,
       keptCalls,
+      /** How many times the shelf has been re-pulled from the backend. */
+      refreshes: () => refreshCalls,
       wantedByCall,
       downloaded,
       joined,
@@ -377,8 +383,9 @@ describe('AtelierComponent', () => {
       runBulk(): Promise<void>;
       bulk: { set(v: boolean): void; (): boolean };
       bulkBatches: { set(v: number): void; (): number };
-      bulkResults: { (): string[] };
       fullSize(piece: { id: string }): void;
+      paintingSize: { set(v: { width: number; height: number } | null): void };
+      enlargeTooBig: { (): number | null };
     };
 
   /**
@@ -657,6 +664,27 @@ describe('AtelierComponent', () => {
     expect((at(host, 'run') as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it('caps an Enlarge at the size the backend save allows', async () => {
+    // The save goes through Cloud Run, which refuses a body over ~2560² as PNG,
+    // so the page blocks an Enlarge that would exceed it — the engine itself is
+    // left uncapped. The result is the output pixel size when over, else null.
+    const { fixture } = build({});
+    await drained();
+    const parts = guts(fixture);
+    parts.nodes.set([{ id: 'e', type: 'enlarge', x: 0, y: 0, params: { scale: 2 } }]);
+
+    parts.paintingSize.set({ width: 2560, height: 2560 });
+    expect(parts.enlargeTooBig()).toBe(5120); // 2560 × 2 is over the cap
+
+    parts.paintingSize.set({ width: 1000, height: 1000 });
+    expect(parts.enlargeTooBig()).toBeNull(); // 2000 fits
+
+    // No Enlarge on the canvas: the cap never fires, however big the painting.
+    parts.nodes.set([{ id: 'p', type: 'painting', x: 0, y: 0, params: {} }]);
+    parts.paintingSize.set({ width: 4000, height: 4000 });
+    expect(parts.enlargeTooBig()).toBeNull();
+  });
+
   it('runs a Generate graph with no painting, because it uses none', async () => {
     // The screenshot case: a bare Generate (text to image) has no Painting box,
     // so it needs no painting loaded. Run must be live, and the graph sent.
@@ -735,7 +763,7 @@ describe('AtelierComponent', () => {
       expect(new Set(params.map((p) => p['seed']))).toEqual(new Set([1234]));
     });
 
-    it('collects what the sweep produced and saves each to the bucket as it lands', async () => {
+    it('saves each sweep result to the bucket and refreshes the shelf as it lands', async () => {
       // jsdom fires no image load, so `save`'s `sizeOf` would sit on its
       // five-second guard; the size is not what is under test here.
       class Blind {
@@ -770,12 +798,13 @@ describe('AtelierComponent', () => {
       await sweep(parts);
       made.fixture.detectChanges();
 
-      expect(parts.bulkResults()).toContain('oil-fast-weird-seed1234.png');
-      expect(at(made.host, 'bulk-result')).not.toBeNull();
-      // No Save button any more — it is saved on its own — and kept exactly once.
+      // No bulk-options section any more — the results live only on the Kept
+      // shelf, which is re-pulled after each save so they appear as made.
+      expect(at(made.host, 'bulk-result')).toBeNull();
       expect(at(made.host, 'save-oil-fast-weird-seed1234.png')).toBeNull();
       expect(made.keptCalls).toHaveLength(1);
       expect(made.keptCalls[0]['kind']).toBe('generate');
+      expect(made.refreshes()).toBeGreaterThanOrEqual(1);
     });
 
     it('repeats the sweep per batch, each batch on a seed of its own', async () => {

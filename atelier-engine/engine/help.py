@@ -267,15 +267,10 @@ PARAM_HELP: dict[tuple[str, str], str] = {
         "the thing a model is trained not to do, and the reason to have trained "
         "these. Off, a plain coherent picture in the hand."
     ),
-    ("upscale", "scale"): (
-        "How much bigger. 1.5 takes a 640 frame to 960 and a 1024 to 1536, which "
-        "is comfortable on the card; 2.0 is the practical limit before it will not "
-        "fit, as there is no tiling here."
-    ),
-    ("upscale", "detail"): (
-        "How much the refine is allowed to add. Low holds the composition and only "
-        "sharpens; higher lets the paint redraw more, at the risk of drifting from "
-        "what you upscaled."
+    ("enlarge", "scale"): (
+        "How much bigger. A super-resolution pass that follows the picture and "
+        "sharpens the real marks without repainting, so the composition is kept "
+        "exactly. Run it again on its own result to go larger still."
     ),
     ("compose", "arrangement"): (
         "The arrangement itself: which cuts, where, how big, and what they "

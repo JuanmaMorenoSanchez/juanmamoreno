@@ -90,3 +90,16 @@ peft==0.21.2             # published 2026-10-01 — LoRA adapters for the traine
 # It buys speed and nothing else. The model is the same size it was and makes
 # the same mistakes.
 bitsandbytes==0.50.2     # published 2026-08-27
+
+# ---- enlarging: real super-resolution, not a repaint ----
+#
+# The diffusion Upscale node redraws a picture and, with this base model's
+# "tasteful oil painting" prior, regresses the interesting marks toward a
+# generic one. An ESRGAN super-resolver does the opposite: it follows the input
+# and sharpens the real marks without inventing — no face melts, no figure
+# moves. `spandrel` is the small, maintained loader (chaiNNer/ComfyUI's) that
+# reads the model file; it is MIT and pulls only `einops` new, everything else
+# being already here. The model itself (4xNomos8kSC) is downloaded like the base
+# and is a .safetensors — data, not a pickle that runs on load.
+spandrel==0.4.2          # published 2026-02-21
+einops==0.8.2            # published 2026-01-26 — spandrel's one new transitive dep

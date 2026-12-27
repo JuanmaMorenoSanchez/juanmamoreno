@@ -444,48 +444,34 @@ def _generate(inputs, params, context) -> dict[str, Any]:
     }
 
 
-def _upscale(inputs, params, context) -> dict[str, Any]:
-    """Enlarge an image and add surface detail — `refine`, on any picture.
+def _enlarge(inputs, params, context) -> dict[str, Any]:
+    """Enlarge by super-resolution — sharpen the real marks, no repaint.
 
-    The slow img2img refine that stage two of a Quality piece runs, exposed on
-    its own so any image on the shelf can be taken up in resolution and detail.
-    A low Detail holds the composition; a higher one lets the paint redraw. The
-    optional hand pulls the new detail toward oil or watercolour. Its pipeline is
-    the twelve-gigabyte base model, so the card is cleared first like the other
-    heavy boxes.
+    Where Upscale (diffusion img2img) redraws the picture and softens its
+    character toward a generic painting, this runs a 4x ESRGAN that follows the
+    input and invents nothing: it keeps the composition and the marks exactly and
+    adds resolved detail to them. No hand, no prompt, no seed — there is nothing
+    to steer, which is the point.
     """
-    hand = GENERATE_HANDS[str(params["hand"])]
-    if hand in make.HANDS and not make.available(hand):
-        raise GraphError(f"there is no {hand} LoRA on this machine — see atelier-engine/TRAINING.md.")
-    if not make.base_available():
+    if not make.esrgan_available():
         raise GraphError(
-            "the base model is not downloaded. Run "
-            r"`.venv\Scripts\python -m engine.make --download` in atelier-engine."
+            "the Enlarge model is not downloaded. Run "
+            r"`.venv\Scripts\python -m engine.make --download-esrgan` in atelier-engine."
         )
 
-    _make_room(context, keeping="generate")
+    _make_room(context, keeping="esrgan")
 
     saying = context.get("saying")
     if saying is not None:
-        saying("upscaling and adding detail — minutes, longer the larger it is")
+        saying("enlarging and sharpening the real marks — no repaint")
 
-    seed = int(params["seed"]) or _fresh_seed()
-    out = make.upscale(
+    out = make.enlarge(
         inputs["image"],
         scale=float(params["scale"]),
-        denoise=float(params["detail"]),
-        hand=hand,
-        prompt=str(params["prompt"]),
-        seed=seed,
         watching=context.get("watching_steps"),
         stopped=context.get("stopped"),
     )
-    # Named "quality": an upscaled file is the quality counterpart of the fast
-    # frame it was made from, the way the mode used to name it.
-    recipe = (
-        f"{'nostyle' if hand == 'none' else hand}-quality-x{params['scale']}-seed{seed}"
-    )
-    return {"image": out, "recipe": recipe}
+    return {"image": out, "recipe": f"enlarged-x{params['scale']}"}
 
 
 def _depth(inputs, params, context) -> dict[str, Any]:
@@ -905,31 +891,21 @@ CATALOGUE: dict[str, NodeType] = {
             run=_generate,
         ),
         NodeType(
-            key="upscale",
-            label="Upscale",
+            key="enlarge",
+            label="Enlarge",
             category="paint",
             summary=(
-                "Takes an image up in resolution and adds surface detail — the "
-                "img2img refine a Quality piece runs, on any picture. Minutes, and "
-                "no tiling, so the card sets the ceiling: a 1024 image at 1.5 is "
-                "comfortable, 2.0 is the practical limit."
+                "Enlarges by super-resolution, not a repaint: a 4x ESRGAN follows "
+                "the picture and sharpens the real marks without inventing, so the "
+                "composition and character are kept exactly and taken up in "
+                "resolution. Use it to keep the art; Upscale to add more paint."
             ),
             inputs=[Port("image", "image")],
             outputs=[Port("image", "image")],
             params=[
-                Param("scale", "number", 1.5, label="Bigger by", minimum=1.0, maximum=2.0, step=0.1),
-                Param("detail", "number", 0.35, label="Added detail", minimum=0.1, maximum=0.6, step=0.05),
-                Param(
-                    "hand",
-                    "choice",
-                    "Default (no LoRA)",
-                    label="Hand",
-                    choices=("Oil", "Watercolour", "Default (no LoRA)"),
-                ),
-                Param("prompt", "text", "", label="What it is (optional)"),
-                Param("seed", "number", 0, label="Seed (0 = random)", minimum=0, step=1),
+                Param("scale", "number", 2.0, label="Bigger by", minimum=1.0, maximum=4.0, step=0.5),
             ],
-            run=_upscale,
+            run=_enlarge,
         ),
         NodeType(
             key="video",

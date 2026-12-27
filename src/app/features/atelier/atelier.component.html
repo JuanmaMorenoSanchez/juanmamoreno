@@ -183,8 +183,8 @@
       Bulk sweeps the Generate box over oil, watercolour and no-LoRA, each weird and not — six fast
       frames on one shared seed per batch, so only the option changes within a batch.
       <strong>Batches</strong> repeats the whole sweep that many times, each on a fresh seed. Each is
-      saved to the bucket as it is made. For a bigger, more detailed version of one, run it through
-      an <strong>Upscale</strong> box.
+      saved to the bucket as it is made. For a bigger, sharper version of one that keeps its marks,
+      run it through an <strong>Enlarge</strong> box.
     </p>
   }
 
@@ -447,42 +447,8 @@
     </section>
   }
 
-  <!-- A bulk sweep's options, side by side. Its own section rather than the
-       single result above because it accumulates across several runs, and each
-       picture is the one thing from a run that outlives it on the engine until
-       it is Saved. The same list markup as a single run's layers. -->
-  @if (bulkResults().length) {
-    <section class="atelier-result" data-testid="bulk-result">
-      <h2 class="catalog-subheading">Bulk options</h2>
-      <ul class="atelier-layers">
-        @for (file of bulkResults(); track file) {
-          <li>
-            <img [src]="layerUrl(file)" [alt]="file" loading="lazy" />
-            <h3>{{ file }}</h3>
-            <!-- Saved to the bucket as the sweep produced it; the badge says so.
-                 Download writes a copy here. -->
-            <span class="atelier-result-does">
-              @if (alreadyKept().has(file)) {
-                <span class="atelier-kept">Saved</span>
-              } @else if (keeping() === file) {
-                <span class="atelier-kept">Saving…</span>
-              }
-              <button
-                type="button"
-                class="atelier-icon"
-                (click)="download(file)"
-                matTooltip="Download to this computer"
-                aria-label="Download to this computer"
-                [attr.data-testid]="'download-' + file"
-              >
-                <mat-icon>download</mat-icon>
-              </button>
-            </span>
-          </li>
-        }
-      </ul>
-    </section>
-  }
+  <!-- No bulk-options section: a sweep saves every result to the bucket as it
+       lands, so each appears in the Kept shelf below as it is made. -->
 
   <!-- What has been kept, which is the only thing here that outlives the run. -->
   @if (kept.pieces().length) {

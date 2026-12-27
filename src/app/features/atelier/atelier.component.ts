@@ -47,9 +47,20 @@ import {
 const SAVED = 'juanmamoreno.atelier.graph';
 
 /**
+ * The largest an Enlarge may make a picture, enforced here in the page and not in
+ * the engine. The engine can make bigger and we may want that one day; the limit
+ * is that the backend save goes through Cloud Run, which refuses a request body
+ * over 32 MiB, and a picture past ~2560² as PNG crosses it — so a bigger enlarge
+ * generates and downloads fine but cannot be saved. Capped where the save is.
+ * shortcut: a flat pixel cap, not the real 32 MiB; lift it when the save no
+ * longer goes through Cloud Run (a signed-URL upload straight to the bucket).
+ */
+const MAX_ENLARGE = 2560;
+
+/**
  * What a bulk sweep covers: the three hands, each weird and not, on one shared
  * seed — six fast 640 passes, which is the only kind of generation now.
- * Resolution and detail are the Upscale node's job, run afterwards on whichever
+ * Resolution is the Enlarge node's job, run afterwards on whichever
  * of the six you keep. The hand words are the Generate node's own choices
  * (`GENERATE_HANDS` on the engine); the file each produces is named by how it
  * was made (oil-fast-weird-seed1234), which is its label here.
@@ -165,6 +176,11 @@ export class AtelierComponent implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
 
   protected readonly painting = signal<Blob | null>(null);
+  /**
+   * The loaded painting's pixel size, for the Enlarge cap below. Null until one
+   * is loaded, or when its size could not be read (a clip).
+   */
+  protected readonly paintingSize = signal<{ width: number; height: number } | null>(null);
   protected readonly preview = signal<string | null>(null);
   /** What the chosen painting is, for the line under the preview. */
   protected readonly chosen = signal<string | null>(null);
@@ -269,13 +285,33 @@ export class AtelierComponent implements OnDestroy {
     () => this.nodes().find((node) => node.type === 'generate') ?? null
   );
 
+  /**
+   * The pixel size an Enlarge on the canvas would make, if that is over the cap,
+   * else null. Reads the painting's size against each Enlarge node's scale — the
+   * common Painting→Enlarge wiring, which is how a piece is taken up a size at a
+   * time. Null when nothing is loaded or there is no Enlarge, so it blocks only
+   * the one case it must.
+   */
+  protected readonly enlargeTooBig = computed<number | null>(() => {
+    const size = this.paintingSize();
+    if (!size) return null;
+    const bigIn = Math.max(size.width, size.height);
+    let worst = 0;
+    for (const node of this.nodes()) {
+      if (node.type !== 'enlarge') continue;
+      worst = Math.max(worst, Math.round(bigIn * (Number(node.params['scale']) || 1)));
+    }
+    return worst > MAX_ENLARGE ? worst : null;
+  });
+
   protected readonly ready = computed(
     () =>
       !this.busy() &&
       !this.engine.unreachable() &&
       (!this.needsPainting() || this.painting() !== null) &&
       this.nodes().length > 0 &&
-      this.unjoined().length === 0
+      this.unjoined().length === 0 &&
+      this.enlargeTooBig() === null
   );
 
   /**
@@ -295,6 +331,9 @@ export class AtelierComponent implements OnDestroy {
     const missing = this.unjoined();
     if (missing.length)
       return `${missing.join('; ')}. A port outlined in red has nothing joined to it — the painting usually feeds more than one box.`;
+    const big = this.enlargeTooBig();
+    if (big)
+      return `Enlarge would make a ${big}px picture; ${MAX_ENLARGE}px is the most that can be saved. Lower "Bigger by", or start from a smaller one.`;
     return null;
   });
 
@@ -313,8 +352,6 @@ export class AtelierComponent implements OnDestroy {
   protected readonly bulk = signal(false);
   /** How many times the whole sweep runs, each batch on a seed of its own. */
   protected readonly bulkBatches = signal(1);
-  /** Files a bulk sweep produced, each saved to the bucket as it was made. */
-  protected readonly bulkResults = signal<string[]>([]);
   /** Which option a sweep is on, for the line by the progress bar. */
   protected readonly bulkAt = signal<string | null>(null);
 
@@ -388,7 +425,7 @@ export class AtelierComponent implements OnDestroy {
       // reading the header and not decoding a frame.
       const size = film ?? (clip ? await clipSize(got) : await this.sizeOf(got));
 
-      await this.kept.keep(got, {
+      const kept = await this.kept.keep(got, {
         name: this.called() ?? this.chosen() ?? file,
         kind: as ?? (clip ? 'clip' : kindOf(file)),
         media: clip ? 'video/mp4' : 'image/png',
@@ -396,6 +433,10 @@ export class AtelierComponent implements OnDestroy {
         width: size.width,
         height: size.height,
       });
+      // The shelf fetches a piece's bytes only when its tile is scrolled to, and
+      // the one just saved sits below the fold — so fetch it now, or it reads
+      // "Fetching…" with no picture until the shelf happens to be scrolled past.
+      void this.kept.show(kept.id);
       this.alreadyKept.update((all) => new Set(all).add(file));
     } catch (error) {
       // The real one to the console as well as a sentence on screen. A
@@ -708,7 +749,12 @@ export class AtelierComponent implements OnDestroy {
       const got = await this.catalogueImages.byId(token, wanted);
       const size = got.width ? ` · ${got.width}×${got.height}` : '';
       const note = got.reduced ? ' · reduced to the medium size' : '';
-      this.take(got.blob, `${got.name}${size}${note}`, got.name);
+      this.take(
+        got.blob,
+        `${got.name}${size}${note}`,
+        got.name,
+        got.width ? { width: got.width, height: got.height } : null
+      );
       // Remembered so the Run button can offer to go and get the big copy,
       // and so that a file chosen by hand does not pretend it can.
       this.fromCatalogue.set(token);
@@ -746,7 +792,12 @@ export class AtelierComponent implements OnDestroy {
       // Said in the name, because the preview is then a still and there is
       // otherwise nothing to show which of the two it is.
       const called = piece.name || piece.kind || piece.id;
-      this.take(bytes, this.kept.isClip(piece) ? `${called} — last frame` : called);
+      this.take(
+        bytes,
+        this.kept.isClip(piece) ? `${called} — last frame` : called,
+        null,
+        this.kept.isClip(piece) ? null : { width: piece.width, height: piece.height }
+      );
       this.fromCatalogue.set(null);
     } catch (error) {
       // The reader's own words where it has any: "does not say how long it is"
@@ -1003,7 +1054,12 @@ export class AtelierComponent implements OnDestroy {
     });
   }
 
-  private take(painting: Blob | null, called: string | null, named: string | null = null): void {
+  private take(
+    painting: Blob | null,
+    called: string | null,
+    named: string | null = null,
+    size: { width: number; height: number } | null = null
+  ): void {
     const old = this.preview();
     if (old) URL.revokeObjectURL(old);
 
@@ -1015,6 +1071,17 @@ export class AtelierComponent implements OnDestroy {
     this.preview.set(painting ? URL.createObjectURL(painting) : null);
     this.result.set(null);
     this.failure.set(null);
+    // The size, for the Enlarge cap: taken from the caller when it knows it (a
+    // catalogue or shelf piece carries its own), else read off the bytes. A clip
+    // has no still size to read, so it stays null and the cap simply does not
+    // fire on one.
+    this.paintingSize.set(size);
+    if (painting && !size) {
+      void this.sizeOf(painting).then(
+        (got) => this.paintingSize.set(got),
+        () => this.paintingSize.set(null)
+      );
+    }
   }
 
   /**
@@ -1235,7 +1302,6 @@ export class AtelierComponent implements OnDestroy {
     this.busy.set(true);
     this.failure.set(null);
     this.result.set(null);
-    this.bulkResults.set([]);
     this.stopping.set(false);
     try {
       sweep: for (let b = 0; b < batches; b++) {
@@ -1261,14 +1327,16 @@ export class AtelierComponent implements OnDestroy {
           if (this.stopping() || this.failure()) break sweep;
           const done = this.result();
           if (done) {
-            this.bulkResults.update((all) => [...new Set([...all, ...done.saved])]);
             // Saved as it lands, filed under "generate" rather than the long
             // recipe its file name is. A failed save ends the sweep — the next
-            // option's top-of-loop check sees the failure and breaks.
+            // option's top-of-loop check sees the failure and breaks. The shelf
+            // is re-pulled after each keep so the kept images appear there as
+            // the sweep makes them, which is the only place they now show.
             for (const file of done.saved) {
               if (this.alreadyKept().has(file)) continue;
               await this.save(file, 'generate');
               if (this.failure()) break;
+              await this.kept.refresh();
             }
           }
         }

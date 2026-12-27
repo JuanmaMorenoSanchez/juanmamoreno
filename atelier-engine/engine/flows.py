@@ -322,30 +322,27 @@ GENERATE = Flow(
     edges=(),
 )
 
-UPSCALE = Flow(
-    key="upscale",
-    label="Upscale and add detail",
-    blurb="Takes a painting up in resolution and sharpens its detail.",
+ENLARGE = Flow(
+    key="enlarge",
+    label="Enlarge, keeping the marks",
+    blurb="Takes a painting up in resolution without repainting it.",
     about=(
-        "The img2img refine that stage two of a Quality piece runs, on any "
-        "picture rather than only a fresh weird frame. It enlarges the canvas "
-        "and invents fine detail at the larger size while a low **Added detail** "
-        "holds the composition — raise it to let the paint redraw more.\n\n"
-        "**No tiling, so the card is the ceiling.** On eight gigabytes a 1024 "
-        "image at 1.5 is comfortable and 2.0 is the practical limit; past that it "
-        "will not fit. Minutes, not the hour a full weird-and-quality piece "
-        "costs, because there is no first stage.\n\n"
-        "This is also how to carry a Fast try up to a keeper **without the "
-        "composition changing**: a Quality generate on the same seed is a fresh "
-        "draw at a new size, but upscaling the Fast picture keeps exactly what "
-        "you liked and only adds to it. Leave the hand on none for a plain "
-        "upscale, or pick one to pull the detail toward oil or watercolour."
+        "A super-resolution model — a 4x ESRGAN, not diffusion — enlarges the "
+        "picture by **following** it: it sharpens the marks that are there and "
+        "invents none, so no face melts and no figure moves. Where **Upscale** "
+        "repaints and drifts the character toward a generic painting, this keeps "
+        "the composition and the personality exactly and only takes them up in "
+        "resolution.\n\n"
+        "There is nothing to steer — no hand, no prompt, no seed — only how much "
+        "**Bigger by**. Reach for it when the original is already the interesting "
+        "thing and you want it larger and crisper, not reinterpreted. Runs in "
+        "tiles, so any shelf picture fits the card."
     ),
     nodes=(
         Placed(at="painting", type="painting", column=0, row=0),
-        Placed(at="upscale", type="upscale", column=1, row=0),
+        Placed(at="enlarge", type="enlarge", column=1, row=0),
     ),
-    edges=(("painting", "image", "upscale", "image"),),
+    edges=(("painting", "image", "enlarge", "image"),),
 )
 
 WRITE_A_PIECE = Flow(
@@ -383,7 +380,7 @@ FLOWS: dict[str, Flow] = {
         REPAINT_IT,
         IN_MY_STYLE,
         GENERATE,
-        UPSCALE,
+        ENLARGE,
         TAKE_A_FIGURE_OUT,
         FILM_IT,
         FILM_SEVERAL_SCENES,

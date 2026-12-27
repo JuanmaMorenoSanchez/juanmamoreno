@@ -5,6 +5,18 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.135.0
+
+feat(atelier): add the Enlarge node — a 4x ESRGAN super-resolver that takes a picture up in resolution by following it, sharpening the real marks without repainting, so the composition and character are kept exactly (where the old diffusion Upscale redrew and drifted toward a generic painting). ~10s and 1.3 GB VRAM for a 2x, tiled so any shelf picture fits the card.
+chore(atelier): drop the diffusion Upscale node and its dead code — Enlarge replaces it.
+fix(atelier): cap Enlarge in the page at a 2560px result, the most the Cloud Run save accepts, so a run that could not be saved is refused before it starts with a clear reason (the engine stays uncapped for a future bucket-direct save).
+chore(deps): safe-tier dependency bumps (Angular 22.3.0, ngx-translate 18.1.0, tslib 2.9.1, eslint/typescript-eslint/angular-eslint, playwright-core, prettier) + spandrel 0.4.2 and einops 0.8.2 for the engine.
+
+## 2.134.0
+
+feat(atelier): drop the Bulk options grid — every sweep result auto-saves, so it shows only on the Kept shelf, which is refreshed after each save so the images appear as the sweep makes them.
+fix(atelier): fetch a just-saved piece's bytes so its Kept-shelf thumbnail appears at once, instead of reading "Fetching…" with no picture until the shelf is scrolled past.
+
 ## 2.133.0
 
 feat(atelier): results are saved to the bucket on their own as a run finishes — no Save button anywhere. A single run keeps its pictures and clips; a bulk sweep keeps each option as it lands, filed under the kind `generate`. The sketch piece and the "still on this machine" recovery list are still kept by hand (code is kept-not-published; the recovery list is for one past file at a time, not a whole night's folder).

@@ -36,6 +36,12 @@ BASE_REPO = "Qwen/Qwen-Image"
 #: Where the base transformer is quantised, same cut as the edit model's.
 BASE_GGUF_SOURCE = ("QuantStack/Qwen-Image-GGUF", "Qwen_Image-Q4_K_M.gguf")
 
+#: The super-resolver for the Enlarge node — a 4x ESRGAN that sharpens the real
+#: marks without repainting. A .safetensors, not a .pth: a .pth is a pickle that
+#: runs code on load, the same reason LaMa is shipped here as ONNX.
+ESRGAN_FILE = MODELS / "esrgan" / "4xNomos8kSC.safetensors"
+ESRGAN_SOURCE = ("Phips/4xNomos8kSC", "4xNomos8kSC.safetensors")
+
 #: style -> (trigger token, LoRA file). The triggers are the ones trained in
 #: (`fetch_training.STYLES`); kept here too so a generate needs nothing else.
 HANDS = {
@@ -154,6 +160,22 @@ def download_base() -> Path:
     repo, name = BASE_GGUF_SOURCE
     hf_hub_download(repo, name, local_dir=str(BASE_GGUF.parent))
     return BASE_GGUF
+
+
+def esrgan_available() -> bool:
+    """Whether the Enlarge node's super-resolution model is downloaded."""
+    return ESRGAN_FILE.exists()
+
+
+def download_esrgan() -> Path:
+    """Fetch the ~64 MB ESRGAN model if it is not already here."""
+    from huggingface_hub import hf_hub_download
+
+    if ESRGAN_FILE.exists():
+        return ESRGAN_FILE
+    repo, name = ESRGAN_SOURCE
+    hf_hub_download(repo, name, local_dir=str(ESRGAN_FILE.parent))
+    return ESRGAN_FILE
 
 
 @lru_cache(maxsize=1)
@@ -503,95 +525,104 @@ def atelier(
     )
 
 
-def _upscaled_size(width: int, height: int, scale: float) -> tuple[int, int]:
-    """The target size for an upscale: the image times `scale`, snapped to the
-    multiple of eight the VAE needs. Separated out so the arithmetic can be
-    checked without building a twelve-gigabyte model."""
-    return (max(8, round(width * scale) // 8 * 8), max(8, round(height * scale) // 8 * 8))
+def _tiles(length: int, tile: int) -> list[tuple[int, int]]:
+    """Core spans [start, end) that cover 0..length in steps of `tile`.
+
+    Separated so the arithmetic can be checked without a model or a card. The
+    spans tile the axis exactly — no gap, no overlap — because they are the
+    *kept* regions; the overlap that makes a seamless join is added around each
+    core when it is run and cropped straight back off, so nothing is blended.
+    """
+    if length <= tile:
+        return [(0, length)]
+    spans, start = [], 0
+    while start < length:
+        end = min(start + tile, length)
+        spans.append((start, end))
+        start = end
+    return spans
 
 
-def upscale(
+def enlarge(
     image: Image.Image,
-    scale: float = 1.5,
-    denoise: float = 0.35,
-    hand: str = "none",
-    prompt: str = "",
-    seed: int = 31,
+    scale: float = 2.0,
     watching: Callable[[int, int], None] | None = None,
     stopped: Callable[[], bool] | None = None,
 ) -> Image.Image:
-    """Enlarge a picture and add surface detail — the `refine` move, on any image.
+    """Enlarge by super-resolution — sharpen the real marks, do not repaint.
 
-    Stage two of `piece` is an img2img pass that upscales a frame and sharpens
-    its paint; this is that same move on its own and on any picture, trained hand
-    or none. A low `denoise` holds the composition while the model invents fine
-    detail at the larger size; raise it to let the paint redraw more. `hand`
-    optionally pulls the detail toward oil or watercolour — "none" adds it in the
-    base model's own idiom, which is the plain upscaler.
+    Where `upscale` hands the picture to a diffusion model that redraws it (and,
+    with this base's "tasteful oil painting" prior, regresses the interesting
+    marks toward a generic one), this runs a 4x ESRGAN that *follows* the input:
+    it resolves detail on the marks that are there and invents none, so a face
+    stays the face and the graphic punch survives. The model's own factor is 4x;
+    the result is resized to the asked `scale`, because enlarging high then
+    shrinking is crisper than a native 2x.
 
-    The size is the input times `scale`, snapped to the eights the VAE needs.
-    There is no tiling here, so the card sets the ceiling: on eight gigabytes a
-    1024 input at 1.5 is comfortable and 2.0 is the practical limit.
+    It runs in tiles because a 4x pass of a whole shelf picture does not fit the
+    8 GB card in one piece. Each core tile is padded with context, run, and the
+    padding cropped off — so the kept regions abut exactly and there is no seam
+    to blend.
     """
-    if hand not in (*HANDS, "none"):
-        raise ValueError(f"hand must be one of {(*HANDS, 'none')}, not {hand!r}")
-
     import torch
-    from diffusers import (
-        GGUFQuantizationConfig,
-        QwenImageImg2ImgPipeline,
-        QwenImageTransformer2DModel,
-    )
+    from spandrel import ModelLoader
+    from torchvision.transforms.functional import to_pil_image, to_tensor
 
     from .nodes import StoppedEarly
 
-    _release()  # whatever was on the card must be off it before this builds
+    if not esrgan_available():
+        raise FileNotFoundError(
+            f"the ESRGAN model is not downloaded. Expected {ESRGAN_FILE} — run "
+            r"`.venv\Scripts\python -m engine.make --download-esrgan` in atelier-engine."
+        )
 
-    transformer = QwenImageTransformer2DModel.from_single_file(
-        str(BASE_GGUF),
-        quantization_config=GGUFQuantizationConfig(compute_dtype=torch.bfloat16),
-        torch_dtype=torch.bfloat16,
-        config=BASE_REPO,
-        subfolder="transformer",
-    )
-    pipe = QwenImageImg2ImgPipeline.from_pretrained(
-        edit.REPO, transformer=transformer, torch_dtype=torch.bfloat16, cache_dir=MODELS
-    )
+    _release()  # clear whatever pipeline was on the card first
 
-    trigger = ""
-    if hand in HANDS:
-        trigger, path = HANDS[hand]
-        pipe.load_lora_weights(str(path), adapter_name="hand")
-        pipe.set_adapters("hand", REFINE["scale"] * STYLE_WEIGHT[hand])
-    edit._offload(pipe)
+    model = ModelLoader().load_from_file(str(ESRGAN_FILE))
+    native = int(model.scale)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model.to(device).eval()
+    half = device == "cuda"
+    if half:
+        model.half()
 
-    width, height = _upscaled_size(image.width, image.height, scale)
-    steps = REFINE["steps"]
-    worded = ", ".join(part for part in (trigger, prompt.strip()) if part)
+    src = image.convert("RGB")
+    rgb = to_tensor(src).unsqueeze(0)  # (1,3,H,W) in [0,1]
+    height, width = src.height, src.width
+    out = torch.zeros(1, 3, height * native, width * native)
 
-    def each_step(p, index, timestep, kwargs):  # noqa: ANN001 - diffusers' shape
-        if watching is not None:
-            watching(index + 1, steps)
-        if stopped is not None and stopped():
-            raise StoppedEarly("stopped part way through an upscale")
-        return kwargs
-
+    tile, pad = 384, 16
+    rows, cols = _tiles(height, tile), _tiles(width, tile)
+    total, done = len(rows) * len(cols), 0
     try:
-        return pipe(
-            prompt=worded or " ",
-            negative_prompt=_never(hand),
-            image=image.convert("RGB"),
-            width=width,
-            height=height,
-            strength=denoise,
-            num_inference_steps=steps,
-            true_cfg_scale=WEIRD["guidance"],
-            generator=torch.Generator().manual_seed(seed),
-            callback_on_step_end=each_step,
-        ).images[0]
+        for y0, y1 in rows:
+            for x0, x1 in cols:
+                if stopped is not None and stopped():
+                    raise StoppedEarly("stopped part way through an enlarge")
+                # The core, padded with context and clamped to the picture.
+                py0, py1 = max(0, y0 - pad), min(height, y1 + pad)
+                px0, px1 = max(0, x0 - pad), min(width, x1 + pad)
+                chunk = rgb[:, :, py0:py1, px0:px1].to(device)
+                if half:
+                    chunk = chunk.half()
+                with torch.no_grad():
+                    up = model(chunk).float().cpu()
+                # Crop the padding back off, in output pixels, and drop the core in.
+                cy, cx = (y0 - py0) * native, (x0 - px0) * native
+                ch, cw = (y1 - y0) * native, (x1 - x0) * native
+                out[:, :, y0 * native : y1 * native, x0 * native : x1 * native] = up[
+                    :, :, cy : cy + ch, cx : cx + cw
+                ]
+                done += 1
+                if watching is not None:
+                    watching(done, total)
     finally:
-        del pipe
+        del model
         _release()
+
+    big = to_pil_image(out.clamp(0, 1).squeeze(0))
+    target = (max(8, round(width * scale)), max(8, round(height * scale)))
+    return big if big.size == target else big.resize(target, Image.Resampling.LANCZOS)
 
 
 def _check() -> None:
@@ -611,6 +642,13 @@ def _check() -> None:
     assert 0.0 < REFINE["denoise"] < 1.0 and REFINE["size"][0] >= 1024, REFINE
     assert set(KNOWLEDGE) == {"female"}, KNOWLEDGE
     assert 0.0 < ANATOMY_SCALE < 1.0, ANATOMY_SCALE
+    # The Enlarge model is data, not a pickle that runs on load.
+    assert ESRGAN_SOURCE[1].endswith(".safetensors"), ESRGAN_SOURCE
+    # Tiles cover the axis exactly: they abut, with no gap and no overlap.
+    for n, t in ((10, 4), (8, 8), (5, 8), (9, 4)):
+        spans = _tiles(n, t)
+        assert spans[0][0] == 0 and spans[-1][1] == n, (n, t, spans)
+        assert all(b[0] == a[1] for a, b in zip(spans, spans[1:])), (n, t, spans)
     for bad in (
         lambda: generate("x", "crayon"),
         lambda: generate("x", "oil", engine="xyz"),
@@ -646,6 +684,7 @@ if __name__ == "__main__":
     p.add_argument("--raw", action="store_true",
                    help="skip the house recipe: one raw generate at the given --strength/--steps/--size")
     p.add_argument("--download", action="store_true", help="fetch the base transformer and exit")
+    p.add_argument("--download-esrgan", action="store_true", help="fetch the Enlarge model and exit")
     p.add_argument("--check", action="store_true")
     a = p.parse_args()
 
@@ -655,6 +694,10 @@ if __name__ == "__main__":
     if a.download:
         print("fetching base transformer…", flush=True)
         print("DOWNLOADED", download_base(), flush=True)
+        sys.exit(0)
+    if a.download_esrgan:
+        print("fetching Enlarge model…", flush=True)
+        print("DOWNLOADED", download_esrgan(), flush=True)
         sys.exit(0)
     if not a.prompt:
         p.error("a prompt is required unless --check or --download")
