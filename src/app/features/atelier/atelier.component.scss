@@ -144,10 +144,8 @@
 }
 
 /* Amber rather than red: red is for destroying something, and backing out of
-   a run only declines to start it. The same amber marks Bulk as off — a
-   warning that the next Run sweeps rather than runs the single graph. */
-.atelier-cancel,
-.atelier-warn {
+   a run only declines to start it. */
+.atelier-cancel {
   border-color: #b26a00;
   color: #8a5200;
 
@@ -157,23 +155,9 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .atelier-cancel,
-  .atelier-warn {
+  .atelier-cancel {
     border-color: #ffb74d;
     color: #ffb74d;
-  }
-}
-
-/* The batches field: a label and a short number box, sitting on the bar's
-   baseline with the buttons. */
-.atelier-batches {
-  display: inline-flex;
-  align-items: center;
-  gap: tokens.$spacing-xs;
-  font-size: 0.78rem;
-
-  input {
-    width: 3.5rem;
   }
 }
 
@@ -198,11 +182,35 @@
   gap: tokens.$spacing-md-lg;
 
   /* Each one a column, so the buttons sit along the bottom of the row
-     however long the name above them ran. */
+     however long the name above them ran. Relative so the select checkbox
+     sits in its corner. */
   li {
+    position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;
+  }
+
+  /* A ticked tile: a ring in the link colour, so a selection reads at a glance
+     among a shelf of them. */
+  .is-selected {
+    outline: 2px solid #1f6feb;
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  /* The select checkbox, in the top-left corner over the picture. */
+  .atelier-pick-box {
+    position: absolute;
+    top: tokens.$spacing-xs;
+    left: tokens.$spacing-xs;
+    z-index: 1;
+
+    input {
+      width: 1.1rem;
+      height: 1.1rem;
+      cursor: pointer;
+    }
   }
 
   /* The same box whatever is in it.
@@ -324,6 +332,34 @@
     margin: 0 0 tokens.$spacing-xs;
     font-size: 0.8rem;
   }
+}
+
+/* The bulk bar: only in the page once something is ticked, and stuck to the top
+   of the screen while the shelf scrolls under it, so the actions stay in reach.
+   An opaque background because the thumbnails pass behind it. */
+.atelier-bulk {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: tokens.$spacing-md;
+  margin-bottom: tokens.$spacing-md;
+  padding: tokens.$spacing-xs tokens.$spacing-sm;
+  background: var(--catalog-bg);
+  border: 1px solid var(--catalog-rule);
+  border-radius: 4px;
+}
+
+.atelier-bulk-count {
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.atelier-bulk-does {
+  display: flex;
+  gap: tokens.$spacing-xs;
 }
 
 .atelier-kept {

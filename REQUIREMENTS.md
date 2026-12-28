@@ -3600,8 +3600,8 @@ any of them; `npm run test:engine` does, and until today nothing did.
 ### R141 — A run's results are saved to the bucket as it finishes · met
 Everything the atelier makes lives in the engine's own folder on his machine
 and goes when the engine does. The bucket is the only route off that machine,
-and a run now takes it on its own: the moment a run or a bulk sweep finishes,
-every picture and clip it produced is sent to the bucket, with no press. The
+and a run now takes it on its own: the moment a run finishes, every picture and
+clip it produced is sent to the bucket, with no press. The
 two exceptions, both still kept by hand, are a sketch — which is code, and
 keeping one is not publishing it (that is a line in `sketches/registry.ts`) —
 and the "still on this machine" recovery list, which is for reaching a past
@@ -3626,7 +3626,7 @@ canvas and keeps its size.
 **Each result is saved on its own as the run ends, with a Download beside it.**
 The save goes to the bucket and Firestore through the backend's admin-guarded
 routes, tagged with the painting's token id when the painting came from the
-catalogue and filed under its natural kind — a bulk generate under `generate`,
+catalogue and filed under its natural kind — a generate under `generate`,
 a cut layer under its subject, a clip as a clip. There is no Save button; the
 badge reads "Saved" once it is in. Download still writes a copy to this computer
 without the bucket. A failed save leaves the picture on the engine and says so,
@@ -7509,27 +7509,34 @@ slash — the address Pages serves without a 301"; "puts the slash before a quer
 a fragment, not after it"; "accepts a bare path on the way in, so an old link
 still resolves"); provided as `UrlSerializer` in `appConfig.ts`.
 
-### R281 — The atelier can sweep a Generate box over every option on one seed · met
-Setting the Generate box six times to compare oil, watercolour and no-LoRA, each
-weird and not, is the same six presses every time. A **Bulk** toggle by Run turns
-one press into that sweep: it reads the prompt from the Generate box, resolves one
-seed (the box's if it set one, else a fresh random one), and runs each option as
-an ordinary single-Generate graph through the same `/graph` the canvas uses — so
-only the option changes between the pictures and nothing new runs on the engine.
-Each result is saved to the bucket as the sweep produces it, filed under the kind
-`generate`, deduped so the same file is kept once however many options returned it.
-After each save the Kept shelf is re-pulled from the backend, so the images appear
-there as the sweep makes them. The sweep is the six fast frames — every generation
-is a fast 640² pass now, and resolution is a separate step (see [R283](#r283)).
-When Bulk is on, a **Batches** field appears beside Run that repeats the whole sweep
-that many times, each batch on a seed of its own so a further batch is a different
-draw rather than the same pictures. There is no separate bulk-options grid: a
-sweep's results show only on the Kept shelf, since every one is already in the
-bucket.
-*Proven by:* `atelier.component.spec.ts` ("runs all six options — three hands,
-each weird and not — on one seed"; "saves each sweep result to the bucket and
-refreshes the shelf as it lands"; "repeats the sweep per batch, each batch on a seed
-of its own").
+### R281 — The Kept shelf acts on several pieces at once · met
+The nightly run fills the shelf with hundreds of cut pieces, and acting on them a
+tile at a time — starring the good ones, forgetting the rejects, enlarging a
+handful — is the same gesture over and over. A checkbox on each shelf tile ticks
+it for a bulk action; a selection is a set across the whole flat shelf, not a
+painting at a time. Once anything is ticked a bar appears and sticks to the top of
+the screen while the shelf scrolls under it, showing the count and four actions:
+
+- **Favorite** / **Unfavorite** star or unstar every selected piece, through the
+  same `PATCH /atelier-pieces/:id` with a `favorite` flag that a single star uses
+  (B-series), so a bulk star is the same record change many times.
+- **Delete** forgets them all, after one confirmation for the whole batch, one at
+  a time so a failure leaves the rest and stops where it is.
+- **Enlarge** sends each selected picture to the engine in turn — the ready-made
+  Enlarge (ESRGAN) flow the engine declares, fed the piece's own bytes, at a fixed
+  2× — and keeps each result straight away under that piece's name and painting.
+  Sequential, because the card runs one picture at a time; a stop or a failure ends
+  the batch, keeping whatever was enlarged before it. A picture whose result would
+  clear the 2560px save cap is left out rather than made and then refused (see
+  [R283](#r283), [R284](#r284)).
+
+This is where bulk work lives: the old Generate sweep (a **Bulk** toggle by Run)
+was removed as redundant, every generation already being one fast pass that the
+shelf then enlarges.
+*Proven by:* `atelier.component.spec.ts` (under "bulk actions on the shelf": "shows
+the bar with a count once something is ticked, and clears it"; "stars every selected
+piece"; "leaves out a piece already at the cap, rather than making one it cannot
+save").
 
 ### R282 — A full-size kept piece steps through the shelf with the arrow keys · met
 Full size is the browser's own fullscreen on the picture itself. The left and

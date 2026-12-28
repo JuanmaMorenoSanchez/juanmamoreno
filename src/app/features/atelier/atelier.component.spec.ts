@@ -169,6 +169,8 @@ describe('AtelierComponent', () => {
     const switching = signal(options.switching ?? 'idle');
     const did: string[] = [];
     const keptCalls: Record<string, unknown>[] = [];
+    const favourited: { id: string; favorite: boolean }[] = [];
+    const forgotten: string[] = [];
     let refreshCalls = 0;
     const wantedByCall: string[] = [];
     const downloaded: string[] = [];
@@ -235,7 +237,14 @@ describe('AtelierComponent', () => {
               keptCalls.push(about);
               return options.onKeep?.() ?? Promise.resolve({ id: 'k1', ...about });
             },
-            forget: () => Promise.resolve(),
+            forget: (id: string) => {
+              forgotten.push(id);
+              return Promise.resolve();
+            },
+            setFavorite: (id: string, favorite: boolean) => {
+              favourited.push({ id, favorite });
+              return Promise.resolve();
+            },
             imageUrl: (id: string) => `/api/atelier-pieces/${id}/image`,
             // Read off the picture's own size, as the real one does.
             qualityOf: (piece: { width: number; height: number }) =>
@@ -348,6 +357,8 @@ describe('AtelierComponent', () => {
       did,
       unreachable,
       keptCalls,
+      favourited,
+      forgotten,
       /** How many times the shelf has been re-pulled from the backend. */
       refreshes: () => refreshCalls,
       wantedByCall,
@@ -380,12 +391,16 @@ describe('AtelierComponent', () => {
       arranging: { set(v: unknown): void; (): unknown };
       arranged(made: { arrangement: string; picture: Blob }): void;
       arrangementOf(node: unknown): string;
-      runBulk(): Promise<void>;
-      bulk: { set(v: boolean): void; (): boolean };
-      bulkBatches: { set(v: number): void; (): number };
       fullSize(piece: { id: string }): void;
       paintingSize: { set(v: { width: number; height: number } | null): void };
       enlargeTooBig: { (): number | null };
+      failure: { (): string | null };
+      selected: { (): Set<string> };
+      toggleSelected(id: string): void;
+      clearSelection(): void;
+      favouriteSelected(favorite: boolean): Promise<void>;
+      deleteSelected(): Promise<void>;
+      enlargeSelected(): Promise<void>;
     };
 
   /**
@@ -705,121 +720,89 @@ describe('AtelierComponent', () => {
   });
 
   /**
-   * Bulk: the Generate box over every option, on one shared seed.
+   * The shelf's bulk bar: tick several kept pieces and act on them at once.
    *
-   * His ask — a prompt and the three hands each weird and not, to compare side
-   * by side without setting the box six times. The only thing that must change
-   * between the runs is the option; the seed is held so a weird oil and a weird
-   * watercolour are the same picture in two hands.
+   * Favourite and delete run the record operations across the set; Enlarge
+   * sends each picture to the engine in turn. The one thing worth pinning is
+   * that a picture whose enlargement would clear the save cap is left out — it
+   * can be made but not saved — the same cap the single Enlarge box enforces.
    */
-  describe('a bulk sweep', () => {
-    const withGenerate = async () => {
-      const made = build({ catalogue: [GENERATE] });
-      await new Promise((settle) => setTimeout(settle, 0));
+  describe('bulk actions on the shelf', () => {
+    const ENLARGE_FLOW: FlowDef = {
+      key: 'enlarge',
+      label: 'Enlarge',
+      blurb: 'bigger, keeping the marks',
+      about: '',
+      nodes: [
+        { at: 'painting', type: 'painting', params: {}, column: 0, row: 0 },
+        { at: 'big', type: 'enlarge', params: { scale: 2 }, column: 1, row: 0 },
+      ],
+      edges: [['painting', 'image', 'big', 'image']],
+    };
+
+    const aLayer = (over: Partial<{ id: string; width: number; height: number }> = {}) => ({
+      id: 'a',
+      name: 'a cut',
+      tokenId: '2',
+      kind: 'layer',
+      media: 'image/png',
+      width: 1000,
+      height: 1000,
+      bytes: 10,
+      created: '',
+      ...over,
+    });
+
+    it('shows the bar with a count once something is ticked, and clears it', async () => {
+      const { fixture, host } = build({ kept: [aLayer({ id: 'a' }), aLayer({ id: 'b' })] });
+      await drained();
+      const parts = guts(fixture);
+
+      expect(at(host, 'bulk-bar')).toBeNull();
+
+      parts.toggleSelected('a');
+      parts.toggleSelected('b');
+      fixture.detectChanges();
+      expect(at(host, 'bulk-count')?.textContent).toContain('2 selected');
+
+      parts.toggleSelected('a'); // untick one
+      fixture.detectChanges();
+      expect(at(host, 'bulk-count')?.textContent).toContain('1 selected');
+
+      parts.clearSelection();
+      fixture.detectChanges();
+      expect(at(host, 'bulk-bar')).toBeNull();
+    });
+
+    it('stars every selected piece', async () => {
+      const made = build({ kept: [aLayer({ id: 'a' }), aLayer({ id: 'b' })] });
+      await drained();
       const parts = guts(made.fixture);
-      parts.redraw({
-        nodes: [{ id: 'g', type: 'generate', x: 0, y: 0, params: { prompt: 'a fox', seed: 1234 } }],
-        edges: [],
-      });
-      made.fixture.detectChanges();
-      return { ...made, parts };
-    };
+      parts.toggleSelected('a');
+      parts.toggleSelected('b');
 
-    /** Let the sequential runs, each a one-second poll, play out. One tick per
-     *  run clears its poll; the default covers a six-option Fast sweep. */
-    const sweep = async (parts: ReturnType<typeof guts>, ticks = 10) => {
-      vi.useFakeTimers();
-      try {
-        const running = parts.runBulk();
-        for (let i = 0; i < ticks; i++) await vi.advanceTimersByTimeAsync(1100);
-        await running;
-      } finally {
-        vi.useRealTimers();
-      }
-    };
+      await parts.favouriteSelected(true);
 
-    it('runs all six options — three hands, each weird and not — on one seed', async () => {
-      const { parts, sent } = await withGenerate();
-      await sweep(parts);
-
-      expect(sent).toHaveLength(6);
-      const params = (sent as { nodes: { gen: { params: Record<string, unknown> } } }[]).map(
-        (g) => g.nodes.gen.params
-      );
-      expect(params.map((p) => p['hand'])).toEqual([
-        'Oil',
-        'Oil',
-        'Watercolour',
-        'Watercolour',
-        'Default (no LoRA)',
-        'Default (no LoRA)',
+      expect(made.favourited).toEqual([
+        { id: 'a', favorite: true },
+        { id: 'b', favorite: true },
       ]);
-      // Both weird and not-weird for each hand. There is no mode any more —
-      // every generation is a fast 640 pass, so the sweep sends none.
-      expect(params.filter((p) => p['weird'] === true)).toHaveLength(3);
-      expect(params.every((p) => !('mode' in p))).toBe(true);
-      // The box's prompt, and its one seed shared across every option.
-      expect(params.every((p) => p['prompt'] === 'a fox')).toBe(true);
-      expect(new Set(params.map((p) => p['seed']))).toEqual(new Set([1234]));
     });
 
-    it('saves each sweep result to the bucket and refreshes the shelf as it lands', async () => {
-      // jsdom fires no image load, so `save`'s `sizeOf` would sit on its
-      // five-second guard; the size is not what is under test here.
-      class Blind {
-        onload: (() => void) | null = null;
-        onerror: (() => void) | null = null;
-        naturalWidth = 0;
-        naturalHeight = 0;
-        set src(_url: string) {
-          setTimeout(() => this.onerror?.(), 0);
-        }
-      }
-      vi.stubGlobal('Image', Blind);
-      onTestFinished(() => {
-        vi.unstubAllGlobals();
-      });
-
-      // Each run writes one picture to the engine's folder and the sweep keeps
-      // it on its own, filed as a generate. (The mock returns the same file for
-      // every option, so the set is one and it is kept once, not six times.)
+    it('leaves out a piece already at the cap, rather than making one it cannot save', async () => {
+      // 1400 × 2 = 2800, over the 2560 save cap, so the engine is never asked.
       const made = build({
-        catalogue: [GENERATE],
-        states: [
-          done({ batch: 'a', seconds: 1, produced: {}, saved: ['oil-fast-weird-seed1234.png'] }),
-        ],
+        flows: [ENLARGE_FLOW],
+        kept: [aLayer({ id: 'big', width: 1400, height: 1400 })],
       });
-      await new Promise((settle) => setTimeout(settle, 0));
+      await drained();
       const parts = guts(made.fixture);
-      parts.redraw({
-        nodes: [{ id: 'g', type: 'generate', x: 0, y: 0, params: { prompt: 'a fox', seed: 1234 } }],
-        edges: [],
-      });
-      await sweep(parts);
-      made.fixture.detectChanges();
+      parts.toggleSelected('big');
 
-      // No bulk-options section any more — the results live only on the Kept
-      // shelf, which is re-pulled after each save so they appear as made.
-      expect(at(made.host, 'bulk-result')).toBeNull();
-      expect(at(made.host, 'save-oil-fast-weird-seed1234.png')).toBeNull();
-      expect(made.keptCalls).toHaveLength(1);
-      expect(made.keptCalls[0]['kind']).toBe('generate');
-      expect(made.refreshes()).toBeGreaterThanOrEqual(1);
-    });
+      await parts.enlargeSelected();
 
-    it('repeats the sweep per batch, each batch on a seed of its own', async () => {
-      const { parts, sent } = await withGenerate();
-      parts.bulkBatches.set(3);
-      await sweep(parts, 20);
-
-      expect(sent).toHaveLength(18);
-      const seeds = (sent as { nodes: { gen: { params: Record<string, unknown> } } }[]).map(
-        (g) => g.nodes.gen.params['seed']
-      );
-      // The box's seed anchors the first batch; the other two draw fresh ones,
-      // so the batch explores a different draw rather than repeating the first.
-      expect(seeds.slice(0, 6)).toEqual([1234, 1234, 1234, 1234, 1234, 1234]);
-      expect(new Set(seeds).size).toBe(3);
+      expect(made.sent).toHaveLength(0);
+      expect(parts.failure() ?? '').toContain('2560px limit');
     });
   });
 

@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.137.0
+
+feat(atelier): bulk actions on the Kept shelf — tick several pieces (a checkbox per tile) and a sticky bar offers Favorite, Unfavorite, Delete and Enlarge (ESRGAN, 2×, one piece at a time, skipping any whose result would clear the 2560px save cap). Removes the old Generate "Bulk" sweep toggle, which was redundant now that every generation is one fast pass the shelf then enlarges.
+
 ## 2.136.0
 
 feat(assets): a kept part can be starred as a favorite, and the Assets page filtered to just the favorites. The star is saved on the piece's record (`PATCH /atelier-pieces/:id` with a `favorite` flag), so it is the same from any screen — among the hundreds the nights keep, the few worth returning to are now findable.

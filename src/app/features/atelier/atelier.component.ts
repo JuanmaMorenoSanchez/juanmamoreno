@@ -9,6 +9,7 @@ import {
 import { CommandHintComponent } from '@shared/components/command-hint/command-hint.component';
 import { LocalEngineDownComponent } from '@shared/components/local-engine-down/local-engine-down.component';
 import { LazyLoadDirective } from '@shared/directives/lazy-load.directive';
+import { AskService } from '@shared/services/ask.service';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute } from '@angular/router';
@@ -58,14 +59,13 @@ const SAVED = 'juanmamoreno.atelier.graph';
 const MAX_ENLARGE = 2560;
 
 /**
- * What a bulk sweep covers: the three hands, each weird and not, on one shared
- * seed — six fast 640 passes, which is the only kind of generation now.
- * Resolution is the Enlarge node's job, run afterwards on whichever
- * of the six you keep. The hand words are the Generate node's own choices
- * (`GENERATE_HANDS` on the engine); the file each produces is named by how it
- * was made (oil-fast-weird-seed1234), which is its label here.
+ * The multiplier a bulk Enlarge uses, fixed rather than offered. One step up is
+ * the common case — a cut layer at web size to something worth keeping — and a
+ * batch is not the place to fine-tune a scale per piece; the single Enlarge box
+ * on the canvas is there for that. A piece whose result would clear the
+ * {@link MAX_ENLARGE} save cap is skipped rather than shrunk to fit.
  */
-const BULK_HANDS = ['Oil', 'Watercolour', 'Default (no LoRA)'] as const;
+const BULK_ENLARGE_SCALE = 2;
 
 /**
  * A 1×1 PNG, sent as the painting for a graph that uses none — a bare Generate.
@@ -174,6 +174,7 @@ export class AtelierComponent implements OnDestroy {
   private readonly catalogueImages = inject(CataloguePaintingService);
   protected readonly kept = inject(KeptService);
   private readonly route = inject(ActivatedRoute);
+  private readonly ask = inject(AskService);
 
   protected readonly painting = signal<Blob | null>(null);
   /**
@@ -280,11 +281,6 @@ export class AtelierComponent implements OnDestroy {
     this.nodes().some((node) => node.type === 'painting')
   );
 
-  /** The first Generate box on the canvas, which a bulk sweep reads from. */
-  protected readonly generateNode = computed(
-    () => this.nodes().find((node) => node.type === 'generate') ?? null
-  );
-
   /**
    * The pixel size an Enlarge on the canvas would make, if that is over the cap,
    * else null. Reads the painting's size against each Enlarge node's scale — the
@@ -324,8 +320,6 @@ export class AtelierComponent implements OnDestroy {
     if (this.busy()) return null;
     if (this.engine.unreachable()) return 'The engine is not reachable — start it to run.';
     if (this.nodes().length === 0) return 'The canvas is empty — drop a flow or node onto it.';
-    if (this.bulk() && !this.generateNode())
-      return 'Bulk sweeps a Generate box — add one to the canvas.';
     if (this.needsPainting() && this.painting() === null)
       return 'The Painting box has no painting — pick one from the catalogue or open a file.';
     const missing = this.unjoined();
@@ -348,12 +342,17 @@ export class AtelierComponent implements OnDestroy {
   /** True while the card is being handed back, so the button can say so. */
   protected readonly evicting = signal(false);
 
-  /** Whether Run sweeps the Generate box over every option rather than running once. */
-  protected readonly bulk = signal(false);
-  /** How many times the whole sweep runs, each batch on a seed of its own. */
-  protected readonly bulkBatches = signal(1);
-  /** Which option a sweep is on, for the line by the progress bar. */
-  protected readonly bulkAt = signal<string | null>(null);
+  /**
+   * The kept pieces ticked for a bulk action, by id.
+   *
+   * A set across the whole shelf, not a painting at a time: the shelf is one
+   * flat list, so a selection is just which ids are in it. The sticky bar shows
+   * and acts on exactly these.
+   */
+  protected readonly selected = signal<Set<string>>(new Set());
+
+  /** Progress through a bulk Enlarge — "2 of 5" — or null when none is running. */
+  protected readonly enlarging = signal<string | null>(null);
 
   constructor() {
     void this.wake();
@@ -1267,84 +1266,152 @@ export class AtelierComponent implements OnDestroy {
     }
   }
 
+  /** Ticks a shelf piece for a bulk action, or unticks it. */
+  protected toggleSelected(id: string): void {
+    this.selected.update((all) => {
+      const next = new Set(all);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  protected clearSelection(): void {
+    this.selected.set(new Set());
+  }
+
+  /** Stars every selected piece, or unstars them. The record only. */
+  protected async favouriteSelected(favorite: boolean): Promise<void> {
+    this.failure.set(null);
+    try {
+      await Promise.all([...this.selected()].map((id) => this.kept.setFavorite(id, favorite)));
+    } catch {
+      this.failure.set('some could not be changed; the sign-in may have lapsed');
+    }
+  }
+
+  /** Forgets every selected piece, after one confirmation for the whole batch. */
+  protected async deleteSelected(): Promise<void> {
+    const ids = [...this.selected()];
+    if (!ids.length) return;
+    const go = await this.ask.confirm({
+      title: `Forget ${ids.length} ${ids.length === 1 ? 'asset' : 'assets'}?`,
+      body: ['They go from the bucket for good. Nothing here is undoable.'],
+      yes: 'Yes, forget them',
+      grave: true,
+    });
+    if (!go) return;
+    this.failure.set(null);
+    try {
+      // One at a time, dropping each from the selection as it goes: a failure
+      // then leaves the rest selected and stops where it is, rather than firing
+      // every delete at once and losing track of which actually went.
+      for (const id of ids) {
+        await this.kept.forget(id);
+        this.selected.update((all) => {
+          const next = new Set(all);
+          next.delete(id);
+          return next;
+        });
+      }
+    } catch {
+      this.failure.set('some could not be forgotten; the sign-in may have lapsed');
+    }
+  }
+
   /**
-   * Runs the Generate box over every option, one batch of them per shared seed.
+   * Enlarges every selected picture, one after another, on the engine.
    *
-   * His ask: a prompt, and the three hands each weird and not, to compare side
-   * by side without setting the box by hand each time — six fast passes. One
-   * batch is one seed across all six options, so the only thing that changes
-   * within a batch is the option. Ask for more than one batch and each gets a
-   * seed of its own
-   * (the box's for the first when it carries one, else a fresh random one —
-   * reusing a seed would just make the next batch the same pictures), so the
-   * batches explore different draws of the same recipes.
-   *
-   * Each variant is an ordinary single-Generate graph through the same `/graph`
-   * the canvas Run uses; nothing new on the engine, and every result lands in
-   * its `out/` folder exactly as a single run does — on this machine until Saved.
-   * A stop or a failure ends the sweep, keeping whatever came before it.
+   * Each piece goes through the same Enlarge (ESRGAN) graph the canvas offers —
+   * the ready-made flow the engine declares — fed its own bytes as the painting,
+   * and the result is kept straight away under that piece's name and painting.
+   * Sequential, because the card runs one at a time; a stop or a failure ends
+   * the batch, keeping whatever was enlarged before it. A piece whose result
+   * would clear the save cap is left out: it could be made but not saved.
    */
-  protected async runBulk(): Promise<void> {
-    const box = this.generateNode();
-    if (!box || this.busy()) return;
+  protected async enlargeSelected(): Promise<void> {
+    if (this.busy()) return;
 
-    const prompt = String(box.params['prompt'] ?? '');
-    const boxSeed = Number(box.params['seed']) || 0;
-    const batches = Math.max(1, Math.floor(this.bulkBatches()) || 1);
+    const flow = this.flows().find((one) => one.key === 'enlarge');
+    if (!flow) {
+      this.failure.set('this engine has no Enlarge.');
+      return;
+    }
 
-    const variants: { hand: string; weird: boolean }[] = [];
-    for (const hand of BULK_HANDS)
-      for (const weird of [true, false]) variants.push({ hand, weird });
+    // The flow as the engine wants a graph: nodes by id, edges as quadruples,
+    // with the Enlarge node's scale fixed to the batch multiplier.
+    const nodes: Record<string, { type: string; params: Record<string, unknown> }> = {};
+    for (const node of flow.nodes) {
+      const params =
+        node.type === 'enlarge' ? { ...node.params, scale: BULK_ENLARGE_SCALE } : node.params;
+      nodes[node.at] = { type: node.type, params: this.filled(node.type, params) };
+    }
+    const edges = flow.edges.map(([s, from, t, to]) => [s, from, t, to]);
 
-    const total = batches * variants.length;
-    let at = 0;
+    const ids = this.selected();
+    const pieces = this.kept.pieces().filter((piece) => ids.has(piece.id) && !this.kept.isClip(piece));
+    // Left out rather than shrunk to fit: a result over the cap generates fine
+    // but cannot be saved, so there is nothing to gain from running it.
+    const doable = pieces.filter(
+      (piece) => Math.round(Math.max(piece.width, piece.height) * BULK_ENLARGE_SCALE) <= MAX_ENLARGE
+    );
+    const skipped = pieces.length - doable.length;
+    if (!doable.length) {
+      this.failure.set(
+        skipped
+          ? `All ${skipped} are already at the ${MAX_ENLARGE}px limit — nothing to enlarge.`
+          : 'Nothing to enlarge — pictures only, and none are selected.'
+      );
+      return;
+    }
 
     this.busy.set(true);
     this.failure.set(null);
     this.result.set(null);
     this.stopping.set(false);
+    let at = 0;
     try {
-      sweep: for (let b = 0; b < batches; b++) {
-        const seed = boxSeed && b === 0 ? boxSeed : Math.floor(Math.random() * 100000) + 1;
-        for (const v of variants) {
-          if (this.gone) return;
-          at++;
-          this.bulkAt.set(`${at} of ${total} · ${v.hand} · ${v.weird ? 'weird' : 'not weird'}`);
-          this.result.set(null);
-          this.failure.set(null);
-          this.job.set(null);
+      for (const piece of doable) {
+        if (this.gone) return;
+        at += 1;
+        this.enlarging.set(`${at} of ${doable.length}`);
+        this.result.set(null);
+        this.failure.set(null);
+        this.job.set(null);
 
-          const graph = {
-            nodes: {
-              gen: { type: 'generate', params: { prompt, hand: v.hand, weird: v.weird, seed } },
-            },
-            edges: [] as unknown[],
-          };
-          const started = await this.engine.startGraph(blankPainting(), graph);
-          this.job.set(started);
-          await this.watch(started.job);
+        await this.kept.show(piece.id);
+        const url = this.kept.urls()[piece.id];
+        if (!url) continue;
+        const bytes = await fetch(url).then((answer) => answer.blob());
 
-          if (this.stopping() || this.failure()) break sweep;
-          const done = this.result();
-          if (done) {
-            // Saved as it lands, filed under "generate" rather than the long
-            // recipe its file name is. A failed save ends the sweep — the next
-            // option's top-of-loop check sees the failure and breaks. The shelf
-            // is re-pulled after each keep so the kept images appear there as
-            // the sweep makes them, which is the only place they now show.
-            for (const file of done.saved) {
-              if (this.alreadyKept().has(file)) continue;
-              await this.save(file, 'generate');
-              if (this.failure()) break;
-              await this.kept.refresh();
-            }
-          }
+        const started = await this.engine.startGraph(bytes, { nodes, edges });
+        this.job.set(started);
+        await this.watch(started.job);
+        if (this.stopping() || this.failure()) break;
+
+        const done = this.result();
+        if (!done) continue;
+        for (const file of done.saved) {
+          const got = await this.engine.layerBytes(file);
+          const size = await this.sizeOf(got);
+          const kept = await this.kept.keep(got, {
+            name: piece.name || piece.kind || piece.id,
+            kind: kindOf(file),
+            media: 'image/png',
+            tokenId: piece.tokenId ?? undefined,
+            width: size.width,
+            height: size.height,
+          });
+          void this.kept.show(kept.id);
         }
       }
+      this.clearSelection();
+      if (skipped && !this.failure())
+        this.failure.set(`${skipped} already at the ${MAX_ENLARGE}px limit — those were skipped.`);
     } catch (error) {
       this.failure.set(error instanceof Error ? error.message : 'the engine did not answer');
     } finally {
-      this.bulkAt.set(null);
+      this.enlarging.set(null);
       this.busy.set(false);
       void this.engine.check();
     }

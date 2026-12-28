@@ -137,55 +137,16 @@
       <button type="button" class="atelier-minor" (click)="clear()" data-testid="clear">
         Clear the canvas
       </button>
-      <!-- Sweeps the Generate box over every option on one seed, instead of
-           running the graph once. A toggle rather than a mode switch: the
-           canvas is still what it reads from. -->
-      <button
-        type="button"
-        class="atelier-minor"
-        [class.atelier-warn]="!bulk()"
-        [attr.aria-pressed]="bulk()"
-        (click)="bulk.set(!bulk())"
-        data-testid="bulk-toggle"
-        title="Runs the Generate box over oil, watercolour and no-LoRA, each weird and not, on one shared seed per batch."
-      >
-        {{ bulk() ? 'Bulk: on' : 'Bulk: off' }}
-      </button>
-      @if (bulk()) {
-        <label
-          class="atelier-batches"
-          title="How many times the whole sweep runs, each batch on a fresh seed."
-        >
-          Batches
-          <input
-            type="number"
-            min="1"
-            [value]="bulkBatches()"
-            (change)="bulkBatches.set(+$any($event.target).value || 1)"
-            data-testid="bulk-batches"
-          />
-        </label>
-      }
       <button
         type="button"
         class="atelier-go"
         [disabled]="!ready()"
-        (click)="bulk() ? runBulk() : asked()"
+        (click)="asked()"
         data-testid="run"
       >
         {{ busy() ? 'Running…' : 'Run' }}
       </button>
     </section>
-  }
-
-  @if (bulk() && engine.health()) {
-    <p class="atelier-caveat" data-testid="bulk-note">
-      Bulk sweeps the Generate box over oil, watercolour and no-LoRA, each weird and not — six fast
-      frames on one shared seed per batch, so only the option changes within a batch.
-      <strong>Batches</strong> repeats the whole sweep that many times, each on a fresh seed. Each is
-      saved to the bucket as it is made. For a bigger, sharper version of one that keeps its marks,
-      run it through an <strong>Enlarge</strong> box.
-    </p>
   }
 
   <!--
@@ -290,8 +251,8 @@
   @if (progress(); as going) {
     <section class="atelier-progress" data-testid="progress">
       <span class="atelier-spin" aria-hidden="true"></span>
-      @if (bulkAt(); as which) {
-        <span class="atelier-note" data-testid="bulk-at">option {{ which }}</span>
+      @if (enlarging(); as which) {
+        <span class="atelier-note" data-testid="enlarging">Enlarging {{ which }}</span>
       }
       <span>
         <strong>{{ going.where }}</strong
@@ -447,13 +408,80 @@
     </section>
   }
 
-  <!-- No bulk-options section: a sweep saves every result to the bucket as it
-       lands, so each appears in the Kept shelf below as it is made. -->
-
   <!-- What has been kept, which is the only thing here that outlives the run. -->
   @if (kept.pieces().length) {
     <section class="atelier-shelf" data-testid="shelf">
       <h2 class="catalog-subheading">Kept</h2>
+      <!--
+        The bulk bar, which stands in only once something is ticked and sticks
+        to the top of the screen while the shelf scrolls under it. Favourite,
+        unfavourite and delete are the record operations run across the set;
+        Enlarge sends each picture to the engine in turn (2×), so it needs the
+        engine on. Disabled while a batch is running.
+      -->
+      @if (selected().size) {
+        <div class="atelier-bulk" role="group" aria-label="Bulk actions" data-testid="bulk-bar">
+          <span class="atelier-bulk-count" data-testid="bulk-count">
+            {{ selected().size }} selected
+          </span>
+          <span class="atelier-bulk-does">
+            <button
+              type="button"
+              class="atelier-icon"
+              [disabled]="busy()"
+              (click)="favouriteSelected(true)"
+              matTooltip="Favorite all"
+              aria-label="Favorite all"
+              data-testid="bulk-favorite"
+            >
+              <mat-icon>star</mat-icon>
+            </button>
+            <button
+              type="button"
+              class="atelier-icon"
+              [disabled]="busy()"
+              (click)="favouriteSelected(false)"
+              matTooltip="Unfavorite all"
+              aria-label="Unfavorite all"
+              data-testid="bulk-unfavorite"
+            >
+              <mat-icon>star_border</mat-icon>
+            </button>
+            <button
+              type="button"
+              class="atelier-icon"
+              [disabled]="busy() || engine.unreachable()"
+              (click)="enlargeSelected()"
+              matTooltip="Enlarge all (2×)"
+              aria-label="Enlarge all"
+              data-testid="bulk-enlarge"
+            >
+              <mat-icon>zoom_out_map</mat-icon>
+            </button>
+            <button
+              type="button"
+              class="atelier-icon atelier-cancel"
+              [disabled]="busy()"
+              (click)="deleteSelected()"
+              matTooltip="Forget all, for good"
+              aria-label="Forget all"
+              data-testid="bulk-delete"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+            <button
+              type="button"
+              class="atelier-icon"
+              (click)="clearSelection()"
+              matTooltip="Clear the selection"
+              aria-label="Clear the selection"
+              data-testid="bulk-clear"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </span>
+        </div>
+      }
       <!--
         Joining, which only appears once two clips are picked. The model cannot
         make a long clip in one go — it holds every frame in memory at once —
@@ -494,7 +522,19 @@
             started filling it: two hundred layers of ten megabytes, every
             visit, before anything was on screen.
           -->
-          <li appLazyLoad (visible)="kept.show(piece.id)">
+          <li appLazyLoad (visible)="kept.show(piece.id)" [class.is-selected]="selected().has(piece.id)">
+            <!-- Ticks the piece for a bulk action. In the corner of the tile so
+                 it is the same gesture on every one, and out of the way of the
+                 picture it sits over. -->
+            <label class="atelier-pick-box">
+              <input
+                type="checkbox"
+                [checked]="selected().has(piece.id)"
+                (change)="toggleSelected(piece.id)"
+                [attr.data-testid]="'select-' + piece.id"
+                [attr.aria-label]="'Select ' + (piece.name || piece.kind || piece.id)"
+              />
+            </label>
             @if (kept.urls()[piece.id]; as bytes) {
               <!-- Named so the Full size button can find it. The button sits
                    below the details and cannot reach a template reference
