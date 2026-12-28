@@ -68,6 +68,21 @@ const MAX_ENLARGE = 2560;
 const BULK_ENLARGE_SCALE = 2;
 
 /**
+ * How long each clip in a bulk Film is, in seconds. The shortest the video node
+ * allows — a batch of films is minutes a clip and a long one is minutes more, so
+ * the batch takes the quick end and the single Film box is there for a longer one.
+ */
+const BULK_FILM_SECONDS = 3;
+
+/**
+ * The motion a bulk Film gives a picture that carries no prompt of its own — a
+ * layer the night cut from a real painting was never generated from a sentence.
+ * Subject-agnostic on purpose: it moves any picture without describing it. The
+ * Film-it node's own default.
+ */
+const AMBIENT_MOTION = 'the light shifts slowly, dust drifts';
+
+/**
  * A 1×1 PNG, sent as the painting for a graph that uses none — a bare Generate.
  *
  * shortcut: the engine's `/graph` still requires an image field even when no
@@ -354,6 +369,9 @@ export class AtelierComponent implements OnDestroy {
   /** Progress through a bulk Enlarge — "2 of 5" — or null when none is running. */
   protected readonly enlarging = signal<string | null>(null);
 
+  /** Progress through a bulk Film — "2 of 5" — or null when none is running. */
+  protected readonly filming = signal<string | null>(null);
+
   constructor() {
     void this.wake();
     this.recall();
@@ -389,6 +407,22 @@ export class AtelierComponent implements OnDestroy {
     // and nothing has been scrolled to here, so nothing has fetched them.
     await this.kept.show(id);
     await this.workFrom(piece);
+  }
+
+  /**
+   * The sentence the loaded graph is painting with, if any.
+   *
+   * So a saved result carries the prompt that made it, to be reused as the
+   * motion when the shelf films it later. The first non-empty `prompt` across
+   * the graph's boxes — the graphs here have one that matters (a generate, a
+   * repaint, a film), and a cut or a compose has none.
+   */
+  private promptInPlay(): string | undefined {
+    for (const node of this.nodes()) {
+      const prompt = node.params['prompt'];
+      if (typeof prompt === 'string' && prompt.trim()) return prompt.trim();
+    }
+    return undefined;
   }
 
   /**
@@ -431,6 +465,9 @@ export class AtelierComponent implements OnDestroy {
         tokenId: this.tokenId().trim() || undefined,
         width: size.width,
         height: size.height,
+        // The sentence that made it, so it can be filmed later with the prompt
+        // that painted it rather than a generic one.
+        prompt: this.promptInPlay(),
       });
       // The shelf fetches a piece's bytes only when its tile is scrolled to, and
       // the one just saved sits below the fold — so fetch it now, or it reads
@@ -1349,7 +1386,9 @@ export class AtelierComponent implements OnDestroy {
     const edges = flow.edges.map(([s, from, t, to]) => [s, from, t, to]);
 
     const ids = this.selected();
-    const pieces = this.kept.pieces().filter((piece) => ids.has(piece.id) && !this.kept.isClip(piece));
+    const pieces = this.kept
+      .pieces()
+      .filter((piece) => ids.has(piece.id) && !this.kept.isClip(piece));
     // Left out rather than shrunk to fit: a result over the cap generates fine
     // but cannot be saved, so there is nothing to gain from running it.
     const doable = pieces.filter(
@@ -1412,6 +1451,100 @@ export class AtelierComponent implements OnDestroy {
       this.failure.set(error instanceof Error ? error.message : 'the engine did not answer');
     } finally {
       this.enlarging.set(null);
+      this.busy.set(false);
+      void this.engine.check();
+    }
+  }
+
+  /**
+   * Films every selected picture, one clip each.
+   *
+   * The same shape as {@link enlargeSelected}: the Film-it flow run once per
+   * picture, sequential because the clip model fills the card on its own. Each
+   * clip's motion is the prompt that painted the picture, when it carries one,
+   * and {@link AMBIENT_MOTION} otherwise. The clip is read from the film box's
+   * own output rather than from `saved` — a `.mp4` is not in that list, which is
+   * pictures the page shows — and kept as a video.
+   *
+   * Minutes a clip, so a selection of several is a long unattended run; Stop
+   * ends it between clips. No save cap like Enlarge: a few-second clip is small.
+   */
+  protected async filmSelected(): Promise<void> {
+    if (this.busy()) return;
+
+    const flow = this.flows().find((one) => one.key === 'film-it');
+    if (!flow) {
+      this.failure.set('this engine has no Film it.');
+      return;
+    }
+
+    const ids = this.selected();
+    const pieces = this.kept
+      .pieces()
+      .filter((piece) => ids.has(piece.id) && !this.kept.isClip(piece));
+    if (!pieces.length) {
+      this.failure.set('Nothing to film — pictures only, and none are selected.');
+      return;
+    }
+
+    this.busy.set(true);
+    this.failure.set(null);
+    this.result.set(null);
+    this.stopping.set(false);
+    let at = 0;
+    try {
+      for (const piece of pieces) {
+        if (this.gone) return;
+        at += 1;
+        this.filming.set(`${at} of ${pieces.length}`);
+        this.result.set(null);
+        this.failure.set(null);
+        this.job.set(null);
+
+        // The flow as a graph, with the film box's motion set to the prompt
+        // that painted this picture, or an ambient default when it has none.
+        const prompt = piece.prompt?.trim() || AMBIENT_MOTION;
+        const nodes: Record<string, { type: string; params: Record<string, unknown> }> = {};
+        for (const node of flow.nodes) {
+          const params =
+            node.type === 'video'
+              ? { ...node.params, prompt, seconds: BULK_FILM_SECONDS }
+              : node.params;
+          nodes[node.at] = { type: node.type, params: this.filled(node.type, params) };
+        }
+        const edges = flow.edges.map(([s, from, t, to]) => [s, from, t, to]);
+
+        await this.kept.show(piece.id);
+        const url = this.kept.urls()[piece.id];
+        if (!url) continue;
+        const bytes = await fetch(url).then((answer) => answer.blob());
+
+        const started = await this.engine.startGraph(bytes, { nodes, edges });
+        this.job.set(started);
+        await this.watch(started.job);
+        if (this.stopping() || this.failure()) break;
+
+        const file = this.result()?.produced['film']?.['file'];
+        if (typeof file !== 'string') continue;
+        const clip = await this.engine.layerBytes(file);
+        const size = await clipSize(clip);
+        const kept = await this.kept.keep(clip, {
+          name: piece.name || piece.kind || piece.id,
+          kind: 'clip',
+          media: 'video/mp4',
+          tokenId: piece.tokenId ?? undefined,
+          width: size.width,
+          height: size.height,
+          // The same sentence it was filmed with, so a clip carries its motion.
+          prompt,
+        });
+        void this.kept.show(kept.id);
+      }
+      this.clearSelection();
+    } catch (error) {
+      this.failure.set(error instanceof Error ? error.message : 'the engine did not answer');
+    } finally {
+      this.filming.set(null);
       this.busy.set(false);
       void this.engine.check();
     }

@@ -254,9 +254,11 @@
       @if (enlarging(); as which) {
         <span class="atelier-note" data-testid="enlarging">Enlarging {{ which }}</span>
       }
+      @if (filming(); as which) {
+        <span class="atelier-note" data-testid="filming">Filming {{ which }}</span>
+      }
       <span>
-        <strong>{{ going.where }}</strong
-        >{{ going.steps }}
+        <strong>{{ going.where }}</strong>{{ going.steps }}
       </span>
       @if (going.note) {
         <span class="atelier-note">{{ going.note }}</span>
@@ -460,6 +462,17 @@
             </button>
             <button
               type="button"
+              class="atelier-icon"
+              [disabled]="busy() || engine.unreachable()"
+              (click)="filmSelected()"
+              matTooltip="Film all (one clip each, minutes apiece)"
+              aria-label="Film all"
+              data-testid="bulk-film"
+            >
+              <mat-icon>movie</mat-icon>
+            </button>
+            <button
+              type="button"
               class="atelier-icon atelier-cancel"
               [disabled]="busy()"
               (click)="deleteSelected()"
@@ -522,7 +535,11 @@
             started filling it: two hundred layers of ten megabytes, every
             visit, before anything was on screen.
           -->
-          <li appLazyLoad (visible)="kept.show(piece.id)" [class.is-selected]="selected().has(piece.id)">
+          <li
+            appLazyLoad
+            (visible)="kept.show(piece.id)"
+            [class.is-selected]="selected().has(piece.id)"
+          >
             <!-- Ticks the piece for a bulk action. In the corner of the tile so
                  it is the same gesture on every one, and out of the way of the
                  picture it sits over. -->

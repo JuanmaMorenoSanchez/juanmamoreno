@@ -401,6 +401,7 @@ describe('AtelierComponent', () => {
       favouriteSelected(favorite: boolean): Promise<void>;
       deleteSelected(): Promise<void>;
       enlargeSelected(): Promise<void>;
+      filmSelected(): Promise<void>;
     };
 
   /**
@@ -803,6 +804,58 @@ describe('AtelierComponent', () => {
 
       expect(made.sent).toHaveLength(0);
       expect(parts.failure() ?? '').toContain('2560px limit');
+    });
+
+    const FILM_FLOW: FlowDef = {
+      key: 'film-it',
+      label: 'Film it',
+      blurb: 'a painting into a few seconds of video',
+      about: '',
+      nodes: [
+        { at: 'painting', type: 'painting', params: {}, column: 0, row: 0 },
+        { at: 'film', type: 'video', params: { prompt: 'x', seconds: 5 }, column: 1, row: 0 },
+      ],
+      edges: [['painting', 'image', 'film', 'image']],
+    };
+
+    it('films each selected picture, with the prompt that made it or an ambient default', async () => {
+      // The clip is selected too and must be left out: a clip is not a picture
+      // to film. The result produces no `.mp4`, so this stops at the graph it
+      // sent — which is where the prompt choice lives — and never reaches the
+      // clip decode, which jsdom cannot do anyway.
+      const made = build({
+        flows: [FILM_FLOW],
+        kept: [
+          { ...aLayer({ id: 'painted' }), prompt: 'goats at sunset' },
+          aLayer({ id: 'plain' }),
+          { ...aLayer({ id: 'already' }), media: 'video/mp4' },
+        ],
+      });
+      await drained();
+      const parts = guts(made.fixture);
+      parts.toggleSelected('painted');
+      parts.toggleSelected('plain');
+      parts.toggleSelected('already');
+
+      // The shelf fetches a picture's bytes off its blob url before filming it;
+      // jsdom cannot fetch a blob url, so the bytes are stubbed.
+      const realFetch = globalThis.fetch;
+      globalThis.fetch = (() =>
+        Promise.resolve({ blob: () => Promise.resolve(new Blob([new Uint8Array([1])])) })) as never;
+      try {
+        await parts.filmSelected();
+      } finally {
+        globalThis.fetch = realFetch;
+      }
+
+      expect(made.sent).toHaveLength(2);
+      const film = (graph: unknown) =>
+        (graph as { nodes: { film: { params: Record<string, unknown> } } }).nodes.film.params;
+      // The picture that was generated films with its own prompt; the one cut
+      // from a painting films with the ambient default. Both at the short length.
+      expect(film(made.sent[0])['prompt']).toBe('goats at sunset');
+      expect(film(made.sent[1])['prompt']).toBe('the light shifts slowly, dust drifts');
+      expect(film(made.sent[0])['seconds']).toBe(3);
     });
   });
 
@@ -1354,6 +1407,43 @@ describe('AtelierComponent', () => {
     expect(at(host, 'save-a-girl.png')).toBeNull();
     // Download still sits there: a copy can be taken to this machine as well.
     expect(at(host, 'download-a-girl.png')).not.toBeNull();
+  });
+
+  it('saves a generated piece with the prompt that painted it', async () => {
+    // The prompt lives on the canvas box that ran; a saved result carries it so
+    // the piece can later be filmed with the sentence that made it. jsdom fires
+    // no image load, so `Image` is stubbed to fail fast rather than sit on
+    // `save`'s size guard — the size is not what is under test.
+    class Blind {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      naturalWidth = 0;
+      naturalHeight = 0;
+      set src(_url: string) {
+        setTimeout(() => this.onerror?.(), 0);
+      }
+    }
+    vi.stubGlobal('Image', Blind);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+
+    const { fixture, keptCalls } = build({
+      states: [done({ batch: 'a', seconds: 2, produced: {}, saved: ['a-girl.png'] })],
+    });
+    const parts = guts(fixture);
+    parts.painting.set(aPainting());
+    parts.redraw({
+      nodes: [{ id: 'g', type: 'find', x: 0, y: 0, params: { prompt: 'goats at sunset' } }],
+      edges: [],
+    });
+    const running = parts.run();
+    await new Promise((settle) => setTimeout(settle, 1100));
+    await running;
+    fixture.detectChanges();
+
+    expect(keptCalls).toHaveLength(1);
+    expect(keptCalls[0]['prompt']).toBe('goats at sunset');
   });
 
   it('shows what has already been kept, which outlives the engine', () => {

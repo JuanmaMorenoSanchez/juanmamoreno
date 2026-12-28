@@ -7515,7 +7515,7 @@ tile at a time — starring the good ones, forgetting the rejects, enlarging a
 handful — is the same gesture over and over. A checkbox on each shelf tile ticks
 it for a bulk action; a selection is a set across the whole flat shelf, not a
 painting at a time. Once anything is ticked a bar appears and sticks to the top of
-the screen while the shelf scrolls under it, showing the count and four actions:
+the screen while the shelf scrolls under it, showing the count and five actions:
 
 - **Favorite** / **Unfavorite** star or unstar every selected piece, through the
   same `PATCH /atelier-pieces/:id` with a `favorite` flag that a single star uses
@@ -7529,6 +7529,13 @@ the screen while the shelf scrolls under it, showing the count and four actions:
   the batch, keeping whatever was enlarged before it. A picture whose result would
   clear the 2560px save cap is left out rather than made and then refused (see
   [R283](#r283), [R284](#r284)).
+- **Film** sends each selected picture through the engine's Film-it flow in turn,
+  one clip each at three seconds, keeping each as a video. The motion is the prompt
+  that painted the picture ([R285](#r285)) when it carries one, and an ambient
+  default — *the light shifts slowly, dust drifts* — otherwise, so a layer the night
+  cut from a real painting still films. Minutes a clip and sequential, so a
+  selection of several is a long run that a stop ends between clips; no save cap,
+  a few-second clip being small.
 
 This is where bulk work lives: the old Generate sweep (a **Bulk** toggle by Run)
 was removed as redundant, every generation already being one fast pass that the
@@ -7536,7 +7543,8 @@ shelf then enlarges.
 *Proven by:* `atelier.component.spec.ts` (under "bulk actions on the shelf": "shows
 the bar with a count once something is ticked, and clears it"; "stars every selected
 piece"; "leaves out a piece already at the cap, rather than making one it cannot
-save").
+save"; "films each selected picture, with the prompt that made it or an ambient
+default").
 
 ### R282 — A full-size kept piece steps through the shelf with the arrow keys · met
 Full size is the browser's own fullscreen on the picture itself. The left and
@@ -7577,3 +7585,17 @@ so that a future save that does not go through Cloud Run (a signed-URL upload
 straight to the bucket) can lift it by raising one constant.
 *Proven by:* `atelier.component.spec.ts` (an Enlarge on a 2560 painting reports the
 over-cap output size, one that fits reports none, and no Enlarge never fires it).
+
+### R285 — A generated piece remembers the prompt that made it · met
+When the atelier saves a result from a graph that was painting with a sentence — a
+generate, a repaint, a film — that sentence is stored on the kept piece's record
+(`prompt`, capped, sent on the same `POST /atelier-pieces` that saves the bytes and
+written only when there is one, since a layer the night cut from a real painting was
+generated from no prompt). It exists so a picture can later be filmed with the
+prompt that painted it rather than a generic one ([R281](#r281)'s bulk Film), and so
+a kept clip carries its own motion. The bytes are untouched; this is a field beside
+the kind and the favorite flag.
+*Proven by:* `atelier.component.spec.ts` ("saves a generated piece with the prompt
+that painted it"), which captures it from the canvas (`promptInPlay`) and sends it
+through `kept.service.ts`; the backend stores it on the piece's record, checked in the
+backend repo's own suite.

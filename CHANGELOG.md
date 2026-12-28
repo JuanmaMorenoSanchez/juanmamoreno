@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.138.0
+
+feat(atelier): a fifth bulk action on the Kept shelf — **Film**, one clip each from the selected pictures (the engine's Film-it flow, 3s, sequential, minutes apiece), the motion being the prompt that painted each picture or an ambient default (*the light shifts slowly, dust drifts*) for a cut layer that has none. To feed it, a generated piece now stores the sentence that made it on its record (`prompt`, sent on the save), so a picture films with the prompt that painted it and a kept clip carries its own motion. Also swaps the Enlarge model from 4xNomos8kSC to 4xNomosWebPhoto (RealPLKSR): the old one read a watercolour's paper grain and an oil's brushwork as noise and cleaned them off; the new one follows the painted surface (it runs fp32 — RealPLKSR has no half-precision path). Engine-local; the model downloads on demand.
+
 ## 2.137.0
 
 feat(atelier): bulk actions on the Kept shelf — tick several pieces (a checkbox per tile) and a sticky bar offers Favorite, Unfavorite, Delete and Enlarge (ESRGAN, 2×, one piece at a time, skipping any whose result would clear the 2560px save cap). Removes the old Generate "Bulk" sweep toggle, which was redundant now that every generation is one fast pass the shelf then enlarges.

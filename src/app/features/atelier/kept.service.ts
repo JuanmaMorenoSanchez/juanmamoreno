@@ -39,6 +39,11 @@ export interface KeptPiece {
   created: string;
   /** Whether he starred it. Absent on a piece never starred. */
   favorite?: boolean;
+  /**
+   * The sentence that made it, when generated from one. Absent on a layer cut
+   * from a real painting. Reused as the motion prompt when the shelf films it.
+   */
+  prompt?: string;
 }
 
 /**
@@ -157,6 +162,8 @@ export class KeptService {
       height: number;
       /** What it is. The backend checks this against its own allowlist. */
       media?: string;
+      /** The sentence that made it, when generated from one. */
+      prompt?: string;
     }
   ): Promise<KeptPiece> {
     this.busy.set(true);
@@ -174,6 +181,7 @@ export class KeptService {
       form.append('width', String(about.width));
       form.append('height', String(about.height));
       if (about.tokenId) form.append('tokenId', about.tokenId);
+      if (about.prompt) form.append('prompt', about.prompt);
 
       // Refused once is not refused. A save is the end of a run that took
       // half an hour, and the usual reason for a 403 is an hour-old token
@@ -221,9 +229,13 @@ export class KeptService {
    */
   async rename(id: string, kind: string): Promise<void> {
     const named = inside<KeptPiece>(
-      await firstValueFrom(this.http.patch<unknown>(`${this.where}/${id}`, { kind }, this.authorised()))
+      await firstValueFrom(
+        this.http.patch<unknown>(`${this.where}/${id}`, { kind }, this.authorised())
+      )
     );
-    this.held.update((all) => all.map((piece) => (piece.id === id ? { ...piece, ...named } : piece)));
+    this.held.update((all) =>
+      all.map((piece) => (piece.id === id ? { ...piece, ...named } : piece))
+    );
   }
 
   /**

@@ -36,11 +36,18 @@ BASE_REPO = "Qwen/Qwen-Image"
 #: Where the base transformer is quantised, same cut as the edit model's.
 BASE_GGUF_SOURCE = ("QuantStack/Qwen-Image-GGUF", "Qwen_Image-Q4_K_M.gguf")
 
-#: The super-resolver for the Enlarge node — a 4x ESRGAN that sharpens the real
+#: The super-resolver for the Enlarge node — a 4x model that resolves the real
 #: marks without repainting. A .safetensors, not a .pth: a .pth is a pickle that
 #: runs code on load, the same reason LaMa is shipped here as ONNX.
-ESRGAN_FILE = MODELS / "esrgan" / "4xNomos8kSC.safetensors"
-ESRGAN_SOURCE = ("Phips/4xNomos8kSC", "4xNomos8kSC.safetensors")
+#:
+#: 4xNomosWebPhoto (RealPLKSR), not the earlier 4xNomos8kSC: the "SC" is a
+#: soft-compression model that reads a painting's brushwork and the paper's
+#: granulation as noise and cleans them off — on a watercolour the wash grain
+#: vanished and an oil came back over-sharpened with invented crunch. WebPhoto
+#: follows the surface instead, so the painted marks survive the enlarge. CC-BY-4.0.
+#: It runs in fp32 — RealPLKSR has no half-precision path (see `enlarge`).
+ESRGAN_FILE = MODELS / "esrgan" / "4xNomosWebPhoto_RealPLKSR.safetensors"
+ESRGAN_SOURCE = ("Phips/4xNomosWebPhoto_RealPLKSR", "4xNomosWebPhoto_RealPLKSR.safetensors")
 
 #: style -> (trigger token, LoRA file). The triggers are the ones trained in
 #: (`fetch_training.STYLES`); kept here too so a generate needs nothing else.
@@ -572,7 +579,7 @@ def enlarge(
 
     if not esrgan_available():
         raise FileNotFoundError(
-            f"the ESRGAN model is not downloaded. Expected {ESRGAN_FILE} — run "
+            f"the Enlarge model is not downloaded. Expected {ESRGAN_FILE} — run "
             r"`.venv\Scripts\python -m engine.make --download-esrgan` in atelier-engine."
         )
 
@@ -582,7 +589,9 @@ def enlarge(
     native = int(model.scale)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model.to(device).eval()
-    half = device == "cuda"
+    # RealPLKSR has no fp16 path and spandrel raises rather than silently run it
+    # in fp32, so the model is asked whether it can before being halved.
+    half = device == "cuda" and model.supports_half
     if half:
         model.half()
 
