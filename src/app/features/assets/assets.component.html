@@ -42,6 +42,16 @@
       >
         All ({{ cuts().length }})
       </button>
+      <button
+        type="button"
+        class="catalog-chip"
+        [class.is-on]="showing() === 'fav'"
+        [attr.aria-pressed]="showing() === 'fav'"
+        data-testid="only-fav"
+        (click)="showing.set('fav')"
+      >
+        Favorites ({{ favoriteCount() }})
+      </button>
     </div>
   }
 
@@ -52,9 +62,15 @@
       Nothing in the catalogue yet, so there is nothing to have cut.
     </p>
   } @else if (!shown().length) {
-    <p class="assets-said" data-testid="none-cut">
-      Nothing has been cut yet. The night does it; All shows the catalogue waiting for it.
-    </p>
+    @if (showing() === 'fav') {
+      <p class="assets-said" data-testid="none-fav">
+        No favorites yet. Star a part and it collects here.
+      </p>
+    } @else {
+      <p class="assets-said" data-testid="none-cut">
+        Nothing has been cut yet. The night does it; All shows the catalogue waiting for it.
+      </p>
+    }
   }
 
   <ul class="assets-list" data-testid="paintings">
@@ -104,6 +120,18 @@
                 <p class="assets-size">{{ piece.width }}×{{ piece.height }}</p>
 
                 <span class="assets-does">
+                  <button
+                    type="button"
+                    mat-icon-button
+                    [class.is-fav]="piece.favorite"
+                    [matTooltip]="piece.favorite ? 'Remove from favorites' : 'Add to favorites'"
+                    [attr.aria-label]="piece.favorite ? 'Remove from favorites' : 'Add to favorites'"
+                    [attr.aria-pressed]="!!piece.favorite"
+                    [attr.data-testid]="'favorite-' + piece.id"
+                    (click)="toggleFavorite(piece)"
+                  >
+                    <mat-icon>{{ piece.favorite ? 'star' : 'star_border' }}</mat-icon>
+                  </button>
                   <!-- Hands it to the workshop, which fetches the full copy:
                        what is drawn here is 480 pixels and working from that
                        would throw away what the night spent the card on. -->

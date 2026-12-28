@@ -152,3 +152,9 @@
   margin-top: auto;
   padding-top: tokens.$spacing-sm;
 }
+
+/* The one spot of colour on an otherwise monochrome row: a starred part, so a
+   favourite reads at a glance among the actions that only say what they do. */
+.assets-does .is-fav {
+  color: #e8b931;
+}

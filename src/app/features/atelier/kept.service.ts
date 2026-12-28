@@ -37,6 +37,8 @@ export interface KeptPiece {
   height: number;
   bytes: number;
   created: string;
+  /** Whether he starred it. Absent on a piece never starred. */
+  favorite?: boolean;
 }
 
 /**
@@ -222,6 +224,23 @@ export class KeptService {
       await firstValueFrom(this.http.patch<unknown>(`${this.where}/${id}`, { kind }, this.authorised()))
     );
     this.held.update((all) => all.map((piece) => (piece.id === id ? { ...piece, ...named } : piece)));
+  }
+
+  /**
+   * Stars a piece, or unstars it.
+   *
+   * The same PATCH as `rename`, with the other field the backend allows. The
+   * record only; the bytes are what was kept and never change.
+   */
+  async setFavorite(id: string, favorite: boolean): Promise<void> {
+    const changed = inside<KeptPiece>(
+      await firstValueFrom(
+        this.http.patch<unknown>(`${this.where}/${id}`, { favorite }, this.authorised())
+      )
+    );
+    this.held.update((all) =>
+      all.map((piece) => (piece.id === id ? { ...piece, ...changed } : piece))
+    );
   }
 
   /**

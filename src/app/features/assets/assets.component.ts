@@ -114,11 +114,24 @@ export class AssetsComponent {
    * answered by the count in the line above, which is the whole of it: there
    * is nothing to do to a painting that has not been cut yet.
    */
-  protected readonly showing = signal<'cut' | 'all'>('cut');
+  protected readonly showing = signal<'cut' | 'all' | 'fav'>('cut');
 
-  protected readonly shown = computed(() =>
-    this.showing() === 'all' ? this.cuts() : this.cuts().filter((one) => one.parts.length)
+  /** How many parts he has starred, across every painting. */
+  protected readonly favoriteCount = computed(() =>
+    this.cuts().reduce((n, cut) => n + cut.parts.filter((part) => part.favorite).length, 0)
   );
+
+  protected readonly shown = computed(() => {
+    if (this.showing() === 'all') return this.cuts();
+    // Favorites narrows each painting to its starred parts and drops the ones
+    // left with none, so the page is only what he marked.
+    if (this.showing() === 'fav') {
+      return this.cuts()
+        .map((cut) => ({ ...cut, parts: cut.parts.filter((part) => part.favorite) }))
+        .filter((cut) => cut.parts.length);
+    }
+    return this.cuts().filter((one) => one.parts.length);
+  });
 
   constructor() {
     this.artworks
@@ -147,6 +160,16 @@ export class AssetsComponent {
       await this.kept.forget(piece.id);
     } catch {
       this.trouble.set('it could not be forgotten; the sign-in may have lapsed');
+    }
+  }
+
+  /** Stars one, or unstars it. Persisted the same way a rename is. */
+  protected async toggleFavorite(piece: KeptPiece): Promise<void> {
+    this.trouble.set(null);
+    try {
+      await this.kept.setFavorite(piece.id, !piece.favorite);
+    } catch {
+      this.trouble.set('it could not be changed; the sign-in may have lapsed');
     }
   }
 

@@ -5669,14 +5669,19 @@ atelier's own shelf, which asked for every kept piece as the page opened and
 now waits until one is scrolled to.
 
 **What can be done to one is what only a person can do**: forget it, correct
-what it is called, or hand it to the atelier to work from — which fetches the
-full copy, since working from a 480-pixel thumbnail would throw away what the
-night spent the card on. Nothing here publishes anything.
+what it is called, star it as a favorite, or hand it to the atelier to work from
+— which fetches the full copy, since working from a 480-pixel thumbnail would
+throw away what the night spent the card on. **And the page can be narrowed to
+the favorites**, so the few parts worth returning to are findable among the
+hundreds the nights keep; the star is saved on the piece's record (B-series:
+`PATCH /atelier-pieces/:id` with a `favorite` flag), not in the browser, so it
+is the same from any screen. Nothing here publishes anything.
 *Proven by:* `assets.component.spec.ts` (7 tests on the grouping, which is the
 whole page: each part under its own painting, a painting with nothing kept as
 the work left, the catalogue's own order, a clip left out, a piece belonging to
-no painting left out); `atelier.component.spec.ts` "asks for a kept piece only
-once it is scrolled to"
+no painting left out; and, on the page itself, "narrows to the paintings with a
+starred part when Favorites is pressed"); `atelier.component.spec.ts` "asks for
+a kept piece only once it is scrolled to"
 *Checked by:* the four cuts of "Cuando éramos felices" listed under it with
 their sizes
 

@@ -102,7 +102,9 @@ describe('what the nights cut', () => {
  * in the line above, which is why that is the half that can be put away.
  */
 describe('the page itself', () => {
-  async function build(): Promise<ComponentFixture<AssetsComponent>> {
+  async function build(
+    kept: KeptPiece[] = [piece({ tokenId: '2' })]
+  ): Promise<ComponentFixture<AssetsComponent>> {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [AssetsComponent],
@@ -121,11 +123,12 @@ describe('the page itself', () => {
         {
           provide: KeptService,
           useValue: {
-            pieces: signal([piece({ tokenId: '2' })]),
+            pieces: signal(kept),
             smallUrls: signal({}),
             trouble: signal({}),
             ensure: async () => undefined,
             showSmall: () => undefined,
+            setFavorite: async () => undefined,
           },
         },
       ],
@@ -158,5 +161,22 @@ describe('the page itself', () => {
     fixture.detectChanges();
 
     expect(rows(fixture)).toEqual(['Cuando éramos felices', 'Rockets win I']);
+  });
+
+  it('narrows to the paintings with a starred part when Favorites is pressed', async () => {
+    // Two paintings have parts; only one of those parts is starred, so
+    // Favorites should leave the other painting out entirely.
+    const fixture = await build([
+      piece({ id: 'a', tokenId: '2', favorite: true }),
+      piece({ id: 'b', tokenId: '195', name: 'Rockets win I' }),
+    ]);
+
+    const fav = fixture.nativeElement.querySelector('[data-testid="only-fav"]');
+    expect(fav.textContent).toContain('Favorites (1)');
+
+    fav.click();
+    fixture.detectChanges();
+
+    expect(rows(fixture)).toEqual(['Cuando éramos felices']);
   });
 });

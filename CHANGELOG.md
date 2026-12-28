@@ -5,6 +5,10 @@ broken one, **chore** for anything that changes no behaviour.
 
 Versions follow the same reading: minor for a feat, patch for a fix or a chore.
 
+## 2.136.0
+
+feat(assets): a kept part can be starred as a favorite, and the Assets page filtered to just the favorites. The star is saved on the piece's record (`PATCH /atelier-pieces/:id` with a `favorite` flag), so it is the same from any screen — among the hundreds the nights keep, the few worth returning to are now findable.
+
 ## 2.135.1
 
 chore(deps): dependency majors — vitest 4→5.1.2 and jsdom 29→31.0.1 (both within the Angular unit-test builder's supported range). TypeScript stays 6.0.3 (Angular 22 pins `typescript >=6.0 <6.1`, so 7 is not allowed) and @types/node stays ^22 (it must match the Node 22 runtime).
