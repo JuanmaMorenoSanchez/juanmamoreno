@@ -1,0 +1,3 @@
+import{Gi as s,Pn as E,Wi as r,bi as pe,hn as He,y as j,yt as e}from"./main-THFFR7QR.js";var I=(()=>{class t{constructor(){this.http=E(He),this.lang=E(j)}sendContactMessage(e$1){return this.http.post(`${e.backendUrl}contact`,s(r({},e$1),{lang:this.lang.contentLanguage()}))}sendQuoteRequest({email:e,message:n,artworkName:r,tokenId:i,mode:g,honeypot:u,took:d}){let s=g===`info`?`Availability enquiry`:`Price request`,h=`${s}: ${r} (#${i})`,b=`${s} for "${r}" (id ${i}).
+
+${n.trim()?n.trim():`(no additional message)`}`;return this.sendContactMessage({name:h,email:e,message:b,honeypot:u,took:d,greeting:``})}static{this.ɵfac=function(n){return new(n||t)}}static{this.ɵprov=pe({token:t,factory:t.ɵfac,providedIn:`root`})}}return t})();export{I as t};

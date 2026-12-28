@@ -1,1 +1,0 @@
-import{t as Bt}from"./chunk-BbpaVtLW.js";import"./chunk-ITt1p2oC.js";import"./chunk-Cu5J6P6i.js";import"./main-EZYLWPB7.js";import"./chunk-a3Joc_cX.js";export{Bt as ArtPiecesListComponent};
